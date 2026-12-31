@@ -14,7 +14,7 @@ O Modo Rua usa gastos manuais, com reserva para a volta. Um minuto abre uma paus
 
 O banco Room fica no armazenamento interno do app. O backup manual usa senha com criptografia autenticada. A restauração substitui o estado local. PDF e CSV exportados são legíveis por qualquer pessoa com acesso a esses arquivos. O ditado usa o reconhecedor escolhido no aparelho e solicita preferência offline. O serviço pode usar a rede conforme suas próprias configurações.
 
-Agenda e alarmes são geridos dentro do Foca Aí. O agendamento de avisos em segundo plano usa AlarmManager. Não há acesso ao calendário do aparelho nem criação de despertadores no app Relógio. Os arquivos de teste do CI são assinados com a chave de depuração do ambiente. Antes de trocar de instalação, exporte uma cópia e guarde a senha. Uma chave diferente impede a atualização direta.
+Agenda e alarmes são geridos dentro do Foca Aí. O agendamento de avisos em segundo plano usa AlarmManager. Não há acesso ao calendário do aparelho nem criação de despertadores no app Relógio. O CI assina o APK com a chave guardada nos secrets FOCA_CHAVE_BASE64 e FOCA_CHAVE_SENHA. Sem eles, o arquivo recebe o final _sem_chave e serve apenas para teste. Uma chave diferente impede a atualização direta. Antes de trocar de instalação, exporte uma cópia e guarde a senha.
 
 ## Desenvolvimento
 
@@ -25,4 +25,4 @@ Um módulo Gradle em `app`. Use JDK 17, Android SDK Platform 37.0 e Build Tools 
 ./gradlew connectedDebugAndroidTest
 ```
 
-O segundo comando requer um emulador ou aparelho de teste desbloqueado. No Windows, use gradlew.bat. O workflow Android publica o APK de depuração após a validação. Consulte também [arquitetura e qualidade](docs/arquitetura.md).
+O segundo comando requer um emulador ou aparelho de teste desbloqueado. No Windows, use gradlew.bat. O workflow Android publica o APK assinado após a validação, com nome e versão no arquivo, como foca_ai_v1_1_0.apk. A versão é definida em app/build.gradle.kts. Consulte também [arquitetura e qualidade](docs/arquitetura.md).

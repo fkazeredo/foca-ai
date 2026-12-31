@@ -37,8 +37,39 @@ jobs:
         with:
           name: relatorios
           path: app/build/reports/
+      - name: Preparar assinatura
+        env:
+          CHAVE_BASE64: ${{ secrets.FOCA_CHAVE_BASE64 }}
+          SENHA: ${{ secrets.FOCA_CHAVE_SENHA }}
+        run: |
+          chave="$RUNNER_TEMP/foca-ai.p12"
+          if [ -z "$CHAVE_BASE64" ] && [ -z "$SENHA" ]; then
+            echo "::warning::Sem chave cadastrada. O APK sai com o final _sem_chave e serve apenas para teste."
+            export SENHA=temporaria
+            keytool -genkeypair -keystore "$chave" -storetype PKCS12 -storepass:env SENHA -alias focaai -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Foca Ai"
+            echo "FOCA_SUFIXO=_sem_chave" >> "$GITHUB_ENV"
+          else
+            if [ -z "$CHAVE_BASE64" ]; then echo "::error::Falta o secret FOCA_CHAVE_BASE64."; exit 1; fi
+            if [ -z "$SENHA" ]; then echo "::error::Falta o secret FOCA_CHAVE_SENHA."; exit 1; fi
+            printf '%s' "$CHAVE_BASE64" | base64 -di > "$chave" || { echo "::error::FOCA_CHAVE_BASE64 foi colado incompleto."; exit 1; }
+            keytool -list -keystore "$chave" -storepass:env SENHA -alias focaai > /dev/null || { echo "::error::A senha em FOCA_CHAVE_SENHA não abre a chave."; exit 1; }
+          fi
+          echo "FOCA_CHAVE=$chave" >> "$GITHUB_ENV"
+      - name: Gerar APK assinado
+        env:
+          FOCA_CHAVE_SENHA: ${{ secrets.FOCA_CHAVE_SENHA || 'temporaria' }}
+        run: ./gradlew apkVersionado
+      - name: Conferir nome e assinatura
+        run: |
+          versao=$(sed -n 's/^val versao = "\(.*\)"/\1/p' app/build.gradle.kts | tr . _)
+          apk="app/build/entrega/foca_ai_v${versao}${FOCA_SUFIXO}.apk"
+          test -f "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+      - name: Remover chave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/foca-ai.p12"
       - uses: actions/upload-artifact@v4
         with:
           name: foca-ai
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/entrega/*.apk
           if-no-files-found: error

@@ -1,7 +1,13 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     id("com.android.application") version "9.2.0"
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
 }
+val versao = "1.1.0"
+val chave: String? = System.getenv("FOCA_CHAVE")
+val sufixo: String = System.getenv("FOCA_SUFIXO").orEmpty()
+
 android {
     namespace = "com.fksoftwares.focaai"
     compileSdk = 37
@@ -9,16 +15,36 @@ android {
         applicationId = "com.fksoftwares.focaai"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = versao.split(".").fold(0) { total, parte -> total * 100 + parte.toInt() }
+        versionName = versao
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    signingConfigs {
+        if (chave != null)
+            create("fixa") {
+                storeFile = file(chave)
+                storeType = "pkcs12"
+                storePassword = System.getenv("FOCA_CHAVE_SENHA")
+                keyAlias = "focaai"
+                keyPassword = System.getenv("FOCA_CHAVE_SENHA")
+            }
+    }
+    buildTypes { release { signingConfig = signingConfigs.findByName("fixa") } }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+}
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variante ->
+        tasks.register<Copy>("apkVersionado") {
+            from(variante.artifacts.get(SingleArtifact.APK)) { include("*.apk") }
+            into(layout.buildDirectory.dir("entrega"))
+            rename { "foca_ai_v${versao.replace('.', '_')}$sufixo.apk" }
+        }
+    }
 }
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
