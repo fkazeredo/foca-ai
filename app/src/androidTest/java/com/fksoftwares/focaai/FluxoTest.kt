@@ -3,7 +3,6 @@ package com.fksoftwares.focaai
 import android.Manifest
 import android.app.NotificationManager
 import android.content.ComponentName
-import android.os.Build
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -24,9 +23,7 @@ import org.junit.Test
 class FluxoTest {
     @get:Rule(order = 0)
     val permissao: GrantPermissionRule =
-        if (Build.VERSION.SDK_INT >= 33)
-            GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
-        else GrantPermissionRule.grant()
+        GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
 
     @get:Rule(order = 1) val app = createAndroidComposeRule<MainActivity>()
 

@@ -1,6 +1,5 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tema
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -184,7 +183,7 @@ fun TemaFoca(preferencias: Preferencias, conteudo: @Composable () -> Unit) {
             Preferencias.Tema.ESCURO -> true
             else -> isSystemInDarkTheme()
         }
-    val doAparelho = preferencias.coresDoAparelho() && Build.VERSION.SDK_INT >= 31
+    val doAparelho = preferencias.coresDoAparelho()
     val contexto = LocalContext.current
     val esquema =
         when {

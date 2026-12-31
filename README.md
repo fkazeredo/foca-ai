@@ -1,6 +1,6 @@
 # Foca Aí
 
-Organizador pessoal para Android 10 ou posterior: tarefas, rotinas, agenda, alarmes, foco e histórico em um app só. Funciona sem cadastro e sem internet.
+Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, alarmes, foco e histórico em um app só. Funciona sem cadastro e sem internet.
 
 ## O que ele faz
 

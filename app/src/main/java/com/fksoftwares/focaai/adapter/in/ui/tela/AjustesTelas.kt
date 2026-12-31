@@ -1,6 +1,5 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
-import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -43,16 +42,15 @@ fun AjustesTela(ambiente: Ambiente, navegador: Navegador) {
         ) { tema ->
             ajustes.mudar { it.comTema(tema) }
         }
-        if (Build.VERSION.SDK_INT >= 31)
-            Cartoes {
-                Interruptor(
-                    "Usar as cores do papel de parede",
-                    null,
-                    preferencias.coresDoAparelho(),
-                ) { sim ->
-                    ajustes.mudar { it.comCoresDoAparelho(sim) }
-                }
+        Cartoes {
+            Interruptor(
+                "Usar as cores do papel de parede",
+                null,
+                preferencias.coresDoAparelho(),
+            ) { sim ->
+                ajustes.mudar { it.comCoresDoAparelho(sim) }
             }
+        }
         Cartoes {
             Interruptor(
                 "Modo Essencial",
@@ -139,7 +137,6 @@ private fun PermissoesDeAviso() {
 
 private fun pendencias(contexto: Context): List<Pendencia> {
     val notificacoes = contexto.getSystemService(NotificationManager::class.java)
-    val alarmes = contexto.getSystemService(AlarmManager::class.java)
     val pacote = Uri.parse("package:${contexto.packageName}")
     return buildList {
         if (!notificacoes.areNotificationsEnabled())
@@ -149,14 +146,6 @@ private fun pendencias(contexto: Context): List<Pendencia> {
                     "Sem elas, nenhum aviso aparece.",
                     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName),
-                )
-            )
-        if (Build.VERSION.SDK_INT >= 31 && !alarmes.canScheduleExactAlarms())
-            add(
-                Pendencia(
-                    "Horário exato desligado",
-                    "Os avisos podem atrasar alguns minutos.",
-                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pacote),
                 )
             )
         if (Build.VERSION.SDK_INT >= 34 && !notificacoes.canUseFullScreenIntent())

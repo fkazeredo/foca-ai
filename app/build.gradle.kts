@@ -13,7 +13,7 @@ android {
     compileSdk = 37
     defaultConfig {
         applicationId = "com.fksoftwares.focaai"
-        minSdk = 29
+        minSdk = 33
         targetSdk = 37
         versionCode = versao.split(".").fold(0) { total, parte -> total * 100 + parte.toInt() }
         versionName = versao
@@ -31,7 +31,6 @@ android {
     }
     buildTypes { release { signingConfig = signingConfigs.findByName("fixa") } }
     compileOptions {
-        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -47,7 +46,6 @@ androidComponents {
     }
 }
 dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("com.google.code.gson:gson:2.13.1")
     implementation("androidx.room:room-runtime:2.7.2")
     annotationProcessor("androidx.room:room-compiler:2.7.2")

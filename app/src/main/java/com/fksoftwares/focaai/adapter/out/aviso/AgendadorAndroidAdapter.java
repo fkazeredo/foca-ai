@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent;
 import com.fksoftwares.focaai.application.port.out.AgendadorDeAvisosPort;
 import com.fksoftwares.focaai.domain.aviso.Aviso;
@@ -46,9 +45,7 @@ public final class AgendadorAndroidAdapter implements AgendadorDeAvisosPort {
 
   private void marcar(Aviso aviso, PendingIntent alvo) {
     long quando = aviso.quando().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-    if (!podeSerExato(relogio)) {
-      relogio.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, alvo);
-    } else if (aviso.intensidade() == Intensidade.ALARME) {
+    if (aviso.intensidade() == Intensidade.ALARME) {
       var abrir = AvisoIntent.telaPrincipal(contexto, "hoje");
       relogio.setAlarmClock(new AlarmManager.AlarmClockInfo(quando, abrir), alvo);
     } else {
@@ -74,9 +71,5 @@ public final class AgendadorAndroidAdapter implements AgendadorDeAvisosPort {
         new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
             .setComponent(widget)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids));
-  }
-
-  private static boolean podeSerExato(AlarmManager relogio) {
-    return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || relogio.canScheduleExactAlarms();
   }
 }

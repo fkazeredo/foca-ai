@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
-import android.os.Build;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent;
 import com.fksoftwares.focaai.application.port.out.NotificadorPort;
@@ -131,9 +130,8 @@ public final class NotificadorAndroidAdapter implements NotificadorPort {
   }
 
   private void publicar(int codigo, Notification notificacao) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        && contexto.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED) return;
+    if (contexto.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+        != PackageManager.PERMISSION_GRANTED) return;
     notificacoes.notify(codigo, notificacao);
   }
 
