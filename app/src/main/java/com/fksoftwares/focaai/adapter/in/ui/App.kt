@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.observar
 import com.fksoftwares.focaai.adapter.`in`.ui.tela.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores

@@ -5,14 +5,10 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,16 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
 
 @Composable
 fun CampoDeTexto(
@@ -101,45 +92,5 @@ private fun Ditado(aoOuvir: (String) -> Unit) {
         }
     }) {
         Icon(Icons.Rounded.Mic, "Falar em vez de digitar")
-    }
-}
-
-@Composable
-fun lembrarLista(inicial: List<String>): SnapshotStateList<String> =
-    rememberSaveable(
-        saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })
-    ) {
-        inicial.toMutableStateList()
-    }
-
-@Composable
-fun EditorDeEtapas(etapas: SnapshotStateList<String>, rotulo: String = "Adicionar etapa") {
-    var nova by rememberSaveable { mutableStateOf("") }
-    fun incluir() {
-        if (nova.isNotBlank()) etapas.add(nova.trim())
-        nova = ""
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (etapas.isNotEmpty())
-            GrupoDeLinhas(etapas.toList().withIndex().toList()) { (indice, etapa) ->
-                Linha(
-                    etapa,
-                    fim = {
-                        IconButton({ if (indice < etapas.size) etapas.removeAt(indice) }) {
-                            Icon(Icons.Rounded.Close, "Tirar $etapa")
-                        }
-                    },
-                )
-            }
-        CampoDeTexto(
-            nova,
-            rotulo,
-            aoTerminar = ::incluir,
-            fim = {
-                IconButton(::incluir) { Icon(Icons.Rounded.Add, "Incluir etapa") }
-            },
-        ) {
-            nova = it
-        }
     }
 }

@@ -57,7 +57,7 @@ Alguns detalhes:
 
 - **Tarefa** e **Lembrete** podem ficar para **depois de** um marco. O app chama cinco minutos depois da hora dele e, se você marcar o marco como feito, conta a partir dali.
 - **Compromisso** com tempo para se arrumar ou para chegar mostra a hora de cada passo antes de você guardar.
-- **Remédio** com mais de um horário vira um item para cada um. Quando restam sete ou menos, o aviso lembra de repor.
+- **Remédio** com mais de um horário vira um item para cada um. Um horário que já passou hoje começa amanhã. Quando restam sete ou menos, o aviso lembra de repor.
 - **Desejo** guarda a vontade de comprar e pergunta de novo no prazo que você escolher.
 
 ## Como o app chama você

@@ -26,7 +26,6 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
 import com.fksoftwares.focaai.domain.item.Grupo
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.shared.Id
-import java.time.LocalDate
 import java.time.LocalTime
 
 /**
@@ -113,7 +112,7 @@ private fun Campos(
         }
         TipoEscolhido(tipo) { trocando = true }
         CamposDoTipo(tipo, rascunho, cadastro)
-        ComoChamar(tipo, rascunho)
+        ComoChamar(tipo, rascunho, cadastro)
         NaRotina(tipo, rascunho, cadastro)
     }
 }
@@ -384,8 +383,12 @@ private fun ListaDeEtapas(rascunho: Rascunho, rotulo: String) {
 }
 
 @Composable
-private fun ComoChamar(tipo: TipoDeItem, rascunho: Rascunho) {
+private fun ComoChamar(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastro) {
     if (tipo == TipoDeItem.LISTA || tipo == TipoDeItem.DESEJO) return
+    if (!rascunho.temHora(cadastro)) {
+        Apoio("Sem hora, o app não chama. Para receber um aviso, escolha uma.")
+        return
+    }
     EscolhaDeAviso(rascunho.avisoAtual()) { rascunho.aviso = it }
     if (!rascunho.avisoAtual().avisa() || tipo == TipoDeItem.CONTA) return
     GrupoDeLinhas(listOf(Unit)) {

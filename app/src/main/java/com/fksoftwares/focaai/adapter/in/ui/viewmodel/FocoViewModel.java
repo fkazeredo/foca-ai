@@ -44,7 +44,6 @@ public final class FocoViewModel {
             .orElse(null);
     return new EstadoDoFoco(
         sessao,
-        casos.preferencias.ler().metodo(),
         casos.foco.distracoes(),
         sessao == null ? null : item(sessao.alvo()),
         proximo);

@@ -76,6 +76,15 @@ class Rascunho {
         }
     }
 
+    /** Sem hora, o item espera em Hoje e o app não chama. */
+    fun temHora(cadastro: Cadastro): Boolean {
+        val tipo = tipoAtual()
+        if (tipo != TipoDeItem.TAREFA && tipo != TipoDeItem.LEMBRETE) return true
+        if (rotina != null && todaVez) return horaAtual() != null
+        val escolha = quandoAtual(cadastro)
+        return escolha.startsWith(DEPOIS_DE) || (escolha == ESCOLHER && horaAtual() != null)
+    }
+
     private fun modelo() = PlanoDeItem.de(tipoAtual(), Titulo("modelo"))
 
     /** Um horário por dose; nos outros tipos, um plano só. */
@@ -130,9 +139,16 @@ class Rascunho {
             TipoDeItem.CONTA ->
                 Quando.em(diaAtual(), LocalTime.of(9, 0)).repetindo(repeticao)
             TipoDeItem.COMPROMISSO,
-            TipoDeItem.MARCO,
-            TipoDeItem.REMEDIO ->
+            TipoDeItem.MARCO ->
                 Quando.em(diaAtual(), hora ?: LocalTime.of(9, 0)).repetindo(repeticao)
+            TipoDeItem.REMEDIO -> {
+                val horario = hora ?: LocalTime.of(9, 0)
+                val passou = diaAtual().atTime(horario).isBefore(LocalDateTime.now())
+                val comeca =
+                    if (passou && cadastro.item == null) LocalDate.now().plusDays(1)
+                    else diaAtual()
+                Quando.em(comeca, horario).repetindo(repeticao)
+            }
             else -> flexivel(quandoAtual(cadastro), hora, cadastro, hoje).repetindoSe(repeticao)
         }
     }

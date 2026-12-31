@@ -54,7 +54,6 @@ import com.fksoftwares.focaai.domain.historico.Periodo
 import com.fksoftwares.focaai.domain.historico.Periodo.Tamanho
 import com.fksoftwares.focaai.domain.historico.Registro
 import com.fksoftwares.focaai.domain.historico.SugestaoDeEstimativa
-import com.fksoftwares.focaai.domain.historico.TipoDeRegistro
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro.*
 import java.time.LocalDate
 
