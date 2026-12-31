@@ -21,6 +21,7 @@ local.properties
 *.zip
 *.bak
 *secrets*
+/telas/
 *credentials*
 google-services.json
 captures/

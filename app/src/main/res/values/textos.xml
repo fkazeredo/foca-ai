@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nome">Foca Aí</string>
+    <string name="widget_descricao">O que fazer agora, criar e pausar</string>
+    <string name="widget_agora">Agora</string>
+    <string name="atalho_criar">Criar</string>
+    <string name="atalho_minuto">Um minuto</string>
+    <string name="atalho_sair">Vou sair</string>
+</resources>

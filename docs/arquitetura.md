@@ -1,17 +1,53 @@
-# Arquitetura e validação
+# Arquitetura
 
-O módulo app agrupa o código por pacotes sob com.fksoftwares.focaai. O domínio Java controla recorrência, etapas, saldo, decisões e transições da sessão. A aplicação coordena a agenda, o histórico, a seleção de alertas e o panorama. As portas de entrada expõem operações de foco e agenda. A porta de saída Repositorio separa o armazenamento do núcleo.
+O Foca Aí é um monólito Android com um módulo Gradle. A organização acontece nos pacotes, com arquitetura hexagonal e DDD tático. Java 17 em tudo, Kotlin somente nas telas em Compose.
 
-A composição de dependências ocorre em configuration.App. A interface Compose usa Painel. Os adaptadores Android cuidam de alarmes, ações de notificações, widget, exportação e banco Room. O armazenamento atual persiste o caderno em um registro JSON. Antes de evoluir o formato, testar a leitura de cópias anteriores. A persistência serializa as gravações em uma fila de execução.
+```text
+com.fksoftwares.focaai
+├── domain                 regras de negócio, sem Android
+│   ├── tarefa  rotina  agenda  alarme  foco
+│   ├── saida  decisao  compra  diario  orientacao
+│   ├── dia                visão de um dia inteiro
+│   ├── aviso              o que avisar e quando
+│   ├── historico          fatos que já aconteceram
+│   ├── preferencia
+│   └── shared             objetos de valor comuns
+├── application
+│   ├── port.in            o que o app sabe fazer
+│   ├── port.out           do que o app precisa
+│   └── usecase            coordena domínio e portas
+├── adapter
+│   ├── in                 ui, aviso, widget
+│   ├── out                persistencia, aviso, arquivo, preferencia, relogio, memoria
+│   └── shared             como um aviso viaja pelo Android
+└── configuration          liga portas a adaptadores
+```
 
-## Riscos a verificar em aparelho
+## Nomes
 
-1. Reabrir uma rotina após encerrar o processo e conferir etapas, pista e saldo do timer.
-2. Comparar aviso exato e aproximado, testar som com tela apagada, reinicialização e economia de bateria.
-3. Validar negação e revogação das permissões sem perda dos dados internos.
-4. Conferir captura e retomada com fontes ampliadas, teclado e TalkBack.
-5. Exportar, restaurar e tentar importar uma cópia corrompida. Conferir a preservação do banco após recusa.
-6. Conferir que notificações discretas e o widget ocultam valores e notas.
+| Sufixo | Significado | Exemplo |
+| --- | --- | --- |
+| `Port` | Interface na borda da aplicação | `GerenciarTarefasPort`, `TarefaRepositoryPort` |
+| `UseCase` | Implementa uma porta de entrada e coordena a operação | `ConduzirFocoUseCase` |
+| `Service` | Regra de domínio que não pertence a um único agregado | `ProximaAcaoService` |
+| `Adapter` | Implementa uma porta de saída com uma tecnologia | `TarefaRoomAdapter` |
+| `ViewModel` | Estado de uma tela, fala só com portas de entrada | `HojeViewModel` |
 
-Os testes JVM incluem regras de dependência com ArchUnit. O teste instrumentado percorre a captura e a pausa. A matriz manual permanece necessária para comportamento de fabricantes e acessibilidade.
+## Domínio
 
+- Os agregados são `Tarefa`, `Rotina`, `Compromisso`, `Alarme`, `SessaoDeFoco`, `Saida` e `Desejo`. O estado só muda por métodos com nome de negócio, como `concluir`, `adiar` e `liberarApos`.
+- Uma mudança que vira história devolve um `Registro`. O caso de uso grava os dois na mesma transação.
+- Os objetos de valor recusam valores inválidos ao nascer. A recusa é uma `RegraVioladaException`, com texto que a tela pode mostrar.
+- Os objetos de valor são classes finais em vez de `record`, porque o build de depuração do Android não empacota a classe de apoio dos records.
+
+## Avisos
+
+`ProgramacaoDeAvisosService` calcula todos os próximos avisos a partir do estado atual. Cada mudança refaz a programação inteira. Na hora da entrega, a conta é refeita: se o plano mudou, o aviso antigo é descartado.
+
+## Tour
+
+O tour usa as telas reais com `PortasEmMemoria`. Nada do que ele mostra chega ao banco, às notificações ou aos arquivos.
+
+## Verificação
+
+`ArquiteturaTest` quebra o build quando uma dependência aponta para fora, um sufixo é usado no lugar errado, contextos do domínio dependem em círculo ou o app pede acesso à agenda do aparelho.
