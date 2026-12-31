@@ -27,9 +27,12 @@ class FluxoTest {
 
     @get:Rule(order = 1) val app = createAndroidComposeRule<MainActivity>()
 
+    /** Entre uma tela e outra pode não haver nada para consultar, e isso também é esperar. */
     private fun esperar(texto: String) =
         app.waitUntil(20_000) {
-            app.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty()
+            app.onAllNodesWithText(texto)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .isNotEmpty()
         }
 
     private fun sairDoTour() {
