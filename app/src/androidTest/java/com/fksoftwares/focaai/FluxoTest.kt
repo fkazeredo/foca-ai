@@ -46,14 +46,24 @@ class FluxoTest {
                 .isNotEmpty()
         }
 
+    /** O nome aparece no menu e, só depois de ler o dia, também no título. */
+    private fun hojeAberto() =
+        app.onAllNodesWithText("Hoje")
+            .fetchSemanticsNodes(atLeastOneRootRequired = false)
+            .size > 1
+
+    private fun esperarHoje() {
+        app.waitUntil(20_000) { hojeAberto() }
+        app.waitForIdle()
+    }
+
     private fun comecar() {
-        app.waitUntil(20_000) {
-            app.onAllNodesWithText("Sair").fetchSemanticsNodes().isNotEmpty() ||
-                app.onAllNodesWithText("Apoio").fetchSemanticsNodes().isNotEmpty()
-        }
         val demonstracao = app.onAllNodesWithText("Sair")
-        if (demonstracao.fetchSemanticsNodes().isNotEmpty()) demonstracao.onFirst().performClick()
-        esperar("Apoio")
+        fun naDemonstracao() =
+            demonstracao.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        app.waitUntil(20_000) { naDemonstracao() || hojeAberto() }
+        if (naDemonstracao()) demonstracao.onFirst().performClick()
+        esperarHoje()
     }
 
     private fun abrirAjustes() {
@@ -237,7 +247,7 @@ class FluxoTest {
         app.onNodeWithContentDescription("Voltar").performClick()
         esperar("Quando")
         app.onNodeWithContentDescription("Voltar").performClick()
-        esperar("Apoio")
+        esperarHoje()
     }
 
     /** Responde como quem compra por impulso e chega ao parecer. */
