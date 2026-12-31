@@ -5,14 +5,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
@@ -40,26 +35,18 @@ fun TudoTela(ambiente: Ambiente, navegador: Navegador, grupoInicial: String?) {
     val tudo = ambiente.tudo.estado().observar() ?: return
     PaginaDeAba(t(R.string.tudo), acoes = { BotaoEAgora(navegador) }) {
         item(key = "grupos") {
-            ScrollableTabRow(
-                grupo.ordinal,
+            AbasDeslizantes(
+                Grupo.entries.map { it to it.nome() },
+                grupo,
                 Modifier.alvo("grupos"),
-                containerColor = Color.Transparent,
-                edgePadding = 0.dp,
             ) {
-                Grupo.entries.forEach {
-                    Tab(it == grupo, { grupo = it }, text = { NomeDaAba(it.nome()) })
-                }
+                grupo = it
             }
         }
         if (grupo == Grupo.FAZER) anotadas(tudo, ambiente)
         grupo.tipos().forEach { tipo -> doTipo(tipo, tudo, navegador) }
     }
 }
-
-/** A aba calcula a largura pela maior palavra: sem espaço de quebra, ela conta o nome inteiro. */
-@Composable
-private fun NomeDaAba(nome: String) =
-    Text(nome.replace(' ', '\u00A0'), maxLines = 1, softWrap = false)
 
 private fun LazyListScope.anotadas(tudo: Tudo, ambiente: Ambiente) {
     if (tudo.distracoes.isEmpty()) return
