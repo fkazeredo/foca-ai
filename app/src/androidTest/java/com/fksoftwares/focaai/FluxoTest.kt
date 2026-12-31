@@ -47,14 +47,11 @@ class FluxoTest {
 
     private fun comecar() {
         app.waitUntil(20_000) {
-            app.onAllNodesWithText("Começar a usar").fetchSemanticsNodes().isNotEmpty() ||
+            app.onAllNodesWithText("Sair").fetchSemanticsNodes().isNotEmpty() ||
                 app.onAllNodesWithText("Próximo passo").fetchSemanticsNodes().isNotEmpty()
         }
-        val convite = app.onAllNodesWithText("Começar a usar")
-        if (convite.fetchSemanticsNodes().isNotEmpty()) {
-            fotografar("boas-vindas")
-            convite.onFirst().performClick()
-        }
+        val demonstracao = app.onAllNodesWithText("Sair")
+        if (demonstracao.fetchSemanticsNodes().isNotEmpty()) demonstracao.onFirst().performClick()
         esperar("Próximo passo")
     }
 

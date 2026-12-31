@@ -435,7 +435,6 @@
     <string name="nao_sabe_como_seguir">Não sabe como seguir?</string>
     <string name="comprar_cordas">Comprar cordas</string>
     <string name="avancar">Avançar</string>
-    <string name="comecar_a_usar">Começar a usar</string>
     <string name="backup_salvo">Backup salvo</string>
     <string name="dados_restaurados">Dados restaurados</string>
     <string name="bloqueie_a_tela_o_aviso_toca">Bloqueie a tela. O aviso toca no próximo minuto.</string>
@@ -466,8 +465,6 @@
     <string name="demonstracao">Demonstração</string>
     <string name="proximo_x">Próximo: %1$s</string>
     <string name="anterior_x">Anterior: %1$s</string>
-    <string name="ver_a_demonstracao">Ver a demonstração</string>
-    <string name="ler_o_manual">Ler o manual</string>
     <string name="a_demonstracao_e_o_manual_ficam">A demonstração e o manual ficam em Ajustes, para quando você quiser.</string>
     <string name="ele_esta_em_todas_as_abas">Ele está em todas as abas e serve para anotar qualquer coisa.</string>
     <string name="se_preferir_toque_no_microfone_e">Se preferir, toque no microfone e fale.</string>
@@ -559,7 +556,6 @@
     <string name="o_tipo_aparece_sozinho">O app sugere o tipo</string>
     <string name="cada_tipo_so_pede_o_que">Cada tipo pede só o necessário. Para trocar, toque aqui.</string>
     <string name="um_passeio_pelas_telas_no_seu">Conheça as telas, passo a passo</string>
-    <string name="voce_anota_o_que_quer_fazer">Anote o que precisa fazer. O app avisa na hora e confirma se foi feito.</string>
     <string name="tudo_certo_os_avisos_e_alarmes">Os avisos e alarmes estão permitidos.</string>
     <string name="preencha_so_o_que_quiser">Todos os campos são opcionais.</string>
     <string name="o_foco_comeca_quando_voce_toca">Para começar, toque em Começar em uma tarefa.</string>
