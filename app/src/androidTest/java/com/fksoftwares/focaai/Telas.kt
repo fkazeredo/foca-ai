@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai
 
+import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -9,9 +10,16 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertTrue
 
-/** Guarda a tela como imagem para conferência visual depois do CI. */
+/** Guarda a tela como imagem para conferência visual e recusa tela vazia. */
 fun fotografar(nome: String) {
+    val imagem = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+    val copia = imagem.copy(Bitmap.Config.ARGB_8888, false)
+    val coresVistas = mutableSetOf<Int>()
+    for (y in copia.height / 8 until copia.height * 7 / 8 step 3)
+        for (x in 0 until copia.width step 3) coresVistas += copia.getPixel(x, y)
+    assertTrue("$nome parece vazia (${coresVistas.size} cores)", coresVistas.size > 12)
     comando("mkdir -p /sdcard/telas")
     comando("screencap -p /sdcard/telas/$nome.png")
 }

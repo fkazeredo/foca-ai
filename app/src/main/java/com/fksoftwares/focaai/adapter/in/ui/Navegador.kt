@@ -46,6 +46,7 @@ class Navegador(inicio: List<Lugar> = listOf(Lugar(0, "hoje"))) {
 
     /** Destino vindo de fora: aviso, atalho ou widget. */
     fun chegarEm(rota: String) {
+        criando = false
         aba("hoje")
         ir(rota)
     }

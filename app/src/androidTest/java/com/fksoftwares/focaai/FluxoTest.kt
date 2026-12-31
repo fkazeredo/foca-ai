@@ -1,12 +1,21 @@
 package com.fksoftwares.focaai
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.ComponentName
+import android.os.Build
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.fksoftwares.focaai.adapter.`in`.ui.MainActivity
+import com.fksoftwares.focaai.adapter.out.aviso.NotificadorAndroidAdapter
+import com.fksoftwares.focaai.domain.aviso.Aviso
+import com.fksoftwares.focaai.domain.aviso.Intensidade
+import com.fksoftwares.focaai.domain.aviso.Mensagem
+import com.fksoftwares.focaai.domain.aviso.TipoDeAviso
+import com.fksoftwares.focaai.domain.shared.Id
+import java.time.LocalDateTime
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
@@ -15,7 +24,9 @@ import org.junit.Test
 class FluxoTest {
     @get:Rule(order = 0)
     val permissao: GrantPermissionRule =
-        GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33)
+            GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+        else GrantPermissionRule.grant()
 
     @get:Rule(order = 1) val app = createAndroidComposeRule<MainActivity>()
 
@@ -75,6 +86,43 @@ class FluxoTest {
             app.waitForIdle()
         }
         esperar("Você disse que dá para esperar.")
+    }
+
+    @Test
+    fun oAlarmeTocaNaHoraEParaComUmToque() {
+        sairDoTour()
+        app.onNodeWithContentDescription("Ajustes").performClick()
+        esperar("Testar um alarme")
+        app.onNodeWithText("Testar um alarme").performScrollTo().performClick()
+        val avisos = app.activity.getSystemService(NotificationManager::class.java)
+        fun tocando() =
+            avisos.activeNotifications.firstOrNull { it.notification.channelId == "alarmes" }
+        app.waitUntil(100_000) { tocando() != null }
+        tocando()!!.notification.contentIntent.send()
+        esperar("Mais 10 minutos")
+        app.onAllNodesWithText("Teste de alarme").onFirst().assertExists()
+        fotografar("fluxo-alarme")
+        app.onNodeWithText("Parar").performClick()
+        app.waitUntil(20_000) { tocando() == null }
+    }
+
+    @Test
+    fun oAvisoDeCompraAdiadaAbreAsCompras() {
+        sairDoTour()
+        val origem = Id.novo()
+        val aviso =
+            Aviso(TipoDeAviso.DESEJO, origem, "Pedal", LocalDateTime.now(), Intensidade.LEMBRETE)
+        val notificador = NotificadorAndroidAdapter(app.activity)
+        notificador.mostrar(aviso, Mensagem.de(aviso, true))
+        val avisos = app.activity.getSystemService(NotificationManager::class.java)
+        app.waitUntil(20_000) { avisos.activeNotifications.isNotEmpty() }
+        avisos.activeNotifications
+            .first { it.notification.channelId == "lembretes" }
+            .notification
+            .contentIntent
+            .send()
+        esperar("Adicionar à lista")
+        notificador.retirar(aviso)
     }
 
     @Test

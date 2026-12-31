@@ -162,7 +162,7 @@ public final class NotificadorAndroidAdapter implements NotificadorPort {
       case RUA_VOLTA:
         return "rua";
       case DESEJO:
-        return "compras";
+        return "listas/compras";
       case DICA:
         return "travado";
       case COMPROMISSO:
