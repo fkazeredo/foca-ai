@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Support
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
