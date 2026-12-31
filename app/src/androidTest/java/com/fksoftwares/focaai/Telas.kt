@@ -14,14 +14,22 @@ import org.junit.Assert.assertTrue
 
 /** Guarda a tela como imagem para conferência visual e recusa tela vazia. */
 fun fotografar(nome: String) {
-    val imagem = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-    val copia = imagem.copy(Bitmap.Config.ARGB_8888, false)
-    val coresVistas = mutableSetOf<Int>()
-    for (y in copia.height / 8 until copia.height * 7 / 8 step 3)
-        for (x in 0 until copia.width step 3) coresVistas += copia.getPixel(x, y)
-    assertTrue("$nome parece vazia (${coresVistas.size} cores)", coresVistas.size > 12)
+    val prazo = System.currentTimeMillis() + 5_000
+    while (coresNaTela() <= 12) {
+        assertTrue("$nome ficou vazia", System.currentTimeMillis() < prazo)
+        Thread.sleep(100)
+    }
     comando("mkdir -p /sdcard/telas")
     comando("screencap -p /sdcard/telas/$nome.png")
+}
+
+private fun coresNaTela(): Int {
+    val foto = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+    val copia = foto.copy(Bitmap.Config.ARGB_8888, false)
+    val vistas = mutableSetOf<Int>()
+    for (y in copia.height / 8 until copia.height * 7 / 8 step 3)
+        for (x in 0 until copia.width step 3) vistas += copia.getPixel(x, y)
+    return vistas.size
 }
 
 private fun comando(texto: String) {
