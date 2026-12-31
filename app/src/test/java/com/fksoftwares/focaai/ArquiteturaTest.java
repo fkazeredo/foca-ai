@@ -25,6 +25,8 @@ public class ArquiteturaTest {
   private static final JavaClasses CODIGO =
       new ClassFileImporter()
           .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+          // O Android compila os testes em uma pasta que o filtro acima não reconhece.
+          .withImportOption(local -> !local.contains("UnitTest"))
           .importPackages(RAIZ);
 
   @Test
