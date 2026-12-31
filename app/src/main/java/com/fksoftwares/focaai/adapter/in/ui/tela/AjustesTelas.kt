@@ -42,6 +42,20 @@ fun AjustesTela(ambiente: Ambiente, navegador: Navegador) {
     val ajustes = ambiente.ajustes
     val preferencias = ajustes.preferencias().observar() ?: ajustes.atuais()
     PaginaInterna(t(R.string.ajustes), navegador::voltar) {
+        Secao(t(R.string.ajuda))
+        GrupoDeLinhas(
+            listOf(
+                Triple(t(R.string.manual), t(R.string.como_cada_parte_funciona), "manual"),
+                Triple(t(R.string.demonstracao), t(R.string.um_passeio_pelas_telas_no_seu), "tour"),
+            )
+        ) { (nome, explicacao, rota) ->
+            Linha(
+                nome,
+                detalhe = explicacao,
+                aoTocar = { navegador.ir(rota) },
+                fim = { Seta() },
+            )
+        }
         Secao(t(R.string.aparencia))
         Segmentos(
             listOf(
@@ -120,14 +134,6 @@ fun AjustesTela(ambiente: Ambiente, navegador: Navegador) {
                 t(R.string.backup),
                 detalhe = t(R.string.salvar_ou_restaurar_com_senha),
                 aoTocar = { navegador.ir("copia") },
-                fim = { Seta() },
-            )
-        }
-        Secao(t(R.string.ajuda))
-        Cartoes {
-            Linha(
-                t(R.string.ver_o_tour_de_novo),
-                aoTocar = { navegador.ir("tour") },
                 fim = { Seta() },
             )
         }

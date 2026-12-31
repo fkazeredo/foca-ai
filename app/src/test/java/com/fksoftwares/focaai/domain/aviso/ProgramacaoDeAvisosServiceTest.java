@@ -26,13 +26,27 @@ public class ProgramacaoDeAvisosServiceTest {
   }
 
   @Test
-  public void oModoDefineComoChega() {
-    var push = programar(NENHUMA, Item.novo(plano(TipoDeItem.LEMBRETE, "A", 9, 0).avisando(ModoDeAviso.PUSH)));
-    var alarme = programar(NENHUMA, Item.novo(plano(TipoDeItem.LEMBRETE, "A", 9, 0).avisando(ModoDeAviso.OS_DOIS)));
-    assertEquals(Intensidade.LEMBRETE, push.get(0).intensidade());
-    assertEquals(Intensidade.ALARME, alarme.get(0).intensidade());
-    assertEquals(Intensidade.POP_UP, alarme.get(2).intensidade());
-    assertEquals(Intensidade.DISCRETO, alarme.get(3).intensidade());
+  public void aHoraTocaEAsPerguntasVaoFicandoDiscretas() {
+    var avisos = programar(NENHUMA, Item.novo(plano(TipoDeItem.LEMBRETE, "A", 9, 0)));
+    assertEquals(
+        List.of(
+            Intensidade.LEMBRETE,
+            Intensidade.ALARME,
+            Intensidade.ALARME,
+            Intensidade.LEMBRETE,
+            Intensidade.POP_UP,
+            Intensidade.DISCRETO,
+            Intensidade.LEMBRETE),
+        avisos.stream().map(Aviso::intensidade).toList());
+    assertEquals(HOJE.atTime(9, 0), avisos.get(2).quando());
+  }
+
+  @Test
+  public void oQueSoTemDiaNaoTocaAlarme() {
+    for (var tipo : List.of(TipoDeItem.CONTA, TipoDeItem.ESPERANDO, TipoDeItem.DESEJO))
+      assertTrue(
+          programar(NENHUMA, Item.novo(plano(tipo, "A", 9, 0))).stream()
+              .noneMatch(aviso -> aviso.intensidade() == Intensidade.ALARME));
   }
 
   @Test
@@ -53,17 +67,17 @@ public class ProgramacaoDeAvisosServiceTest {
         programar(
             new Rotinas(List.of(diaria)),
             Item.novo(plano(TipoDeItem.REMEDIO, "Vitamina", 21, 0).naRotina(diaria.id())));
-    assertEquals(HOJE.atTime(21, 0), avisos.get(0).quando());
+    assertEquals(HOJE.atTime(20, 50), avisos.get(0).quando());
     assertTrue(avisos.stream().anyMatch(a -> a.quando().equals(HOJE.plusDays(1).atTime(21, 0))));
   }
 
   @Test
-  public void duranteOCompromissoOComumEsperaEAsPerguntasVaoJunto() {
+  public void duranteOCompromissoAHoraTocaEAsPerguntasEsperam() {
     var reuniao = Item.novo(plano(TipoDeItem.COMPROMISSO, "Reunião", 9, 0).com(Detalhes.nenhum().durando(60)));
-    var comum = Item.novo(plano(TipoDeItem.LEMBRETE, "Comum", 9, 30).avisando(ModoDeAviso.PUSH));
-    var firme = Item.novo(plano(TipoDeItem.REMEDIO, "Firme", 9, 30));
+    var comum = Item.novo(plano(TipoDeItem.LEMBRETE, "Comum", 9, 30).avisando(Antecedencia.nenhuma()));
+    var firme = Item.novo(plano(TipoDeItem.REMEDIO, "Firme", 9, 30).avisando(Antecedencia.nenhuma()));
     var avisos = programar(NENHUMA, reuniao, comum, firme);
-    assertEquals(HOJE.atTime(10, 0), primeiro(avisos, comum));
+    assertEquals(HOJE.atTime(9, 30), primeiro(avisos, comum));
     assertEquals(HOJE.atTime(9, 30), primeiro(avisos, firme));
     var perguntas =
         avisos.stream()
@@ -71,7 +85,7 @@ public class ProgramacaoDeAvisosServiceTest {
             .filter(a -> a.passo().equals(Optional.of(Passo.PERGUNTA)))
             .map(Aviso::quando)
             .toList();
-    assertEquals(List.of(HOJE.atTime(10, 10)), perguntas);
+    assertEquals(List.of(HOJE.atTime(10, 0)), perguntas);
   }
 
   private LocalDateTime primeiro(List<Aviso> avisos, Item item) {

@@ -151,6 +151,7 @@ private fun Tela(
         "reorganizar" -> ReorganizarTela(ambiente, navegador)
         "diario" -> DiarioTela(ambiente, navegador)
         "ajustes" -> AjustesTela(ambiente, navegador)
+        "manual" -> ManualTela(navegador, id?.toInt())
         "copia" -> CopiaTela(ambiente, navegador)
         else -> HojeTela(ambiente, navegador)
     }
@@ -160,14 +161,14 @@ private fun Tela(
 fun AppFoca(ambiente: Ambiente, navegador: Navegador) {
     BackHandler(navegador.podeVoltar) { navegador.voltar() }
     Estrutura(ambiente, navegador)
-    if (navegador.destravando)
+    if (navegador.perguntando)
         ModalBottomSheet(
-            onDismissRequest = { navegador.destravando = false },
+            onDismissRequest = { navegador.perguntando = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         ) {
-            OpcoesDeDestravar {
-                navegador.destravando = false
+            OpcoesDeEAgora {
+                navegador.perguntando = false
                 navegador.ir(it)
             }
         }

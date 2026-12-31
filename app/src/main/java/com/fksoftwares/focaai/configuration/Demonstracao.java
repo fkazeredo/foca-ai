@@ -1,8 +1,8 @@
 package com.fksoftwares.focaai.configuration;
 
-import android.os.SystemClock;
 import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
+import com.fksoftwares.focaai.domain.foco.Alvo;
 import com.fksoftwares.focaai.domain.foco.Instante;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
@@ -10,11 +10,10 @@ import com.fksoftwares.focaai.domain.item.Detalhes;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -27,15 +26,42 @@ public final class Demonstracao {
 
   private Demonstracao() {}
 
+  /** Até onde o exemplo já andou. Cada um se monta do zero, então dá para ir e voltar. */
+  public enum Momento {
+    INICIO,
+    ANOTADO,
+    EM_FOCO
+  }
+
+  /** @param anotacao o que a pessoa teria acabado de anotar */
+  public static CasosDeUso montar(LocalDate hoje, Momento momento, String anotacao) {
+    var casos = montar(hoje);
+    if (momento == Momento.INICIO) return casos;
+    casos.itens.salvar(
+        null, plano(TipoDeItem.LEMBRETE, anotacao).quando(Quando.em(hoje, LocalTime.of(18, 5))));
+    if (momento == Momento.EM_FOCO) {
+      var tarefa = casos.hoje.consultar().proximaAcao().orElseThrow().item();
+      casos.foco.iniciar(
+          new Titulo(tarefa.titulo()),
+          Alvo.item(tarefa.id(), tarefa.dia()),
+          MetodoDeFoco.INICIO_CURTO);
+    }
+    return casos;
+  }
+
   public static CasosDeUso montar(LocalDate hoje) {
-    var relogio = new RelogioDeExemplo(hoje.atTime(HORA_DE_EXEMPLO));
+    var relogio = new RelogioParado(hoje.atTime(HORA_DE_EXEMPLO));
     var portas = PortasEmMemoria.silenciosas(relogio);
     var casos = new CasosDeUso(portas);
     casos.itens.salvar(
         null,
         plano(TipoDeItem.TAREFA, "Revisar proposta")
             .quando(Quando.noDia(hoje))
-            .com(Detalhes.nenhum().durando(30).com(Prioridade.ALTA))
+            .com(
+                Detalhes.nenhum()
+                    .durando(30)
+                    .com(Prioridade.ALTA)
+                    .descrevendo("Confirmar o valor do frete antes de enviar."))
             .comEtapas(List.of("Abrir o arquivo", "Conferir a seção 3")));
     casos.itens.salvar(
         null,
@@ -68,27 +94,25 @@ public final class Demonstracao {
   }
 
   private static PlanoDeItem plano(TipoDeItem tipo, String titulo) {
-    return PlanoDeItem.de(tipo, new Titulo(titulo)).avisando(ModoDeAviso.SILENCIO);
+    return PlanoDeItem.de(tipo, new Titulo(titulo));
   }
 
-  private static final class RelogioDeExemplo implements RelogioPort {
-    private final LocalDateTime inicio;
-    private final long partida = SystemClock.elapsedRealtime();
+  /** No exemplo é sempre a mesma hora: nada muda enquanto a pessoa lê. */
+  private static final class RelogioParado implements RelogioPort {
+    private final LocalDateTime agora;
 
-    RelogioDeExemplo(LocalDateTime inicio) {
-      this.inicio = inicio;
+    RelogioParado(LocalDateTime agora) {
+      this.agora = agora;
     }
 
     @Override
     public LocalDateTime agora() {
-      return inicio.plus(Duration.ofMillis(SystemClock.elapsedRealtime() - partida));
+      return agora;
     }
 
     @Override
     public Instante instante() {
-      return new Instante(
-          agora().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
-          SystemClock.elapsedRealtime());
+      return new Instante(agora.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), 0);
     }
   }
 }

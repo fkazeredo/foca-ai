@@ -77,7 +77,7 @@ fun HistoricoTela(
     PaginaDeAba(
         t(R.string.agenda),
         acoes = {
-            BotaoDestravar(navegador)
+            BotaoEAgora(navegador)
             MenuDoHistorico(ambiente, navegador, periodo)
         },
     ) {

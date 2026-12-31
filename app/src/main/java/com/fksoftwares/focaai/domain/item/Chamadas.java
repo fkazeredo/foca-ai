@@ -4,12 +4,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** Quando e quantas vezes procurar a pessoa. Cada tipo tem o seu ritmo, e todos param sozinhos. */
 final class Chamadas {
   private static final int INTERVALO = 10;
-  private static final int INTERVALO_PARA_SAIR = 5;
+  private static final int INTERVALO_CURTO = 5;
+  private static final int TOQUES_ATE_ACORDAR = 6;
   private static final LocalTime NOITE = LocalTime.of(19, 0);
 
   private final Item item;
@@ -23,10 +25,12 @@ final class Chamadas {
 
   List<Chamada> todas() {
     item.momento(dia).ifPresent(this::montar);
+    lista.sort(Comparator.comparing(Chamada::quando));
     return List.copyOf(lista);
   }
 
   private void montar(LocalDateTime hora) {
+    antes(item.saiEm(dia).orElse(hora));
     switch (item.tipo()) {
       case COMPROMISSO:
         compromisso(hora);
@@ -43,14 +47,15 @@ final class Chamadas {
         chamar(Passo.ABERTURA, hora);
         break;
       case CUIDADO:
+      case SONO:
+      case LAZER:
         chamar(Passo.ABERTURA, hora);
         chamar(Passo.PERGUNTA, hora.plusMinutes(INTERVALO));
         break;
-      case SONO:
-      case LAZER:
-        preparar(hora);
+      case ACORDAR:
         chamar(Passo.ABERTURA, hora);
-        chamar(Passo.PERGUNTA, hora.plusMinutes(INTERVALO));
+        for (int vez = 1; vez <= TOQUES_ATE_ACORDAR; vez++)
+          chamar(Passo.PERGUNTA, hora.plusMinutes((long) vez * INTERVALO_CURTO));
         break;
       case LISTA:
       case IDEIA:
@@ -62,21 +67,25 @@ final class Chamadas {
     }
   }
 
-  private void preparar(LocalDateTime hora) {
-    int antes = item.plano().detalhes().preparo();
-    if (antes > 0) chamar(Passo.PREPARAR, hora.minusMinutes(antes));
+  /** Quando há trajeto, a hora que importa é a de sair. */
+  private void antes(LocalDateTime hora) {
+    if (!item.tipo().tocaNaHora() || !item.naHoraPlanejada(dia)) return;
+    var antecedencia = item.plano().antecedencia();
+    int notificacao = antecedencia.notificacao();
+    int alarme = antecedencia.alarme();
+    if (notificacao > 0 && notificacao != alarme)
+      chamar(Passo.NOTIFICACAO_ANTES, hora.minusMinutes(notificacao));
+    if (alarme > 0) chamar(Passo.ALARME_ANTES, hora.minusMinutes(alarme));
   }
 
   private void compromisso(LocalDateTime hora) {
     var detalhes = item.plano().detalhes();
     var sair = hora.minusMinutes(detalhes.trajeto());
-    preparar(sair);
-    if (detalhes.trajeto() == 0) {
-      chamar(Passo.ABERTURA, hora);
-      return;
-    }
+    if (detalhes.preparo() > 0) chamar(Passo.PREPARAR, sair.minusMinutes(detalhes.preparo()));
+    chamar(Passo.ABERTURA, hora);
+    if (detalhes.trajeto() == 0) return;
     chamar(Passo.SAIR, sair);
-    insistir(sair, INTERVALO_PARA_SAIR);
+    insistir(sair, INTERVALO_CURTO);
   }
 
   private void insistir(LocalDateTime hora, int intervalo) {

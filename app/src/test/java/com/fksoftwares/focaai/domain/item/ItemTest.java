@@ -86,7 +86,7 @@ public class ItemTest {
         Item.novo(
             plano(TipoDeItem.LEMBRETE, "Avisar")
                 .quando(segunda(17, 5))
-                .avisando(ModoDeAviso.OS_DOIS));
+                .avisando(Antecedencia.nenhuma()));
     assertEquals(
         List.of(
             Passo.ABERTURA, Passo.PERGUNTA, Passo.INSISTENCIA, Passo.NA_BARRA, Passo.ULTIMA_CHANCE),
@@ -100,11 +100,23 @@ public class ItemTest {
         Item.novo(
             plano(TipoDeItem.COMPROMISSO, "Dentista")
                 .quando(segunda(15, 30))
-                .com(Detalhes.nenhum().durando(60).saindo(15, 20)));
+                .com(Detalhes.nenhum().durando(60).saindo(15, 20))
+                .avisando(Antecedencia.de(10, 5)));
     var chamadas = item.chamadas(SEGUNDA);
     assertEquals(Passo.PREPARAR, chamadas.get(0).passo());
     assertEquals(SEGUNDA.atTime(14, 55), chamadas.get(0).quando());
-    assertEquals(SEGUNDA.atTime(15, 10), chamadas.get(1).quando());
+    assertEquals(
+        List.of(
+            Passo.PREPARAR, Passo.NOTIFICACAO_ANTES, Passo.ALARME_ANTES, Passo.SAIR, Passo.PERGUNTA),
+        passos(item).subList(0, 5));
+    assertEquals(SEGUNDA.atTime(15, 0), chamadas.get(1).quando());
+    assertEquals(SEGUNDA.atTime(15, 10), chamadas.get(3).quando());
+    assertTrue(
+        chamadas.stream()
+            .anyMatch(
+                chamada ->
+                    chamada.passo() == Passo.ABERTURA
+                        && chamada.quando().equals(SEGUNDA.atTime(15, 30))));
     assertEquals(SEGUNDA.atTime(16, 30), item.terminaEm(SEGUNDA).orElseThrow());
   }
 
@@ -119,7 +131,8 @@ public class ItemTest {
   public void oQueELeveNaoInsiste() {
     for (var tipo : List.of(TipoDeItem.CUIDADO, TipoDeItem.SONO, TipoDeItem.LAZER))
       assertEquals(
-          List.of(Passo.ABERTURA, Passo.PERGUNTA),
+          List.of(
+              Passo.NOTIFICACAO_ANTES, Passo.ALARME_ANTES, Passo.ABERTURA, Passo.PERGUNTA),
           passos(Item.novo(plano(tipo, "Assunto").quando(segunda(16, 0)))));
   }
 
@@ -154,18 +167,32 @@ public class ItemTest {
   }
 
   @Test
-  public void silencioNaoChama() {
-    var item =
-        Item.novo(
-            plano(TipoDeItem.LEMBRETE, "Avisar")
-                .quando(segunda(9, 0))
-                .avisando(ModoDeAviso.SILENCIO));
-    assertTrue(passos(item).isEmpty());
+  public void semAvisoAntesAHoraTocaDoMesmoJeito() {
+    var plano = plano(TipoDeItem.MARCO, "Almoço").quando(segunda(12, 0));
+    assertEquals(
+        List.of(Passo.ABERTURA), passos(Item.novo(plano.avisando(Antecedencia.nenhuma()))));
+    assertEquals(
+        List.of(Passo.ALARME_ANTES, Passo.ABERTURA),
+        passos(Item.novo(plano.avisando(Antecedencia.de(0, 20)))));
+    assertThrows(RegraVioladaException.class, () -> Antecedencia.de(721, 0));
+  }
+
+  @Test
+  public void acordarSoAvisaAntesDeQuemPede() {
+    var plano = plano(TipoDeItem.ACORDAR, "Acordar").quando(segunda(6, 0));
+    assertEquals(Passo.ABERTURA, Item.novo(plano).chamadas(SEGUNDA).get(0).passo());
+    var comAlarme = Item.novo(plano.avisando(Antecedencia.de(0, 10))).chamadas(SEGUNDA).get(0);
+    assertEquals(Passo.ALARME_ANTES, comAlarme.passo());
+    assertEquals(SEGUNDA.atTime(5, 50), comAlarme.quando());
   }
 
   @Test
   public void assumirMarcaAProximaPerguntaDezMinutosDepois() {
-    var item = Item.novo(plano(TipoDeItem.LEMBRETE, "Avisar").quando(segunda(9, 0)));
+    var item =
+        Item.novo(
+            plano(TipoDeItem.LEMBRETE, "Avisar")
+                .quando(segunda(9, 0))
+                .avisando(Antecedencia.nenhuma()));
     item.assumir(SEGUNDA, SEGUNDA.atTime(9, 7, 30));
     assertEquals(SEGUNDA.atTime(9, 17), item.chamadas(SEGUNDA).get(1).quando());
   }

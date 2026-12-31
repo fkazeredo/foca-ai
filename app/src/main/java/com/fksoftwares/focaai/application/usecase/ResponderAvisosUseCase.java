@@ -68,6 +68,7 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
 
   private boolean resumir(Aviso aviso) {
     if (!aviso.passo().equals(Optional.of(Passo.PERGUNTA))) return false;
+    if (aviso.intensidade() == Intensidade.ALARME) return false;
     var esperando = esperandoResposta();
     if (esperando.size() < MUITAS_PERGUNTAS) return false;
     for (var item : esperando) notificador.retirar(item.id());
@@ -127,6 +128,7 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
           aviso.item().orElseThrow(), aviso.dia().orElseThrow(), resposta.acao());
   }
 
+  /** Parar o som não é responder: a notificação fica na barra. */
   @Override
   public void pararSom(Aviso aviso) {
     if (aviso.item().isEmpty()) {
@@ -135,7 +137,6 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
     }
     notificador.retirar(aviso.item().get());
     aberto(aviso)
-        .filter(item -> item.plano().aviso().deixaNotificacao())
         .ifPresent(
             item ->
                 mostrar(

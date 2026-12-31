@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.PriorityHigh
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -104,7 +108,7 @@ fun EditorDeItem(
                     Modifier.fillMaxWidth().alvo("salvar"),
                     ativo = escreveu && !rascunho.faltaHora(),
                 ) {
-                    if (rascunho.avisoAtual().avisa()) pedirNotificacao()
+                    if (!tipo.ficaGuardado()) pedirNotificacao()
                     aoSalvar()
                 }
         },
@@ -127,6 +131,9 @@ fun EditorDeItem(
             return@PaginaInterna
         }
         TipoEscolhido(tipo) { trocando = true }
+        CampoDeTexto(rascunho.descricao, t(R.string.descricao_opcional), linhas = 2) {
+            rascunho.descricao = it
+        }
         CamposDoTipo(tipo, rascunho, cadastro)
         ComoChamar(tipo, rascunho, cadastro)
         if (!naRotina) NaRotina(tipo, rascunho, cadastro)
@@ -235,14 +242,9 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
             if (rascunho.id == null) MaisHorarios(rascunho)
             if (tipo == TipoDeItem.REMEDIO) Quantidade(rascunho)
         }
-        TipoDeItem.SONO -> {
-            DiaEHora(rascunho, t(R.string.quero_dormir_as))
-            Antes(t(R.string.avisar_para_ir_parando), rascunho, listOf(15, 30, 45, 60))
-        }
-        TipoDeItem.LAZER -> {
-            DiaEHora(rascunho, t(R.string.parar_as))
-            Antes(t(R.string.avisar_antes), rascunho, listOf(5, 10, 15, 30))
-        }
+        TipoDeItem.ACORDAR -> DiaEHora(rascunho, t(R.string.acordar_as))
+        TipoDeItem.SONO -> DiaEHora(rascunho, t(R.string.quero_dormir_as))
+        TipoDeItem.LAZER -> DiaEHora(rascunho, t(R.string.parar_as))
         TipoDeItem.LISTA -> {
             Text(t(R.string.itens), style = MaterialTheme.typography.titleSmall)
             ListaDeEtapas(rascunho, t(R.string.adicionar_item))
@@ -251,20 +253,21 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
             EscolhaDeValor(t(R.string.quanto_custa), rascunho.centavos, t(R.string.nao_sei)) {
                 rascunho.centavos = it
             }
-            Text(t(R.string.perguntar_de_novo), style = MaterialTheme.typography.titleSmall)
-            Opcoes(
+            EscolhaEmLista(
+                Icons.Rounded.Update,
+                t(R.string.perguntar_de_novo),
                 listOf(
-                    1 to t(R.string.amanha),
-                    3 to t(R.string.em_3_dias),
-                    7 to t(R.string.em_1_semana),
-                    30 to t(R.string.em_1_mes),
+                    Opcao(1, t(R.string.amanha)),
+                    Opcao(3, t(R.string.em_3_dias)),
+                    Opcao(7, t(R.string.em_1_semana)),
+                    Opcao(30, t(R.string.em_1_mes)),
                 ),
                 rascunho.esperar,
             ) {
                 rascunho.esperar = it
             }
         }
-        TipoDeItem.IDEIA -> Nota(tipo, rascunho, linhas = 4)
+        TipoDeItem.IDEIA -> {}
     }
 }
 
@@ -279,24 +282,30 @@ private fun CamposDaTarefa(rascunho: Rascunho, cadastro: Cadastro) {
     ListaDeEtapas(rascunho, t(R.string.adicionar_etapa))
     if (rascunho.rotina == null)
         EscolhaDeDia(rascunho.prazo, t(R.string.prazo), opcional = true) { rascunho.prazo = it }
-    Text(t(R.string.e_se_ficar_para_depois), style = MaterialTheme.typography.titleSmall)
-    Opcoes(
+    EscolhaEmLista(
+        Icons.Rounded.PriorityHigh,
+        t(R.string.se_for_adiada),
         listOf(
-            Prioridade.ALTA to t(R.string.da_problema),
-            Prioridade.NORMAL to t(R.string.atrapalha_um_pouco),
-            Prioridade.BAIXA to t(R.string.nao_muda_nada),
+            Opcao(
+                Prioridade.ALTA,
+                t(R.string.tem_consequencias),
+                t(R.string.fica_entre_as_primeiras_do_dia),
+            ),
+            Opcao(
+                Prioridade.NORMAL,
+                t(R.string.causa_algum_transtorno),
+                t(R.string.sobe_quando_o_prazo_se_aproxima),
+            ),
+            Opcao(
+                Prioridade.BAIXA,
+                t(R.string.nao_faz_diferenca),
+                t(R.string.aparece_depois_das_outras),
+            ),
         ),
         rascunho.prioridade,
     ) {
         rascunho.prioridade = it
     }
-    Apoio(
-        when (rascunho.prioridade) {
-            Prioridade.ALTA -> t(R.string.fica_entre_as_primeiras_do_dia)
-            Prioridade.NORMAL -> t(R.string.sobe_na_lista_quando_o_prazo)
-            Prioridade.BAIXA -> t(R.string.aparece_depois_das_outras)
-        }
-    )
 }
 
 @Composable
@@ -305,7 +314,7 @@ private fun CamposDoCompromisso(rascunho: Rascunho) {
     Duracao(t(R.string.dura_quanto), rascunho)
     EscolhaDeDuracao(
         t(R.string.tempo_para_se_arrumar),
-        rascunho.preparoAtual(),
+        rascunho.preparo,
         listOf(10, 15, 30, 45),
         vazio = t(R.string.nenhum),
     ) {
@@ -324,15 +333,9 @@ private fun CamposDoCompromisso(rascunho: Rascunho) {
 }
 
 @Composable
-private fun Nota(tipo: TipoDeItem, rascunho: Rascunho, linhas: Int = 1) =
-    CampoDeTexto(rascunho.nota, tipo.rotuloDaNota().orEmpty(), linhas = linhas) {
+private fun Nota(tipo: TipoDeItem, rascunho: Rascunho) =
+    CampoDeTexto(rascunho.nota, tipo.rotuloDaNota().orEmpty()) {
         rascunho.nota = it
-    }
-
-@Composable
-private fun Antes(rotulo: String, rascunho: Rascunho, opcoes: List<Int>) =
-    EscolhaDeDuracao(rotulo, rascunho.preparoAtual(), opcoes, vazio = t(R.string.nao_avisar)) {
-        rascunho.preparo = it
     }
 
 /** Para o que se repete de um jeito só. */
@@ -352,16 +355,21 @@ private fun Momento(rascunho: Rascunho, cadastro: Cadastro) {
         return
     }
     val escolha = rascunho.quandoAtual(cadastro)
-    Text(t(R.string.quando), style = MaterialTheme.typography.titleSmall)
-    Opcoes(
+    EscolhaEmLista(
+        Icons.Rounded.Event,
+        t(R.string.quando_2),
         cadastro.marcos.map {
-            DEPOIS_DE + it.id() to t(R.string.depois_de_x, it.titulo().lowercase())
+            Opcao(DEPOIS_DE + it.id(), t(R.string.depois_de_x, it.titulo().lowercase()))
         } +
             listOf(
-                HOJE_SEM_HORA to t(R.string.hoje_sem_hora),
-                AMANHA to t(R.string.amanha),
-                SEM_DATA to t(R.string.sem_data),
-                ESCOLHER to t(R.string.escolher),
+                Opcao(ESCOLHER, t(R.string.dia_e_hora_2)),
+                Opcao(HOJE_SEM_HORA, t(R.string.hoje_sem_hora), t(R.string.fica_em_hoje_sem_aviso)),
+                Opcao(
+                    AMANHA,
+                    t(R.string.amanha_sem_hora),
+                    t(R.string.fica_em_hoje_amanha_sem_aviso),
+                ),
+                Opcao(SEM_DATA, t(R.string.sem_data), t(R.string.fica_em_tudo_ate_voce_escolher)),
             ),
         escolha,
     ) {
@@ -403,7 +411,7 @@ private fun Duracao(rotulo: String, rascunho: Rascunho) =
 @Composable
 private fun Ida(rascunho: Rascunho) {
     val hora = rascunho.horaAtual() ?: return
-    val preparo = rascunho.preparoAtual()
+    val preparo = rascunho.preparo
     val sair = hora.minusMinutes(rascunho.trajeto.toLong())
     val arrumar = sair.minusMinutes(preparo.toLong()).texto()
     when {
@@ -489,13 +497,13 @@ private fun ListaDeEtapas(rascunho: Rascunho, rotulo: String) {
 
 @Composable
 private fun ComoChamar(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastro) {
-    if (tipo.ficaGuardado() || tipo == TipoDeItem.DESEJO) return
+    if (!tipo.tocaNaHora()) return
     if (!rascunho.temHora(cadastro)) {
         Apoio(t(R.string.sem_hora_o_app_nao_chama))
         return
     }
-    EscolhaDeAviso(rascunho.avisoAtual()) { rascunho.aviso = it }
-    if (rascunho.avisoAtual().avisa() && tipo.pedeResposta()) PermissaoDoAvisoNaTela()
+    EscolhaDeAntecedencia(rascunho.antecedenciaAtual()) { rascunho.antecedencia = it }
+    if (tipo.pedeResposta()) PermissaoDoAvisoNaTela()
 }
 
 /** O aviso por cima de outros apps precisa de uma permissão que só a pessoa pode dar. */
@@ -518,10 +526,11 @@ fun permitirAvisoNaTela(contexto: Context) =
 @Composable
 private fun NaRotina(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastro) {
     if (!tipo.cabeEmRotina() || cadastro.rotinas.isEmpty()) return
-    Text(t(R.string.faz_parte_de_uma_rotina), style = MaterialTheme.typography.titleSmall)
-    Opcoes(
-        listOf<Pair<String?, String>>(null to t(R.string.nao)) +
-            cadastro.rotinas.map { it.id().valor() to it.nome().texto() },
+    EscolhaEmLista(
+        Icons.Rounded.Repeat,
+        t(R.string.rotina),
+        listOf(Opcao<String?>(null, t(R.string.nenhuma))) +
+            cadastro.rotinas.map { Opcao<String?>(it.id().valor(), it.nome().texto()) },
         rascunho.rotina,
     ) {
         rascunho.rotina = it

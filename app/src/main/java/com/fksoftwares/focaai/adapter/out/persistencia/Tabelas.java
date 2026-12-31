@@ -19,11 +19,13 @@ final class Tabelas {
     public String depoisDe;
     public String recorrencia;
     public String rotina;
-    public String aviso;
+    public int notificacaoAntes;
+    public int alarmeAntes;
     public int minutos;
     public int preparo;
     public int trajeto;
     public String nota;
+    public String descricao;
     public String prazo;
     public long centavos;
     public int quantidade;
@@ -141,6 +143,7 @@ final class Tabelas {
     public String energia;
     public Integer sono;
     public String nota;
+    public String descricao;
   }
 
   @Entity(tableName = "observacao")

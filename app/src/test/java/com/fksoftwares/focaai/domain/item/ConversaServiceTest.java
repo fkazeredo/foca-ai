@@ -66,7 +66,7 @@ public class ConversaServiceTest {
             DIA,
             Passo.AJUDA_COMECO,
             AGORA);
-    assertTrue(Leitura.ler(conversa.apoio()).contains("Oi, Caio!"));
+    assertTrue(Leitura.ler(conversa.apoio()).contains("Oi, Caio."));
   }
 
   @Test

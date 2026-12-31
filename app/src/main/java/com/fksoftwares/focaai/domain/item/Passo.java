@@ -3,6 +3,8 @@ package com.fksoftwares.focaai.domain.item;
 /** Em que ponto da conversa sobre um item o app está. */
 public enum Passo {
   VESPERA,
+  NOTIFICACAO_ANTES,
+  ALARME_ANTES,
   PREPARAR,
   SAIR,
   ABERTURA,
@@ -22,5 +24,13 @@ public enum Passo {
   DEIXAR_PISTA,
   AVISAR_ATRASO,
   REMARCAR,
-  NAO_LEMBRO
+  NAO_LEMBRO;
+
+  /** Vem depois da hora, para saber o que aconteceu. */
+  public boolean pergunta() {
+    return this == PERGUNTA
+        || this == INSISTENCIA
+        || this == NA_BARRA
+        || this == ULTIMA_CHANCE;
+  }
 }

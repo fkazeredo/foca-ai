@@ -14,8 +14,9 @@ public final class Detalhes {
   private static final int DIA_INTEIRO = 1440;
   private static final int MEIO_DIA = 720;
   private static final Detalhes NENHUM =
-      new Detalhes(0, 0, 0, "", null, Dinheiro.ZERO, 0, Prioridade.NORMAL, null);
+      new Detalhes("", 0, 0, 0, "", null, Dinheiro.ZERO, 0, Prioridade.NORMAL, null);
 
+  private final String descricao;
   private final int minutos;
   private final int preparo;
   private final int trajeto;
@@ -27,6 +28,7 @@ public final class Detalhes {
   private final MetodoDeFoco metodo;
 
   private Detalhes(
+      String descricao,
       int minutos,
       int preparo,
       int trajeto,
@@ -41,6 +43,7 @@ public final class Detalhes {
     exigir(trajeto >= 0 && trajeto <= MEIO_DIA, Frase.ERRO_TRAJETO);
     exigir(!valor.negativo(), Frase.ERRO_VALOR_NEGATIVO);
     exigir(quantidade >= 0, Frase.ERRO_QUANTIDADE);
+    this.descricao = descricao.trim();
     this.minutos = minutos;
     this.preparo = preparo;
     this.trajeto = trajeto;
@@ -56,39 +59,64 @@ public final class Detalhes {
     return NENHUM;
   }
 
+  /** O texto livre que a pessoa quer reler na hora de fazer. */
+  public Detalhes descrevendo(String nova) {
+    return new Detalhes(
+        nova, minutos, preparo, trajeto, nota, prazo,
+        valor, quantidade, prioridade, metodo);
+  }
+
   public Detalhes durando(int novos) {
-    return new Detalhes(novos, preparo, trajeto, nota, prazo, valor, quantidade, prioridade, metodo);
+    return new Detalhes(
+        descricao, novos, preparo, trajeto, nota, prazo,
+        valor, quantidade, prioridade, metodo);
   }
 
   public Detalhes saindo(int novoPreparo, int novoTrajeto) {
     return new Detalhes(
-        minutos, novoPreparo, novoTrajeto, nota, prazo, valor, quantidade, prioridade, metodo);
+        descricao, minutos, novoPreparo, novoTrajeto, nota, prazo,
+        valor, quantidade, prioridade, metodo);
   }
 
   public Detalhes anotando(String nova) {
-    return new Detalhes(minutos, preparo, trajeto, nova, prazo, valor, quantidade, prioridade, metodo);
+    return new Detalhes(
+        descricao, minutos, preparo, trajeto, nova, prazo,
+        valor, quantidade, prioridade, metodo);
   }
 
   public Detalhes ate(LocalDate novo) {
-    return new Detalhes(minutos, preparo, trajeto, nota, novo, valor, quantidade, prioridade, metodo);
+    return new Detalhes(
+        descricao, minutos, preparo, trajeto, nota, novo,
+        valor, quantidade, prioridade, metodo);
   }
 
   public Detalhes custando(Dinheiro novo) {
-    return new Detalhes(minutos, preparo, trajeto, nota, prazo, novo, quantidade, prioridade, metodo);
+    return new Detalhes(
+        descricao, minutos, preparo, trajeto, nota, prazo,
+        novo, quantidade, prioridade, metodo);
   }
 
   public Detalhes restando(int nova) {
-    return new Detalhes(minutos, preparo, trajeto, nota, prazo, valor, nova, prioridade, metodo);
+    return new Detalhes(
+        descricao, minutos, preparo, trajeto, nota, prazo,
+        valor, nova, prioridade, metodo);
   }
 
   public Detalhes com(Prioridade nova) {
-    return new Detalhes(minutos, preparo, trajeto, nota, prazo, valor, quantidade, nova, metodo);
+    return new Detalhes(
+        descricao, minutos, preparo, trajeto, nota, prazo,
+        valor, quantidade, nova, metodo);
   }
 
   /** Nulo deixa valer o método preferido. */
   public Detalhes focando(MetodoDeFoco novo) {
     return new Detalhes(
-        minutos, preparo, trajeto, nota, prazo, valor, quantidade, prioridade, novo);
+        descricao, minutos, preparo, trajeto, nota, prazo,
+        valor, quantidade, prioridade, novo);
+  }
+
+  public String descricao() {
+    return descricao;
   }
 
   public int minutos() {

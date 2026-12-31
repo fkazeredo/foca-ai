@@ -2,9 +2,11 @@ package com.fksoftwares.focaai
 
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -70,13 +72,17 @@ private fun visitar(no: SemanticsNode, defeitos: MutableList<String>) {
 
 /** Um botão cortado pela borda da rolagem aparece inteiro ao arrastar. */
 private fun naBordaDaRolagem(no: SemanticsNode): Boolean {
-    val rolagem =
-        generateSequence(no.parent) { it.parent }
-            .firstOrNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
-            ?: return false
-    val janela = rolagem.boundsInRoot
     val toque = no.touchBoundsInRoot
-    return toque.top <= janela.top + 1 || toque.bottom >= janela.bottom - 1
+    fun janela(eixo: SemanticsPropertyKey<ScrollAxisRange>) =
+        generateSequence(no.parent) { it.parent }
+            .firstOrNull { it.config.getOrNull(eixo) != null }
+            ?.boundsInRoot
+    val vertical = janela(SemanticsProperties.VerticalScrollAxisRange)
+    val horizontal = janela(SemanticsProperties.HorizontalScrollAxisRange)
+    return vertical != null &&
+        (toque.top <= vertical.top + 1 || toque.bottom >= vertical.bottom - 1) ||
+        horizontal != null &&
+            (toque.left <= horizontal.left + 1 || toque.right >= horizontal.right - 1)
 }
 
 /** Compara as linhas com o espaço ocupado. `hasVisualOverflow` acusa até texto que cabe. */

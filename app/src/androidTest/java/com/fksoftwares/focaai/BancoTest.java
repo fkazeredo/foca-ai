@@ -32,12 +32,13 @@ public class BancoTest {
         Item.novo(
             PlanoDeItem.de(TipoDeItem.TAREFA, new Titulo("Enviar orçamento"))
                 .quando(Quando.em(hoje, LocalTime.of(15, 0)))
-                .avisando(ModoDeAviso.OS_DOIS)
+                .avisando(Antecedencia.de(20, 0))
                 .com(
                     Detalhes.nenhum()
                         .durando(30)
                         .ate(hoje.plusDays(3))
                         .com(Prioridade.ALTA)
+                        .descrevendo("Conferir o anexo")
                         .focando(MetodoDeFoco.personalizado(40, 8, 3)))
                 .comEtapas(List.of("Abrir", "Enviar")));
     tarefa.alternarEtapa(hoje, 0);
@@ -54,7 +55,8 @@ public class BancoTest {
     var lida = repositorio.buscar(tarefa.id()).orElseThrow();
     assertEquals("Falta o anexo", lida.pista(hoje));
     assertEquals("Enviar", lida.etapas(hoje).proxima().orElseThrow());
-    assertEquals(ModoDeAviso.OS_DOIS, lida.plano().aviso());
+    assertEquals(Antecedencia.de(20, 0), lida.plano().antecedencia());
+    assertEquals("Conferir o anexo", lida.descricao());
     assertEquals(Prioridade.ALTA, lida.plano().detalhes().prioridade());
     assertEquals(
         MetodoDeFoco.personalizado(40, 8, 3), lida.plano().detalhes().metodo().orElseThrow());
@@ -169,14 +171,21 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":3", "\"formato\":2")
+            .replace("\"formato\":4", "\"formato\":2")
+            .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
+            .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")
             .replace("\"ALTA\"", "\"ESSENCIAL\"")
-            .replace("\"recorrencia\":", "\"todaVez\":0,\"naoPodeFaltar\":1,\"recorrencia\":");
+            .replace(
+                "\"recorrencia\":",
+                "\"todaVez\":0,\"naoPodeFaltar\":1,\"aviso\":\"OS_DOIS\",\"recorrencia\":");
     retrato.recolocar(antiga);
     assertEquals(
         Prioridade.ALTA,
         tarefas.buscar(tarefa.id()).orElseThrow().plano().detalhes().prioridade());
+    assertEquals(
+        Antecedencia.padrao(),
+        tarefas.buscar(tarefa.id()).orElseThrow().plano().antecedencia());
     var estragada = copia.replace("\"registro\":[{", "\"registro\":[{\"coluna_que_nao_existe\":1,");
     assertThrows(RuntimeException.class, () -> retrato.recolocar(estragada));
     assertEquals(1, tarefas.todos().size());

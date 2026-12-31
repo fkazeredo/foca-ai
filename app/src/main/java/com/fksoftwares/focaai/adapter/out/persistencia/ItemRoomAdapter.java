@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.adapter.out.persistencia;
 
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.domain.item.Andamento;
+import com.fksoftwares.focaai.domain.item.Antecedencia;
 import com.fksoftwares.focaai.domain.item.Detalhes;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
@@ -11,7 +12,6 @@ import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Etapas;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
@@ -107,7 +107,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
                     Colunas.hora(linha.hora),
                     id(linha.depoisDe),
                     Recorrencia.de(linha.recorrencia)))
-            .avisando(ModoDeAviso.valueOf(linha.aviso))
+            .avisando(Antecedencia.de(linha.notificacaoAntes, linha.alarmeAntes))
             .com(detalhes(linha))
             .comEtapas(etapas)
             .naRotina(id(linha.rotina));
@@ -122,6 +122,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
         .durando(linha.minutos)
         .saindo(linha.preparo, linha.trajeto)
         .anotando(linha.nota)
+        .descrevendo(linha.descricao)
         .ate(Colunas.data(linha.prazo))
         .custando(Dinheiro.centavos(linha.centavos))
         .restando(linha.quantidade)
@@ -153,11 +154,13 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     linha.depoisDe = Colunas.texto(plano.quando().depoisDe().orElse(null));
     linha.recorrencia = plano.quando().recorrencia().codigo();
     linha.rotina = Colunas.texto(plano.rotina().orElse(null));
-    linha.aviso = plano.aviso().name();
+    linha.notificacaoAntes = plano.antecedencia().notificacao();
+    linha.alarmeAntes = plano.antecedencia().alarme();
     linha.minutos = detalhes.minutos();
     linha.preparo = detalhes.preparo();
     linha.trajeto = detalhes.trajeto();
     linha.nota = detalhes.nota();
+    linha.descricao = detalhes.descricao();
     linha.prazo = Colunas.texto(detalhes.prazo().orElse(null));
     linha.centavos = detalhes.valor().emCentavos();
     linha.quantidade = detalhes.quantidade();

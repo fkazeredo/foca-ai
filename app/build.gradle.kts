@@ -4,7 +4,7 @@ plugins {
     id("com.android.application") version "9.2.0"
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
 }
-val versao = "1.3.0"
+val versao = "1.4.0"
 val chave: String? = System.getenv("FOCA_CHAVE")
 val sufixo: String = System.getenv("FOCA_SUFIXO").orEmpty()
 
@@ -37,7 +37,28 @@ android {
     buildFeatures { compose = true }
     androidResources { generateLocaleConfig = true }
 }
+/** O manual que o app mostra é o mesmo arquivo que fica em docs. */
+abstract class CopiarManual : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manual: RegularFileProperty
+
+    @get:OutputDirectory abstract val destino: DirectoryProperty
+
+    @TaskAction
+    fun copiar() {
+        manual.get().asFile.copyTo(destino.get().file("manual.md").asFile, overwrite = true)
+    }
+}
 androidComponents {
+    onVariants { variante ->
+        val nome = "copiarManual" + variante.name.replaceFirstChar(Char::uppercase)
+        val copia =
+            tasks.register<CopiarManual>(nome) {
+                manual.set(rootProject.layout.projectDirectory.file("docs/manual.md"))
+            }
+        variante.sources.assets?.addGeneratedSourceDirectory(copia, CopiarManual::destino)
+    }
     onVariants(selector().withBuildType("release")) { variante ->
         tasks.register<Copy>("apkVersionado") {
             from(variante.artifacts.get(SingleArtifact.APK)) { include("*.apk") }

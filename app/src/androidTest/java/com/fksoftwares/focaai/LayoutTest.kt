@@ -34,6 +34,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+private const val CAPITULOS_DO_MANUAL = 14
+
 /** Abre todas as telas com dados de exemplo e procura texto cortado e botão pequeno. */
 class LayoutTest {
     @get:Rule val tela = createComposeRule()
@@ -99,7 +101,9 @@ class LayoutTest {
                 "diario" to "diario",
                 "ajustes" to "ajustes",
                 "copia" to "copia",
+                "manual" to "manual",
             )
+        repeat(CAPITULOS_DO_MANUAL) { telas["manual-$it"] = "manual/$it" }
         Grupo.entries.forEach { telas["tudo-$it"] = "tudo/$it" }
         TipoDeItem.entries.forEach { telas["anotar-$it"] = "anotar/tipo/$it" }
         itens.forEach { telas["item-${it.tipo()}"] = "item/${it.id()}/$hoje" }

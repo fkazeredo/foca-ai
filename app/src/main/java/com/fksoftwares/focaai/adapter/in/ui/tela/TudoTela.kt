@@ -33,9 +33,13 @@ fun TudoTela(ambiente: Ambiente, navegador: Navegador, grupoInicial: String?) {
         onPauseOrDispose {}
     }
     val tudo = ambiente.tudo.estado().observar() ?: return
-    PaginaDeAba(t(R.string.tudo), acoes = { BotaoDestravar(navegador) }) {
+    PaginaDeAba(t(R.string.tudo), acoes = { BotaoEAgora(navegador) }) {
         item(key = "grupos") {
-            Opcoes(Grupo.entries.map { it to it.nome() }, grupo, Modifier.alvo("grupos")) {
+            AbasDeslizantes(
+                Grupo.entries.map { it to it.nome() },
+                grupo,
+                Modifier.alvo("grupos"),
+            ) {
                 grupo = it
             }
         }

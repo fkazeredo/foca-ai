@@ -105,7 +105,7 @@ private fun VemAi(
                 else -> dia.plusMonths(passo)
             }
     }
-    PaginaDeAba(t(R.string.agenda), acoes = { BotaoDestravar(navegador) }) {
+    PaginaDeAba(t(R.string.agenda), acoes = { BotaoEAgora(navegador) }) {
         escolha()
         item(key = "modo") {
             Segmentos(

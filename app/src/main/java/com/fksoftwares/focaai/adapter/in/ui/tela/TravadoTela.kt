@@ -44,7 +44,7 @@ fun TravadoTela(ambiente: Ambiente, navegador: Navegador, id: String?, dia: Loca
             hoje?.dia()?.itens()?.firstOrNull {
                 it.tipo() == TipoDeItem.TAREFA && it.aberto()
             }
-    PaginaInterna(t(R.string.destravar), navegador::voltar) {
+    PaginaInterna(t(R.string.dar_o_primeiro_passo), navegador::voltar) {
         val escolhida = situacao
         when {
             escolhida == null ->
@@ -65,16 +65,18 @@ private fun PrimeiroPasso(tarefa: ItemDoDia, ambiente: Ambiente, navegador: Nave
     Text(tarefa.titulo(), style = MaterialTheme.typography.headlineSmall)
     Apoio(t(R.string.escolha_um_passo_bem_pequeno_so))
     CampoDeTexto(passo, t(R.string.qual_o_primeiro_passo), ditado = true) { passo = it }
-    Opcoes(
+    ListaDeOpcoes(
         listOf(
             t(R.string.abrir_o_arquivo),
             t(R.string.separar_o_material),
             t(R.string.ler_o_comeco),
             t(R.string.escrever_uma_linha),
         )
-            .map { it to it },
+            .map { Opcao(it, it) },
         passo,
-    ) { passo = it }
+    ) {
+        passo = it
+    }
     BotaoPrincipal(
         t(R.string.comecar_por_5_minutos),
         Modifier.fillMaxWidth(),
