@@ -95,7 +95,9 @@ private fun Combinar(ambiente: Ambiente, ultima: Saida?) {
     EscolhaDeValor(t(R.string.separar_para_a_volta), reserva, t(R.string.nada)) { reserva = it }
     EscolhaDeHora(t(R.string.voltar_as), volta) { if (it != null) volta = it }
     Text(t(R.string.avisar_a_cada), style = MaterialTheme.typography.titleSmall)
-    Opcoes(listOf(30, 45, 60, 90).map { it to duracao(it.toLong()) }, intervalo) { intervalo = it }
+    Segmentos(listOf(30, 45, 60, 90).map { it to duracao(it.toLong()) }, intervalo) {
+        intervalo = it
+    }
     CampoDeTexto(combinado, t(R.string.um_combinado_comigo_opcional), linhas = 2) { combinado = it }
     Apoio(t(R.string.os_avisos_sao_discretos_nunca_falam))
 }
@@ -121,6 +123,7 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
                 FilledTonalButton(
                     { gastar(reais * 100) },
                     Modifier.weight(1f).heightIn(min = 60.dp),
+                    shape = MaterialTheme.shapes.small,
                 ) {
                     Text(
                         Dinheiro.reais(reais).texto(),

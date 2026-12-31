@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.adapter.`in`.ui.tela
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -152,13 +153,18 @@ private fun EscolhaDosDias(codigo: String, aoMudar: (String) -> Unit) {
             codigo == uteis && !escolhendo -> Dias.UTEIS
             else -> Dias.ESCOLHIDOS
         }
-    Secao(t(R.string.em_que_dias))
-    Opcoes(
+    EscolhaEmLista(
+        Icons.Rounded.CalendarMonth,
+        t(R.string.dias),
         listOf(
-            Dias.UTEIS to t(R.string.segunda_a_sexta),
-            Dias.TODOS to t(R.string.todo_dia),
-            Dias.ESCOLHIDOS to t(R.string.escolher_os_dias),
-            Dias.QUANDO_LIGAR to t(R.string.so_quando_eu_ligar),
+            Opcao(Dias.UTEIS, t(R.string.segunda_a_sexta)),
+            Opcao(Dias.TODOS, t(R.string.todo_dia)),
+            Opcao(Dias.ESCOLHIDOS, t(R.string.escolher_os_dias)),
+            Opcao(
+                Dias.QUANDO_LIGAR,
+                t(R.string.so_quando_eu_ligar),
+                t(R.string.fica_desligada_ate_voce_ligar_na),
+            ),
         ),
         escolha,
     ) {
@@ -176,7 +182,6 @@ private fun EscolhaDosDias(codigo: String, aoMudar: (String) -> Unit) {
         DiasDaSemana(atual.dias()) { novos ->
             if (novos.isNotEmpty()) aoMudar(Recorrencia.nosDias(novos).codigo())
         }
-    if (escolha == Dias.QUANDO_LIGAR) Apoio(t(R.string.fica_desligada_ate_voce_ligar_na))
 }
 
 @Composable

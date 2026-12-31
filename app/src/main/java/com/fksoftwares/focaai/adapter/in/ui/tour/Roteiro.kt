@@ -62,7 +62,7 @@ val Passos =
             Hoje,
         ),
         Passo(
-            R.string.o_cartao_azul_responde_e_agora,
+            R.string.o_cartao_azul_mostra_o_que,
             R.string.ele_mostra_uma_coisa_por_vez,
             "agora",
             Hoje,
@@ -128,9 +128,9 @@ val Passos =
             Rotinas,
         ),
         Passo(
-            R.string.precisa_de_um_empurrao,
-            R.string.destravar_esta_no_alto_de_todas,
-            "destravar",
+            R.string.nao_sabe_como_seguir,
+            R.string.toque_em_e_agora_no_alto,
+            "e-agora",
             Rotinas,
         ),
     )

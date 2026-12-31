@@ -1,12 +1,12 @@
 package com.fksoftwares.focaai
 
-import android.accessibilityservice.AccessibilityService
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -24,7 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class TourTest {
-    @get:Rule val tela = createComposeRule()
+    @get:Rule val tela = createAndroidComposeRule<ComponentActivity>()
     private val textos = InstrumentationRegistry.getInstrumentation().targetContext
     private var saiu by mutableStateOf(false)
 
@@ -60,7 +60,7 @@ class TourTest {
             assertEquals("", tela.defeitosDeLayout().distinct().joinToString("\n"))
             tocar("Avançar")
         }
-        tela.waitUntil(20_000) { aparece("Agora é com você") }
+        tela.waitUntil(20_000) { aparece("Fim da demonstração") }
         fotografar("tour-fim")
         for (indice in Passos.indices.reversed()) {
             tocar("Voltar")
@@ -102,14 +102,11 @@ class TourTest {
             tela.waitUntil(20_000) { aparece(textos.getString(Passos[indice].titulo)) }
             tocar("Avançar")
         }
-        tela.waitUntil(20_000) { aparece("Agora é com você") }
+        tela.waitUntil(20_000) { aparece("Fim da demonstração") }
         tela.onNodeWithText("Concluir").performScrollTo().performClick()
         tela.waitUntil(20_000) { saiu }
     }
 
-    private fun voltarDoAparelho() {
-        InstrumentationRegistry.getInstrumentation()
-            .uiAutomation
-            .performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-    }
+    private fun voltarDoAparelho() =
+        tela.runOnUiThread { tela.activity.onBackPressedDispatcher.onBackPressed() }
 }

@@ -163,6 +163,7 @@ class AlarmeActivity : ComponentActivity() {
         Button(
             aoTocar,
             Modifier.fillMaxWidth().heightIn(min = 76.dp),
+            shape = MaterialTheme.shapes.small,
             colors = ButtonDefaults.buttonColors(cores.destaque.fundo, cores.destaque.texto),
         ) {
             Text(texto, style = MaterialTheme.typography.titleLarge)
@@ -174,6 +175,7 @@ class AlarmeActivity : ComponentActivity() {
         OutlinedButton(
             aoTocar,
             Modifier.fillMaxWidth().heightIn(min = 60.dp),
+            shape = MaterialTheme.shapes.small,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = cores.agora.texto),
         ) {
             Text(texto, style = MaterialTheme.typography.titleMedium)

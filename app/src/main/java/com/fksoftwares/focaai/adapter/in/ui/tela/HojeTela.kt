@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
@@ -46,7 +47,7 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
         t(R.string.hoje),
         sobre = hoje.dia().data().longo(),
         acoes = {
-            BotaoDestravar(navegador)
+            BotaoEAgora(navegador)
             IconButton({ navegador.ir("ajustes") }) {
                 Icon(Icons.Rounded.Settings, t(R.string.ajustes))
             }
@@ -143,6 +144,14 @@ private fun Agora(
                     ?: t(R.string.qual_seu_proximo_objetivo),
                 style = MaterialTheme.typography.headlineSmall,
             )
+            val descricao = proxima?.item()?.item()?.descricao().orEmpty()
+            if (sessao == null && descricao.isNotEmpty())
+                Text(
+                    descricao,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
             when {
                 sessao != null ->
                     BotaoDoCartao(t(R.string.voltar_ao_foco), Modifier.fillMaxWidth()) {
@@ -211,7 +220,7 @@ private fun Acoes(
         if (proxima.motivo() == ProximaAcao.Motivo.CHEGOU)
             ContornoDoCartao(t(R.string.agora_nao), Modifier.weight(1f)) { aoAdiar(item) }
         else
-            ContornoDoCartao(t(R.string.destravar), Modifier.weight(1f)) {
+            ContornoDoCartao(t(R.string.primeiro_passo), Modifier.weight(1f)) {
                 navegador.ir("travado/${item.id()}/${item.dia()}")
             }
     }
@@ -227,6 +236,7 @@ private fun BotaoDoCartao(
     Button(
         aoTocar,
         modifier.heightIn(min = 56.dp),
+        shape = MaterialTheme.shapes.small,
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = cores.agora.texto,
@@ -243,6 +253,7 @@ private fun ContornoDoCartao(texto: String, modifier: Modifier, aoTocar: () -> U
     OutlinedButton(
         aoTocar,
         modifier.heightIn(min = 52.dp),
+        shape = MaterialTheme.shapes.small,
         border = BorderStroke(2.dp, cores.agoraSuave.copy(alpha = 0.6f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = cores.agora.texto),
         contentPadding = PaddingValues(horizontal = 10.dp),

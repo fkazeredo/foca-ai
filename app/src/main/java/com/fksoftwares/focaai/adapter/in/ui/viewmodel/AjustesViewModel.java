@@ -4,11 +4,11 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
+import com.fksoftwares.focaai.domain.item.Antecedencia;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.preferencia.Preferencias;
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDateTime;
 import java.util.function.UnaryOperator;
@@ -63,7 +63,7 @@ public final class AjustesViewModel {
                     .quando(
                         Quando.em(
                             hora.toLocalDate(), hora.toLocalTime().withSecond(0).withNano(0)))
-                    .avisando(ModoDeAviso.OS_DOIS)),
+                    .avisando(Antecedencia.nenhuma())),
         () -> ambiente.avisar(R.string.bloqueie_a_tela_o_aviso_toca));
   }
 }

@@ -11,7 +11,6 @@ import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
@@ -58,7 +57,11 @@ public final class Demonstracao {
         null,
         plano(TipoDeItem.TAREFA, "Revisar proposta")
             .quando(Quando.noDia(hoje))
-            .com(Detalhes.nenhum().durando(30).com(Prioridade.ALTA))
+            .com(
+                Detalhes.nenhum()
+                    .durando(30)
+                    .com(Prioridade.ALTA)
+                    .descrevendo("Confirmar o valor do frete antes de enviar."))
             .comEtapas(List.of("Abrir o arquivo", "Conferir a seção 3")));
     casos.itens.salvar(
         null,
@@ -91,7 +94,7 @@ public final class Demonstracao {
   }
 
   private static PlanoDeItem plano(TipoDeItem tipo, String titulo) {
-    return PlanoDeItem.de(tipo, new Titulo(titulo)).avisando(ModoDeAviso.SILENCIO);
+    return PlanoDeItem.de(tipo, new Titulo(titulo));
   }
 
   /** No exemplo é sempre a mesma hora: nada muda enquanto a pessoa lê. */

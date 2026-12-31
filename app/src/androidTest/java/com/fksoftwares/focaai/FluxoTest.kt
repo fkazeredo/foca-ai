@@ -48,14 +48,14 @@ class FluxoTest {
     private fun comecar() {
         app.waitUntil(20_000) {
             app.onAllNodesWithText("Começar a usar").fetchSemanticsNodes().isNotEmpty() ||
-                app.onAllNodesWithText("Destravar").fetchSemanticsNodes().isNotEmpty()
+                app.onAllNodesWithText("Próximo passo").fetchSemanticsNodes().isNotEmpty()
         }
         val convite = app.onAllNodesWithText("Começar a usar")
         if (convite.fetchSemanticsNodes().isNotEmpty()) {
             fotografar("boas-vindas")
             convite.onFirst().performClick()
         }
-        esperar("Destravar")
+        esperar("Próximo passo")
     }
 
     private fun casos() = FocaAiApplication.de(app.activity).casos()
@@ -100,11 +100,15 @@ class FluxoTest {
     fun anotarFazerEEncontrarNoQueJaFoi() {
         comecar()
         app.onAllNodesWithText("Anotar").onFirst().performClick()
-        esperar("Escreva do seu jeito")
+        esperar("Escreva em uma frase")
         fotografar("fluxo-anotar")
-        app.onNodeWithText("Escreva do seu jeito").performTextInput("Separar material")
-        esperar("Quando?")
-        app.onNodeWithText("Escolher").performScrollTo().performClick()
+        app.onNodeWithText("Escreva em uma frase").performTextInput("Separar material")
+        esperar("Descrição (opcional)")
+        app.onNodeWithText("Descrição (opcional)").performTextInput("Pegar a pasta azul")
+        app.onNodeWithText("Quando").performScrollTo().performClick()
+        esperar("Dia e hora")
+        fotografar("fluxo-quando")
+        app.onNodeWithText("Dia e hora").performClick()
         esperar("Hora")
         app.onNodeWithText("Hora").performScrollTo().performClick()
         esperar("Pronto")
@@ -114,15 +118,18 @@ class FluxoTest {
         esperar("Pronto")
         fotografar("fluxo-calendario")
         app.onNodeWithText("Cancelar").performClick()
-        app.onNodeWithText("Hoje, sem hora").performScrollTo().performClick()
+        app.onNodeWithText("Quando").performScrollTo().performClick()
+        esperar("Hoje, sem hora")
+        app.onNodeWithText("Hoje, sem hora").performClick()
         app.onNodeWithText("Salvar").performClick()
         esperar("Já fiz")
         app.onAllNodesWithText("Separar material").onFirst().assertExists()
+        app.onNodeWithText("Pegar a pasta azul").assertExists()
         app.onNodeWithText("Já fiz").performClick()
         esperar("Desfazer")
         app.onNodeWithText("Agenda").performClick()
-        esperar("Já foi")
-        app.onNodeWithText("Já foi").performClick()
+        esperar("Histórico")
+        app.onNodeWithText("Histórico").performClick()
         esperar("Tempo em foco")
         app.waitForIdle()
         app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Separar material"))
@@ -170,7 +177,7 @@ class FluxoTest {
         fotografar("fluxo-rotina-com-item")
         app.onNodeWithText("Adicionar item e hora").performTextInput("Reunião da equipe")
         app.onNodeWithContentDescription("Adicionar").performClick()
-        esperar("O que acontece nessa hora?")
+        esperar("O que acontece nesse horário?")
         fotografar("fluxo-rotina-item")
         app.onNodeWithContentDescription("Voltar").performClick()
         esperar("Escolha a hora de Reunião da equipe para salvar.")
@@ -207,23 +214,23 @@ class FluxoTest {
     fun voltarNoAnotarDesfazUmPassoPorVez() {
         comecar()
         app.onAllNodesWithText("Anotar").onFirst().performClick()
-        esperar("Escreva do seu jeito")
+        esperar("Escreva em uma frase")
         app.onNodeWithText("Lembrete").performScrollTo().performClick()
-        esperar("Quando?")
+        esperar("Quando")
         app.onNodeWithContentDescription("Trocar o tipo").performClick()
         esperar("Compromisso")
         app.onNodeWithContentDescription("Voltar").performClick()
-        esperar("Quando?")
+        esperar("Quando")
         app.onNodeWithContentDescription("Voltar").performClick()
-        esperar("Destravar")
+        esperar("Próximo passo")
     }
 
     @Test
     fun decidirComCalmaFazUmaPerguntaPorVez() {
         comecar()
-        app.onAllNodesWithText("Destravar").onFirst().performClick()
+        app.onAllNodesWithText("Próximo passo").onFirst().performClick()
         esperar("Decidir com calma")
-        fotografar("fluxo-destravar")
+        fotografar("fluxo-proximo-passo")
         app.onNodeWithText("Decidir com calma").performClick()
         esperar("Quero comprar algo")
         app.onNodeWithText("Quero comprar algo").performClick()
@@ -277,7 +284,7 @@ class FluxoTest {
         mostrar(aviso)
         esperar("Ainda é objetivo de hoje?")
         fotografar("fluxo-cartao")
-        app.onNodeWithText("Deixar pra lá").performClick()
+        app.onNodeWithText("Desistir").performClick()
         app.waitUntil(20_000) { !aberto(aviso) }
     }
 

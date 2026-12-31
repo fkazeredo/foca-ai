@@ -8,7 +8,6 @@ import com.fksoftwares.focaai.domain.item.*
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso
 import com.fksoftwares.focaai.domain.shared.Prioridade
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
@@ -37,6 +36,7 @@ class Rascunho {
     /** Nulo enquanto o item não existe. */
     var id by mutableStateOf<String?>(null)
     var texto by mutableStateOf("")
+    var descricao by mutableStateOf("")
     var tipo by mutableStateOf<TipoDeItem?>(null)
     var quando by mutableStateOf<String?>(null)
     var dia by mutableStateOf<LocalDate?>(null)
@@ -44,7 +44,7 @@ class Rascunho {
     var maisHoras by mutableStateOf(listOf<LocalTime>())
     var repeticao by mutableStateOf<String?>(null)
     var minutos by mutableStateOf<Int?>(null)
-    var preparo by mutableStateOf<Int?>(null)
+    var preparo by mutableIntStateOf(0)
     var trajeto by mutableIntStateOf(0)
     var nota by mutableStateOf("")
     var prazo by mutableStateOf<LocalDate?>(null)
@@ -55,7 +55,7 @@ class Rascunho {
     var esperar by mutableIntStateOf(1)
     var etapas by mutableStateOf<List<String>?>(null)
     var rotina by mutableStateOf<String?>(null)
-    var aviso by mutableStateOf<ModoDeAviso?>(null)
+    var antecedencia by mutableStateOf<Antecedencia?>(null)
 
     private fun entendido(): Interpretacao =
         InterpretacaoService(Vocabulario.de(Locale.getDefault().language))
@@ -88,18 +88,10 @@ class Rascunho {
 
     fun faltaHora() = tipoAtual().exigeHora() && horaAtual() == null
 
-    fun avisoAtual() = aviso ?: PlanoDeItem.de(tipoAtual(), Titulo("modelo")).aviso()
+    fun antecedenciaAtual() = antecedencia ?: tipoAtual().antecedenciaInicial()
 
     fun minutosAtuais() =
         minutos ?: if (tipoAtual() == TipoDeItem.COMPROMISSO) 60 else 0
-
-    fun preparoAtual() =
-        preparo
-            ?: when (tipoAtual()) {
-                TipoDeItem.SONO -> 30
-                TipoDeItem.LAZER -> 10
-                else -> 0
-            }
 
     fun repeticaoAtual() =
         repeticao
@@ -107,6 +99,7 @@ class Rascunho {
                 TipoDeItem.HABITO,
                 TipoDeItem.REMEDIO,
                 TipoDeItem.CUIDADO,
+                TipoDeItem.ACORDAR,
                 TipoDeItem.SONO -> Recorrencia.diaria().codigo()
                 TipoDeItem.DATA_ESPECIAL -> Recorrencia.anual().codigo()
                 else -> NAO_REPETE
@@ -140,8 +133,8 @@ class Rascunho {
         val tipo = tipoAtual()
         val base =
             PlanoDeItem.de(tipo, Titulo(titulo()))
-                .avisando(avisoAtual())
-                .com(detalhes(tipo))
+                .avisando(antecedenciaAtual())
+                .com(detalhes(tipo).descrevendo(descricao))
                 .comEtapas(etapasAtuais())
         val horas = listOf(horaAtual()) + if (tipo.variosHorarios()) maisHoras else listOf()
         val daRotina = rotina?.takeIf { it != NESTA_ROTINA }?.let { Id.de(it) }
@@ -158,19 +151,16 @@ class Rascunho {
                     .com(prioridade)
                     .focando(metodo?.let { MetodoDeFoco.de(it) })
             TipoDeItem.COMPROMISSO ->
-                nenhum.durando(minutosAtuais()).saindo(preparoAtual(), trajeto).anotando(nota)
+                nenhum.durando(minutosAtuais()).saindo(preparo, trajeto).anotando(nota)
             TipoDeItem.MARCO -> nenhum.durando(minutosAtuais())
             TipoDeItem.CONTA ->
                 nenhum
                     .custando(Dinheiro.centavos(centavos))
                     .ate(if (repeticaoAtual() != NAO_REPETE) null else diaAtual())
             TipoDeItem.REMEDIO -> nenhum.restando(quantidade)
-            TipoDeItem.SONO,
-            TipoDeItem.LAZER -> nenhum.saindo(preparoAtual(), 0)
             TipoDeItem.DESEJO -> nenhum.custando(Dinheiro.centavos(centavos))
             TipoDeItem.HABITO,
-            TipoDeItem.ESPERANDO,
-            TipoDeItem.IDEIA -> nenhum.anotando(nota)
+            TipoDeItem.ESPERANDO -> nenhum.anotando(nota)
             else -> nenhum
         }
     }
@@ -267,7 +257,9 @@ class Rascunho {
             esperar,
             etapas?.let { ArrayList(it) },
             rotina,
-            aviso?.name,
+            antecedencia?.notificacao(),
+            antecedencia?.alarme(),
+            descricao,
         )
 
     companion object {
@@ -289,6 +281,7 @@ class Rascunho {
                 preparo = campos.preparo()
                 trajeto = campos.trajeto()
                 nota = campos.nota()
+                descricao = campos.descricao()
                 prazo = campos.prazo().orElse(null)
                 if (item.tipo() == TipoDeItem.CONTA && prazo != null) dia = prazo
                 prioridade = campos.prioridade()
@@ -297,7 +290,7 @@ class Rascunho {
                 quantidade = campos.quantidade()
                 etapas = plano.etapas()
                 rotina = plano.rotina().map { it.valor() }.orElse(null)
-                aviso = plano.aviso()
+                if (item.tipo().tocaNaHora()) antecedencia = plano.antecedencia()
             }
 
         fun restaurar(v: List<Any?>) =
@@ -311,7 +304,7 @@ class Rascunho {
                 maisHoras = textos(v[6]).map { LocalTime.parse(it) }
                 repeticao = v[7] as String?
                 minutos = v[8] as Int?
-                preparo = v[9] as Int?
+                preparo = v[9] as Int
                 trajeto = v[10] as Int
                 nota = v[11] as String
                 prazo = (v[12] as String?)?.let { LocalDate.parse(it) }
@@ -322,7 +315,8 @@ class Rascunho {
                 esperar = v[17] as Int
                 etapas = v[18]?.let { textos(it) }
                 rotina = v[19] as String?
-                aviso = (v[20] as String?)?.let { ModoDeAviso.valueOf(it) }
+                antecedencia = (v[20] as Int?)?.let { Antecedencia.de(it, v[21] as Int) }
+                descricao = v[22] as String
             }
 
         private fun textos(salvo: Any?): List<String> =

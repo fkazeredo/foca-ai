@@ -48,6 +48,10 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
                 Apoio((listOf(quando(item)) + item.detalhes()).joinToString(", "))
             }
         }
+        if (item.item().descricao().isNotEmpty())
+            Cartao {
+                Text(item.item().descricao(), style = MaterialTheme.typography.bodyLarge)
+            }
         val nota = item.item().plano().detalhes().nota()
         val rotulo = item.tipo().rotuloDaNota()
         if (nota.isNotEmpty() && rotulo != null)
@@ -118,7 +122,7 @@ private fun Aberto(item: ItemDoDia, ambiente: Ambiente, navegador: Navegador) {
         BotaoSuave(item.tipo().verbo(), Modifier.fillMaxWidth()) {
             ambiente.item.concluir(item, navegador::voltar)
         }
-        BotaoSuave(t(R.string.destravar), Modifier.fillMaxWidth()) {
+        BotaoSuave(t(R.string.dar_o_primeiro_passo), Modifier.fillMaxWidth()) {
             navegador.ir("travado/${item.id()}/${item.dia()}")
         }
         VemPrimeiro(item, ambiente)
@@ -175,10 +179,9 @@ private fun Chamadas(item: ItemDoDia) {
     val chamadas = item.item().chamadas(item.dia())
     if (chamadas.isEmpty()) return
     Secao(t(R.string.como_o_app_vai_chamar))
-    val toca = item.item().plano().aviso().toca()
     GrupoDeLinhas(chamadas) { chamada ->
         Linha(
-            explicacao(item.tipo(), chamada.passo(), toca),
+            explicacao(item.tipo(), chamada.passo()),
             fim = {
                 Text(chamada.quando().hora(), style = MaterialTheme.typography.labelLarge)
             },
@@ -188,15 +191,19 @@ private fun Chamadas(item: ItemDoDia) {
 }
 
 @Composable
-private fun explicacao(tipo: TipoDeItem, passo: Passo, toca: Boolean): String =
+private fun explicacao(tipo: TipoDeItem, passo: Passo): String =
     when (passo) {
         Passo.VESPERA -> t(R.string.um_aviso_na_vespera)
-        Passo.PREPARAR ->
-            if (tipo == TipoDeItem.COMPROMISSO) t(R.string.hora_de_se_arrumar)
-            else t(R.string.um_aviso_antes)
-        Passo.SAIR -> if (toca) t(R.string.hora_de_sair_com_alarme) else t(R.string.hora_de_sair)
-        Passo.ABERTURA -> if (toca) t(R.string.alarme_em_tela_cheia) else t(R.string.notificacao)
-        Passo.PERGUNTA -> t(R.string.pergunta_se_deu_certo)
+        Passo.NOTIFICACAO_ANTES -> t(R.string.notificacao_antes)
+        Passo.ALARME_ANTES -> t(R.string.alarme_antes)
+        Passo.PREPARAR -> t(R.string.hora_de_se_arrumar)
+        Passo.SAIR -> t(R.string.hora_de_sair_com_alarme)
+        Passo.ABERTURA ->
+            if (tipo.tocaNaHora()) t(R.string.na_hora_com_notificacao_e_alarme)
+            else t(R.string.notificacao)
+        Passo.PERGUNTA ->
+            if (tipo == TipoDeItem.ACORDAR) t(R.string.o_alarme_toca_de_novo)
+            else t(R.string.pergunta_se_deu_certo)
         Passo.INSISTENCIA -> t(R.string.pergunta_por_cima_do_que_estiver)
         Passo.NA_BARRA -> t(R.string.fica_nas_notificacoes_sem_tocar)
         else -> t(R.string.uma_ultima_chance_no_dia)

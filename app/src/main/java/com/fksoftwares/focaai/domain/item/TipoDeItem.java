@@ -1,6 +1,5 @@
 package com.fksoftwares.focaai.domain.item;
 
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -16,6 +15,7 @@ public enum TipoDeItem {
   ESPERANDO(Grupo.LEMBRAR),
   REMEDIO(Grupo.CUIDAR),
   CUIDADO(Grupo.CUIDAR),
+  ACORDAR(Grupo.CUIDAR),
   SONO(Grupo.CUIDAR),
   LAZER(Grupo.CUIDAR),
   LISTA(Grupo.PARA_DEPOIS),
@@ -24,15 +24,13 @@ public enum TipoDeItem {
 
   private static final Set<TipoDeItem> GUARDADOS = EnumSet.of(LISTA, IDEIA);
   private static final Set<TipoDeItem> PASSAM_SOZINHOS =
-      EnumSet.of(COMPROMISSO, CUIDADO, SONO, LAZER, LISTA, IDEIA);
+      EnumSet.of(COMPROMISSO, CUIDADO, ACORDAR, SONO, LAZER, LISTA, IDEIA);
   private static final Set<TipoDeItem> COM_HORA =
-      EnumSet.of(COMPROMISSO, MARCO, REMEDIO, CUIDADO, SONO, LAZER);
+      EnumSet.of(COMPROMISSO, MARCO, REMEDIO, CUIDADO, ACORDAR, SONO, LAZER);
   private static final Set<TipoDeItem> COM_DIA =
       EnumSet.of(HABITO, DATA_ESPECIAL, CONTA, ESPERANDO, DESEJO);
   private static final Set<TipoDeItem> FORA_DE_ROTINA =
       EnumSet.of(DATA_ESPECIAL, CONTA, ESPERANDO, LISTA, DESEJO, IDEIA);
-  private static final Set<TipoDeItem> SO_NOTIFICACAO =
-      EnumSet.of(HABITO, MARCO, DATA_ESPECIAL, ESPERANDO, CUIDADO, DESEJO);
 
   private final Grupo grupo;
 
@@ -48,7 +46,7 @@ public enum TipoDeItem {
     return this == TAREFA;
   }
 
-  /** Só o que depende de começar recebe sugestões para destravar. */
+  /** Só o que depende de começar recebe sugestões para começar. */
   public boolean aceitaAjuda() {
     return this == TAREFA || this == LEMBRETE || this == HABITO;
   }
@@ -83,9 +81,9 @@ public enum TipoDeItem {
     return cabeEmRotina() && this != CUIDADO && this != LAZER;
   }
 
-  /** Chega mesmo durante um compromisso. O resto espera ele acabar. */
+  /** Pergunta mesmo durante um compromisso. O resto espera ele acabar. */
   public boolean naoEspera() {
-    return ocupaTempo() || this == REMEDIO;
+    return ocupaTempo() || this == REMEDIO || this == ACORDAR;
   }
 
   /** Só fica anotado: não tem hora nem aviso. */
@@ -93,8 +91,18 @@ public enum TipoDeItem {
     return GUARDADOS.contains(this);
   }
 
-  ModoDeAviso avisoInicial() {
-    if (ficaGuardado()) return ModoDeAviso.SILENCIO;
-    return SO_NOTIFICACAO.contains(this) ? ModoDeAviso.PUSH : ModoDeAviso.OS_DOIS;
+  /** A pessoa escolhe a hora, e nela tocam a notificação e o alarme. Os outros têm só o dia. */
+  public boolean tocaNaHora() {
+    return cabeEmRotina();
+  }
+
+  /** Outras coisas podem ficar para depois dele. */
+  public boolean serveDeMarco() {
+    return this == MARCO || this == ACORDAR;
+  }
+
+  /** Ninguém quer ser acordado antes da hora sem ter pedido. */
+  public Antecedencia antecedenciaInicial() {
+    return tocaNaHora() && this != ACORDAR ? Antecedencia.padrao() : Antecedencia.nenhuma();
   }
 }

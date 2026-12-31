@@ -71,7 +71,7 @@ private val Atalhos =
 
 /** A um toque de qualquer aba: cinco jeitos de seguir em frente. */
 @Composable
-fun OpcoesDeDestravar(aoEscolher: (String) -> Unit) {
+fun OpcoesDeEAgora(aoEscolher: (String) -> Unit) {
     Column(
         Modifier.verticalScroll(rememberScrollState())
             .navigationBarsPadding()
@@ -79,7 +79,7 @@ fun OpcoesDeDestravar(aoEscolher: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            t(R.string.como_voce_quer_seguir),
+            t(R.string.o_que_ajuda_neste_momento),
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
         )

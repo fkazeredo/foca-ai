@@ -57,6 +57,7 @@ public final class Vocabulario {
     tipos.put(
         TipoDeItem.CUIDADO,
         comeca("beber|água|tomar água|comer|lanche|lanchar|alongar|descansar|respirar"));
+    tipos.put(TipoDeItem.ACORDAR, comeca("acordar|despertar|levantar da cama"));
     tipos.put(TipoDeItem.SONO, comeca("dormir|deitar|hora de dormir|ir para a cama"));
     tipos.put(
         TipoDeItem.LAZER,
@@ -69,7 +70,7 @@ public final class Vocabulario {
             "dentista|médic[oa]|consulta|exame|reunião|ensaio|show|aula|encontro|entrevista|voo"));
     tipos.put(
         TipoDeItem.MARCO,
-        comeca("acordar|almoço|almoçar|jantar|começar o trabalho|fim do expediente"));
+        comeca("almoço|almoçar|jantar|começar o trabalho|fim do expediente"));
     tipos.put(
         TipoDeItem.LEMBRETE,
         comeca(

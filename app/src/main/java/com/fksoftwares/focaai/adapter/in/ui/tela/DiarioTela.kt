@@ -54,9 +54,9 @@ private fun ComoFoiODia(ambiente: Ambiente) {
     val niveis = Nivel.entries.map { it to it.nome() }
     Apoio(t(R.string.preencha_so_o_que_quiser))
     Text(t(R.string.humor), style = MaterialTheme.typography.titleSmall)
-    Opcoes(niveis, humor) { humor = if (humor == it) null else it }
+    Segmentos(niveis, humor) { humor = if (humor == it) null else it }
     Text(t(R.string.energia), style = MaterialTheme.typography.titleSmall)
-    Opcoes(niveis, energia) { energia = if (energia == it) null else it }
+    Segmentos(niveis, energia) { energia = if (energia == it) null else it }
     EscolhaDeDuracao(
         t(R.string.quanto_dormi),
         sono,

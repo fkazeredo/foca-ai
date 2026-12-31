@@ -48,6 +48,8 @@ com.fksoftwares.focaai
 
 `ProgramacaoDeAvisosService` calcula todos os próximos avisos a partir do estado atual. Cada mudança refaz a programação inteira. Na hora da entrega, a conta é refeita: se o plano mudou, o aviso antigo é descartado.
 
+`Antecedencia` guarda quantos minutos antes a notificação e o alarme chegam. A hora escolhida não depende dela: `ProgramacaoDeAvisosService` sempre a entrega com intensidade de alarme e nunca a adia por causa de um compromisso.
+
 `Chamadas` define quando procurar a pessoa e `ConversaService` define o que dizer e quais respostas oferecer em cada `Passo`. A notificação, o alarme e o cartão mostram a mesma conversa e devolvem a resposta para `ResponderAvisosPort`.
 
 Cada som de alarme tem um canal próprio, porque o Android não deixa mudar o som de um canal que já existe.

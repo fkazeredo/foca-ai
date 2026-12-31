@@ -6,11 +6,11 @@ Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lemb
 
 - **Hoje** mostra uma coisa para fazer agora, o que vem depois e o que falta confirmar.
 - **Agenda** tem dia, semana e mês, e guarda o que já foi feito, com hora e tempo de foco.
-- **Tudo** reúne quinze tipos, de tarefa e compromisso a hábito, conta e ideia, cada um com seus campos.
+- **Tudo** reúne dezesseis tipos, de tarefa e compromisso a hábito, conta e acordar, cada um com seus campos.
 - **Rotinas** são conjuntos com dias próprios, montados com seus itens em uma tela só. Várias podem valer no mesmo dia.
-- **Anotar** aceita texto livre e sugere o tipo. **Destravar** ajuda a dar o próximo passo.
+- **Anotar** aceita texto livre e sugere o tipo. **Próximo passo** ajuda quando você não sabe como seguir.
 - **Foco** deixa escolher a técnica antes de começar, como Pomodoro ou Flowtime, e anota o que surgir no meio.
-- Os avisos têm resposta na própria notificação e voltam para saber se deu certo.
+- Tudo o que tem hora avisa antes, com antecedência editável, e toca na hora. As respostas ficam na própria notificação.
 
 A agenda e os alarmes são do próprio app. Ele não lê o calendário nem o relógio do aparelho.
 

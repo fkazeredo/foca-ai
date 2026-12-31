@@ -5,9 +5,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
@@ -33,10 +38,17 @@ fun TudoTela(ambiente: Ambiente, navegador: Navegador, grupoInicial: String?) {
         onPauseOrDispose {}
     }
     val tudo = ambiente.tudo.estado().observar() ?: return
-    PaginaDeAba(t(R.string.tudo), acoes = { BotaoDestravar(navegador) }) {
+    PaginaDeAba(t(R.string.tudo), acoes = { BotaoEAgora(navegador) }) {
         item(key = "grupos") {
-            Opcoes(Grupo.entries.map { it to it.nome() }, grupo, Modifier.alvo("grupos")) {
-                grupo = it
+            ScrollableTabRow(
+                grupo.ordinal,
+                Modifier.alvo("grupos"),
+                containerColor = Color.Transparent,
+                edgePadding = 0.dp,
+            ) {
+                Grupo.entries.forEach {
+                    Tab(it == grupo, { grupo = it }, text = { Text(it.nome(), maxLines = 1) })
+                }
             }
         }
         if (grupo == Grupo.FAZER) anotadas(tudo, ambiente)

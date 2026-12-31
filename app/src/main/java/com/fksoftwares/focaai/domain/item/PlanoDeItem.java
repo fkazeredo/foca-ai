@@ -4,7 +4,6 @@ import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.util.List;
 import java.util.Objects;
@@ -16,7 +15,7 @@ public final class PlanoDeItem {
   private final Titulo titulo;
   private final Quando quando;
   private final Id rotina;
-  private final ModoDeAviso aviso;
+  private final Antecedencia antecedencia;
   private final Detalhes detalhes;
   private final List<String> etapas;
 
@@ -25,14 +24,14 @@ public final class PlanoDeItem {
       Titulo titulo,
       Quando quando,
       Id rotina,
-      ModoDeAviso aviso,
+      Antecedencia antecedencia,
       Detalhes detalhes,
       List<String> etapas) {
     this.tipo = Objects.requireNonNull(tipo);
     this.titulo = Objects.requireNonNull(titulo);
     this.quando = Objects.requireNonNull(quando);
     this.rotina = rotina;
-    this.aviso = Objects.requireNonNull(aviso);
+    this.antecedencia = Objects.requireNonNull(antecedencia);
     this.detalhes = Objects.requireNonNull(detalhes);
     this.etapas = tipo.temEtapas() ? List.copyOf(etapas) : List.of();
   }
@@ -43,30 +42,30 @@ public final class PlanoDeItem {
         titulo,
         Quando.semData(),
         null,
-        tipo.avisoInicial(),
+        tipo.antecedenciaInicial(),
         Detalhes.nenhum(),
         List.of());
   }
 
   public PlanoDeItem quando(Quando novo) {
-    return new PlanoDeItem(tipo, titulo, novo, rotina, aviso, detalhes, etapas);
+    return new PlanoDeItem(tipo, titulo, novo, rotina, antecedencia, detalhes, etapas);
   }
 
   /** Acontece em todos os dias da rotina, a partir do dia escolhido. Nulo tira da rotina. */
   public PlanoDeItem naRotina(Id nova) {
-    return new PlanoDeItem(tipo, titulo, quando, nova, aviso, detalhes, etapas);
+    return new PlanoDeItem(tipo, titulo, quando, nova, antecedencia, detalhes, etapas);
   }
 
-  public PlanoDeItem avisando(ModoDeAviso modo) {
-    return new PlanoDeItem(tipo, titulo, quando, rotina, modo, detalhes, etapas);
+  public PlanoDeItem avisando(Antecedencia nova) {
+    return new PlanoDeItem(tipo, titulo, quando, rotina, nova, detalhes, etapas);
   }
 
   public PlanoDeItem com(Detalhes novos) {
-    return new PlanoDeItem(tipo, titulo, quando, rotina, aviso, novos, etapas);
+    return new PlanoDeItem(tipo, titulo, quando, rotina, antecedencia, novos, etapas);
   }
 
   public PlanoDeItem comEtapas(List<String> novas) {
-    return new PlanoDeItem(tipo, titulo, quando, rotina, aviso, detalhes, novas);
+    return new PlanoDeItem(tipo, titulo, quando, rotina, antecedencia, detalhes, novas);
   }
 
   void validar() {
@@ -104,8 +103,8 @@ public final class PlanoDeItem {
     return Optional.ofNullable(rotina);
   }
 
-  public ModoDeAviso aviso() {
-    return aviso;
+  public Antecedencia antecedencia() {
+    return antecedencia;
   }
 
   public Detalhes detalhes() {

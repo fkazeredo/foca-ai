@@ -232,6 +232,11 @@ public final class Item {
     return marcado.isPresent() ? marcado : plano.quando().momento(dia);
   }
 
+  /** Combinar outra hora em cima da hora dispensa o aviso antes. */
+  boolean naHoraPlanejada(LocalDate dia) {
+    return momento(dia).map(LocalDateTime::toLocalTime).equals(plano.quando().hora());
+  }
+
   public Optional<LocalDateTime> terminaEm(LocalDate dia) {
     int minutos = plano.detalhes().minutos();
     return minutos == 0 ? Optional.empty() : momento(dia).map(m -> m.plusMinutes(minutos));
@@ -248,9 +253,7 @@ public final class Item {
   }
 
   public List<Chamada> chamadas(LocalDate dia) {
-    return plano.aviso().avisa() && aberto(dia)
-        ? new Chamadas(this, dia).todas()
-        : List.of();
+    return aberto(dia) ? new Chamadas(this, dia).todas() : List.of();
   }
 
   private Registro registro(TipoDeRegistro tipo, LocalDateTime agora) {
@@ -315,6 +318,10 @@ public final class Item {
 
   public String titulo() {
     return plano.titulo().texto();
+  }
+
+  public String descricao() {
+    return plano.detalhes().descricao();
   }
 
   public PlanoDeItem plano() {

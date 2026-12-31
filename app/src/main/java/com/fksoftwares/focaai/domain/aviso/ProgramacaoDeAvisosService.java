@@ -10,7 +10,6 @@ import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.saida.Lembrete;
 import com.fksoftwares.focaai.domain.saida.Saida;
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -65,12 +64,15 @@ public final class ProgramacaoDeAvisosService {
                 chamada.passo(),
                 item.titulo(),
                 chamada.quando(),
-                intensidade(chamada.passo(), item.plano().aviso())));
+                intensidade(item.tipo(), chamada.passo())));
       if (!futuras.isEmpty() && ++encontrados == OCORRENCIAS) return;
     }
   }
 
-  /** O que cairia dentro de um compromisso espera ele acabar, e as perguntas seguintes vão junto. */
+  /**
+   * A hora escolhida toca sempre. As perguntas que cairiam dentro de um compromisso esperam ele
+   * acabar, e as seguintes vão junto.
+   */
   private List<Chamada> semInterromper(
       Item item, List<Chamada> chamadas, List<ItemDoDia> reservados) {
     var ajustadas = new ArrayList<Chamada>();
@@ -80,7 +82,8 @@ public final class ProgramacaoDeAvisosService {
           chamada.passo() == Passo.ULTIMA_CHANCE
               ? chamada.quando()
               : chamada.quando().plus(atraso);
-      var quando = livre(item, previsto, reservados);
+      boolean espera = chamada.passo().pergunta() || !item.tipo().tocaNaHora();
+      var quando = espera ? livre(item, previsto, reservados) : previsto;
       if (chamada.passo() != Passo.VESPERA)
         atraso = atraso.plus(Duration.between(previsto, quando));
       ajustadas.add(chamada.em(quando));
@@ -96,7 +99,7 @@ public final class ProgramacaoDeAvisosService {
         .collect(Collectors.toList());
   }
 
-  /** Compromissos com duração, de ontem até amanhã: durante eles, o resto espera. */
+  /** Compromissos com duração, de ontem até amanhã: durante eles, as perguntas esperam. */
   private List<ItemDoDia> reservados(Fontes fontes, LocalDateTime agora) {
     var hoje = Virada.dia(agora);
     return Stream.of(hoje.minusDays(1), hoje, hoje.plusDays(1))
@@ -151,11 +154,15 @@ public final class ProgramacaoDeAvisosService {
     }
   }
 
-  private Intensidade intensidade(Passo passo, ModoDeAviso modo) {
+  private Intensidade intensidade(TipoDeItem tipo, Passo passo) {
     switch (passo) {
-      case ABERTURA:
+      case ALARME_ANTES:
       case SAIR:
-        return modo.toca() ? Intensidade.ALARME : Intensidade.LEMBRETE;
+        return Intensidade.ALARME;
+      case ABERTURA:
+        return tipo.tocaNaHora() ? Intensidade.ALARME : Intensidade.LEMBRETE;
+      case PERGUNTA:
+        return tipo == TipoDeItem.ACORDAR ? Intensidade.ALARME : Intensidade.LEMBRETE;
       case INSISTENCIA:
         return Intensidade.POP_UP;
       case NA_BARRA:

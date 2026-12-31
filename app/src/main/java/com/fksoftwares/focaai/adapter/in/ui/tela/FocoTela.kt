@@ -105,6 +105,10 @@ private fun EmFoco(
     )
     Apoio(resumo(sessao))
     if (!sessao.descanso() && item != null) {
+        if (item.item().descricao().isNotEmpty())
+            Cartao {
+                Text(item.item().descricao(), style = MaterialTheme.typography.bodyLarge)
+            }
         val pista = item.item().pista(item.dia())
         if (pista.isNotEmpty()) Apoio(t(R.string.voce_parou_em_x, pista))
     }
@@ -209,6 +213,7 @@ private fun Controles(ambiente: Ambiente, sessao: SessaoDeFoco, aoEncerrar: () -
         Button(
             { if (sessao.pausada()) ambiente.foco.continuar() else ambiente.foco.pausar() },
             Modifier.heightIn(min = 76.dp).widthIn(min = 148.dp),
+            shape = MaterialTheme.shapes.medium,
         ) {
             Icon(
                 if (sessao.pausada()) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,

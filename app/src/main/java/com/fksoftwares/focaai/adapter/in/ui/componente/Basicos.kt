@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,16 +13,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -234,7 +233,12 @@ fun BotaoPrincipal(
     ativo: Boolean = true,
     aoTocar: () -> Unit,
 ) {
-    Button(aoTocar, modifier.heightIn(min = 56.dp), enabled = ativo) {
+    Button(
+        aoTocar,
+        modifier.heightIn(min = 56.dp),
+        enabled = ativo,
+        shape = MaterialTheme.shapes.small,
+    ) {
         if (icone != null) Icon(icone, null, Modifier.padding(end = 8.dp).size(22.dp))
         Text(texto)
     }
@@ -247,7 +251,11 @@ fun BotaoSuave(
     icone: ImageVector? = null,
     aoTocar: () -> Unit,
 ) {
-    FilledTonalButton(aoTocar, modifier.heightIn(min = 52.dp)) {
+    FilledTonalButton(
+        aoTocar,
+        modifier.heightIn(min = 52.dp),
+        shape = MaterialTheme.shapes.small,
+    ) {
         if (icone != null) Icon(icone, null, Modifier.padding(end = 8.dp).size(20.dp))
         Text(texto)
     }
@@ -275,7 +283,7 @@ fun BotaoDeTexto(
 @Composable
 fun <T> Segmentos(
     opcoes: List<Pair<T, String>>,
-    escolhida: T,
+    escolhida: T?,
     modifier: Modifier = Modifier,
     aoEscolher: (T) -> Unit,
 ) {
@@ -284,7 +292,12 @@ fun <T> Segmentos(
             SegmentedButton(
                 selected = valor == escolhida,
                 onClick = { aoEscolher(valor) },
-                shape = SegmentedButtonDefaults.itemShape(indice, opcoes.size),
+                shape =
+                    SegmentedButtonDefaults.itemShape(
+                        indice,
+                        opcoes.size,
+                        RoundedCornerShape(16.dp),
+                    ),
                 icon = {},
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
@@ -294,26 +307,20 @@ fun <T> Segmentos(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Uma alternativa, com a explicação que ajuda a escolher. */
+class Opcao<T>(val valor: T, val nome: String, val explicacao: String? = null)
+
+/** Todas as alternativas à vista, uma por linha. */
 @Composable
-fun <T> Opcoes(
-    opcoes: List<Pair<T, String>>,
-    escolhida: T?,
-    modifier: Modifier = Modifier,
-    aoEscolher: (T) -> Unit,
-) {
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        opcoes.forEach { (valor, nome) ->
-            FilterChip(
-                selected = valor == escolhida,
-                onClick = { aoEscolher(valor) },
-                label = { Text(nome, style = MaterialTheme.typography.labelMedium) },
-                modifier = Modifier.heightIn(min = 48.dp),
-                shape = CircleShape,
-            )
-        }
+fun <T> ListaDeOpcoes(opcoes: List<Opcao<T>>, escolhida: T?, aoEscolher: (T) -> Unit) =
+    GrupoDeLinhas(opcoes) { opcao ->
+        Linha(
+            opcao.nome,
+            detalhe = opcao.explicacao,
+            aoTocar = { aoEscolher(opcao.valor) },
+            fim = { RadioButton(opcao.valor == escolhida, null) },
+        )
     }
-}
 
 @Composable
 fun Interruptor(

@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.adapter.out.persistencia;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -14,10 +15,10 @@ import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 3;
+  private static final int FORMATO = 4;
 
-  /** O da versão 1.2, que ainda pode ser restaurado. */
-  private static final int FORMATO_ANTERIOR = 2;
+  /** O da versão 1.2, o mais antigo que ainda pode ser restaurado. */
+  private static final int FORMATO_MAIS_ANTIGO = 2;
 
   private static final List<String> TABELAS =
       List.of(
@@ -54,11 +55,10 @@ public final class RetratoDoBanco {
   public void recolocar(String json) {
     var retrato = JsonParser.parseString(json).getAsJsonObject();
     int formato = retrato.get("formato").getAsInt();
-    if (formato != FORMATO && formato != FORMATO_ANTERIOR)
+    if (formato < FORMATO_MAIS_ANTIGO || formato > FORMATO)
       throw new IllegalArgumentException("Formato de backup desconhecido");
     var tabelas = retrato.getAsJsonObject("tabelas");
-    if (formato == FORMATO_ANTERIOR)
-      for (var item : tabelas.getAsJsonArray("item")) atualizar(item.getAsJsonObject());
+    for (var item : tabelas.getAsJsonArray("item")) atualizar(item.getAsJsonObject(), formato);
     banco.runInTransaction(
         () -> {
           var escrita = banco.getOpenHelper().getWritableDatabase();
@@ -72,8 +72,36 @@ public final class RetratoDoBanco {
         });
   }
 
+  private void atualizar(JsonObject item, int formato) {
+    if (formato < 3) separarDaRotina(item);
+    if (formato < 4) {
+      trocarModoPorAntecedencia(item);
+      incluirDescricao(item);
+    }
+  }
+
+  /** Dormir e lazer já tinham um aviso antes, no lugar do tempo para se arrumar. */
+  private void trocarModoPorAntecedencia(JsonObject item) {
+    item.remove("aviso");
+    var tipo = TipoDeItem.valueOf(item.get("tipo").getAsString());
+    var inicial = tipo.antecedenciaInicial();
+    item.addProperty("notificacaoAntes", inicial.notificacao());
+    item.addProperty("alarmeAntes", inicial.alarme());
+    int preparo = item.get("preparo").getAsInt();
+    if (tipo == TipoDeItem.COMPROMISSO || preparo == 0) return;
+    item.addProperty("notificacaoAntes", preparo);
+    item.addProperty("preparo", 0);
+  }
+
+  /** Em uma ideia, a nota já era a descrição. */
+  private void incluirDescricao(JsonObject item) {
+    boolean ideia = item.get("tipo").getAsString().equals(TipoDeItem.IDEIA.name());
+    item.addProperty("descricao", ideia ? item.get("nota").getAsString() : "");
+    if (ideia) item.addProperty("nota", "");
+  }
+
   /** O que valia só uma vez em uma rotina passa a ser um item solto. */
-  private void atualizar(JsonObject item) {
+  private void separarDaRotina(JsonObject item) {
     if (item.remove("todaVez").getAsInt() == 0) item.add("rotina", JsonNull.INSTANCE);
     item.remove("naoPodeFaltar");
     item.add("nota", item.remove("levar"));

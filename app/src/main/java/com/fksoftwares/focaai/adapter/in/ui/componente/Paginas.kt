@@ -144,5 +144,5 @@ fun Formulario(
 
 /** Fica no topo de todas as abas, sempre no mesmo lugar. */
 @Composable
-fun BotaoDestravar(navegador: Navegador) =
-    BotaoSuave(t(R.string.destravar), Modifier.alvo("destravar")) { navegador.destravando = true }
+fun BotaoEAgora(navegador: Navegador) =
+    BotaoSuave(t(R.string.e_agora), Modifier.alvo("e-agora")) { navegador.perguntando = true }

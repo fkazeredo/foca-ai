@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.application.usecase;
 import static org.junit.Assert.*;
 
 import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
+import com.fksoftwares.focaai.domain.aviso.Intensidade;
 import com.fksoftwares.focaai.domain.item.Detalhes;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.historico.*;
@@ -24,7 +25,7 @@ public class CobrancaTest {
         null,
         PlanoDeItem.de(tipo, new Titulo(titulo))
             .quando(Quando.em(hoje, LocalTime.of(hora, minuto)))
-            .avisando(ModoDeAviso.OS_DOIS));
+            .avisando(Antecedencia.nenhuma()));
   }
 
   private List<TipoDeRegistro> historico() {
@@ -41,7 +42,7 @@ public class CobrancaTest {
     c.agora = hoje.atTime(10, 33);
     c.tocar("Vou fazer agora");
     c.ate(LocalTime.of(10, 43));
-    assertEquals("Deu certo?", c.texto());
+    assertEquals("Conseguiu fazer?", c.texto());
     c.tocar("Já fiz");
     assertTrue(c.app.itens.buscar(id).orElseThrow().feito(hoje));
     assertTrue(c.programados.isEmpty());
@@ -65,7 +66,7 @@ public class CobrancaTest {
     c.ate(LocalTime.of(18, 59));
     assertEquals(4, c.mostrados.size());
     c.ate(LocalTime.of(19, 0));
-    assertEquals("Ainda dá tempo hoje.", c.texto());
+    assertEquals("Ainda há tempo hoje.", c.texto());
     c.tocar("Amanhã");
     assertEquals(hoje.plusDays(1).atTime(17, 5), c.programados.get(0).quando());
   }
@@ -78,7 +79,7 @@ public class CobrancaTest {
     c.tocar("Em 10 min");
     c.ate(LocalTime.of(10, 40));
     c.tocar("Agora não");
-    assertEquals("O que está no caminho?", c.titulo());
+    assertEquals("O que está impedindo?", c.titulo());
   }
 
   @Test
@@ -94,7 +95,7 @@ public class CobrancaTest {
   public void soltarTiraDaListaEDeixaRastroNoHistorico() {
     var id = anotar(TipoDeItem.LEMBRETE, "Avisar", 10, 30);
     c.ate(LocalTime.of(10, 50));
-    c.tocar("Deixar pra lá");
+    c.tocar("Desistir");
     assertTrue(c.app.itens.buscar(id).isEmpty());
     assertEquals(List.of(TipoDeRegistro.PULADO), historico());
   }
@@ -108,14 +109,16 @@ public class CobrancaTest {
     var itens = c.app.itens.listar();
     assertEquals(1, itens.size());
     assertEquals("Remarcar: Dentista", itens.get(0).titulo());
-    assertEquals(hoje.plusDays(1).atTime(9, 0), c.programados.get(0).quando());
+    assertEquals(
+        hoje.plusDays(1).atTime(9, 0),
+        c.chamada(itens.get(0).id(), Passo.ABERTURA).orElseThrow().quando());
   }
 
   @Test
   public void muitasPerguntasViramUmaSo() {
     for (int i = 0; i < 3; i++) anotar(TipoDeItem.LEMBRETE, "Item " + i, 10, 30);
     c.ate(LocalTime.of(10, 40));
-    assertEquals("3 coisas para confirmar", c.titulo());
+    assertEquals("3 itens para confirmar", c.titulo());
   }
 
   @Test
@@ -126,7 +129,7 @@ public class CobrancaTest {
     assertEquals(2, c.mostrados.size());
     assertTrue(c.app.itens.buscar(id).orElseThrow().aberto(hoje));
     c.ate(LocalTime.of(10, 40));
-    assertEquals("Confirma para mim?", c.texto());
+    assertEquals("Confirma que foi feito?", c.texto());
   }
 
   @Test
@@ -219,7 +222,7 @@ public class CobrancaTest {
   }
 
   @Test
-  public void oQueEsperouOCompromissoChegaQuandoEleAcaba() {
+  public void aHoraTocaDuranteOCompromissoEAPerguntaEsperaEleAcabar() {
     c.app.itens.salvar(
         null,
         PlanoDeItem.de(TipoDeItem.COMPROMISSO, new Titulo("Reunião"))
@@ -227,11 +230,10 @@ public class CobrancaTest {
             .com(Detalhes.nenhum().durando(60)));
     anotar(TipoDeItem.LEMBRETE, "Avisar", 11, 30);
     c.ate(LocalTime.of(11, 59));
-    assertEquals("Reunião", c.titulo());
-    c.ate(LocalTime.of(12, 0));
     assertEquals("Avisar", c.titulo());
-    c.ate(LocalTime.of(12, 10));
-    assertEquals("Deu certo?", c.texto());
+    assertNotEquals("Conseguiu fazer?", c.texto());
+    c.ate(LocalTime.of(12, 0));
+    assertEquals("Conseguiu fazer?", c.texto());
   }
 
   @Test
@@ -259,8 +261,8 @@ public class CobrancaTest {
         null,
         PlanoDeItem.de(TipoDeItem.LAZER, new Titulo("Jogar"))
             .quando(Quando.em(hoje, LocalTime.of(22, 0)))
-            .com(Detalhes.nenhum().saindo(10, 0)));
-    c.ate(LocalTime.of(21, 50));
+            .avisando(Antecedencia.de(15, 0)));
+    c.ate(LocalTime.of(21, 45));
     assertTrue(c.texto().contains("22:00"));
     c.ate(LocalTime.of(22, 0));
     c.tocar("Mais 10 min");
@@ -268,6 +270,56 @@ public class CobrancaTest {
     assertEquals("Você combinou parar agora.", c.texto());
     c.agora = hoje.atTime(23, 30);
     assertTrue(c.app.hoje.consultar().faltaConfirmar().isEmpty());
+  }
+
+  @Test
+  public void deFabricaANotificacaoVemDezMinutosAntesEOAlarmeCinco() {
+    c.app.itens.salvar(
+        null,
+        PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo("Avisar"))
+            .quando(Quando.em(hoje, LocalTime.of(15, 0))));
+    c.ate(LocalTime.of(14, 50));
+    assertEquals(Intensidade.LEMBRETE, c.naTela.get(c.naTela.size() - 1).intensidade());
+    assertEquals("Daqui a 10 min, às 15:00.", c.texto());
+    c.tocar("Combinado");
+    c.ate(LocalTime.of(14, 55));
+    assertEquals(Intensidade.ALARME, c.naTela.get(c.naTela.size() - 1).intensidade());
+    assertEquals("Daqui a 5 min, às 15:00.", c.texto());
+    c.ate(LocalTime.of(15, 0));
+    assertEquals(Intensidade.ALARME, c.naTela.get(c.naTela.size() - 1).intensidade());
+  }
+
+  @Test
+  public void quemPedeDezMinutosNaoRecebeAvisoAntesDoNovoHorario() {
+    var id =
+        c.app.itens.salvar(
+            null,
+            PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo("Avisar"))
+                .quando(Quando.em(hoje, LocalTime.of(15, 0))));
+    c.ate(LocalTime.of(15, 0));
+    c.tocar("Agora não");
+    c.tocar("Em 10 min");
+    assertEquals(Passo.ABERTURA, c.programados.get(0).passo().orElseThrow());
+    assertEquals(hoje.atTime(15, 10), c.programados.get(0).quando());
+    assertEquals(Optional.empty(), c.chamada(id, Passo.ALARME_ANTES));
+  }
+
+  @Test
+  public void oAlarmeDeAcordarVoltaAteAPessoaLevantar() {
+    var id =
+        c.app.itens.salvar(
+            null,
+            PlanoDeItem.de(TipoDeItem.ACORDAR, new Titulo("Acordar"))
+                .quando(Quando.em(hoje, LocalTime.of(15, 0))));
+    assertEquals(Passo.ABERTURA, c.programados.get(0).passo().orElseThrow());
+    c.ate(LocalTime.of(15, 5));
+    assertEquals(Intensidade.ALARME, c.naTela.get(c.naTela.size() - 1).intensidade());
+    assertEquals("Já levantou?", c.texto());
+    c.ate(LocalTime.of(15, 10));
+    assertEquals(Intensidade.ALARME, c.naTela.get(c.naTela.size() - 1).intensidade());
+    c.tocar("Já levantei");
+    assertTrue(c.app.itens.buscar(id).orElseThrow().feito(hoje));
+    assertTrue(c.programados.isEmpty());
   }
 
   @Test

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.runtime.Composable
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.Par
@@ -39,6 +40,7 @@ fun TipoDeItem.icone() =
         TipoDeItem.ESPERANDO -> Icons.Rounded.HourglassTop
         TipoDeItem.REMEDIO -> Icons.Rounded.Medication
         TipoDeItem.CUIDADO -> Icons.Rounded.LocalDrink
+        TipoDeItem.ACORDAR -> Icons.Rounded.WbSunny
         TipoDeItem.SONO -> Icons.Rounded.Bedtime
         TipoDeItem.LAZER -> Icons.Rounded.SportsEsports
         TipoDeItem.LISTA -> Icons.AutoMirrored.Rounded.FormatListBulleted
@@ -79,6 +81,7 @@ fun TipoDeItem.nome(): String =
         TipoDeItem.ESPERANDO -> t(R.string.esperando_alguem)
         TipoDeItem.REMEDIO -> t(R.string.remedio)
         TipoDeItem.CUIDADO -> t(R.string.agua_comida_e_pausa)
+        TipoDeItem.ACORDAR -> t(R.string.acordar)
         TipoDeItem.SONO -> t(R.string.hora_de_dormir)
         TipoDeItem.LAZER -> t(R.string.lazer)
         TipoDeItem.LISTA -> t(R.string.lista)
@@ -99,6 +102,7 @@ fun TipoDeItem.explicacao(): String =
         TipoDeItem.ESPERANDO -> t(R.string.tipo_esperando_explicado)
         TipoDeItem.REMEDIO -> t(R.string.tipo_remedio_explicado)
         TipoDeItem.CUIDADO -> t(R.string.tipo_cuidado_explicado)
+        TipoDeItem.ACORDAR -> t(R.string.o_alarme_volta_a_tocar_ate)
         TipoDeItem.SONO -> t(R.string.tipo_sono_explicado)
         TipoDeItem.LAZER -> t(R.string.tipo_lazer_explicado)
         TipoDeItem.LISTA -> t(R.string.tipo_lista_explicado)
@@ -116,6 +120,7 @@ fun TipoDeItem.verbo(): String =
         TipoDeItem.CONTA -> t(R.string.ja_paguei)
         TipoDeItem.ESPERANDO -> t(R.string.ja_tive_resposta)
         TipoDeItem.REMEDIO -> t(R.string.confirmar)
+        TipoDeItem.ACORDAR -> t(R.string.ja_levantei)
         TipoDeItem.SONO -> t(R.string.ja_deitei)
         TipoDeItem.LAZER -> t(R.string.ja_parei)
         TipoDeItem.LISTA -> t(R.string.terminei_a_lista)
@@ -131,7 +136,6 @@ fun TipoDeItem.rotuloDaNota(): String? =
         TipoDeItem.COMPROMISSO -> t(R.string.o_que_levar)
         TipoDeItem.HABITO -> t(R.string.o_minimo_que_ja_conta)
         TipoDeItem.ESPERANDO -> t(R.string.de_quem)
-        TipoDeItem.IDEIA -> t(R.string.detalhes)
         else -> null
     }
 
