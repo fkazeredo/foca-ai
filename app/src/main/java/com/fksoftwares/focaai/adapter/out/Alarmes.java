@@ -135,7 +135,7 @@ public final class Alarmes {
     var n = b.build();
     if (forte) n.flags |= Notification.FLAG_INSISTENT;
     if (Build.VERSION.SDK_INT < 33
-        || ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == 0)
+        || ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
       nm.notify(id.hashCode(), n);
     c.anotar("Aviso", id, 0);
   }

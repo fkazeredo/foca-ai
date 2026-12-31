@@ -47,7 +47,7 @@ fun Tela.Focar() {
             f != null &&
                 f.duracao() > 0 &&
                 Build.VERSION.SDK_INT >= 33 &&
-                app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != 0
+                app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         )
             permitir.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
