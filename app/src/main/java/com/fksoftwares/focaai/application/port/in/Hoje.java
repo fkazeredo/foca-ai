@@ -9,6 +9,7 @@ import com.fksoftwares.focaai.domain.rotina.Rotina;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /** Resposta para "o que eu faço agora, o que vem depois e quanto tempo eu tenho?". */
 public final class Hoje {
@@ -55,7 +56,7 @@ public final class Hoje {
   public List<ItemDoDia> amanha() {
     return amanha.itens().stream()
         .filter(item -> item.aberto() && !item.item().plano().todaVez())
-        .toList();
+        .collect(Collectors.toList());
   }
 
   public List<ItemDoDia> faltaConfirmar() {

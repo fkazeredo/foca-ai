@@ -24,7 +24,7 @@ public final class Item {
   public static final int MINUTOS_DEPOIS_DO_MARCO = 5;
 
   /** O que não se repete tem um andamento só, que acompanha as mudanças de data. */
-  private static final LocalDate UNICO = LocalDate.EPOCH;
+  private static final LocalDate UNICO = LocalDate.ofEpochDay(0);
 
   private final Id id;
   private PlanoDeItem plano;
