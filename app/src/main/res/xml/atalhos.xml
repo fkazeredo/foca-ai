@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_criar"
+        android:shortcutId="criar"
+        android:shortcutShortLabel="@string/atalho_criar">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.fksoftwares.focaai.adapter.in.ui.MainActivity"
+            android:targetPackage="com.fksoftwares.focaai">
+            <extra android:name="destino" android:value="criar" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_minuto"
+        android:shortcutId="minuto"
+        android:shortcutShortLabel="@string/atalho_minuto">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.fksoftwares.focaai.adapter.in.ui.MainActivity"
+            android:targetPackage="com.fksoftwares.focaai">
+            <extra android:name="destino" android:value="minuto" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_sair"
+        android:shortcutId="sair"
+        android:shortcutShortLabel="@string/atalho_sair">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.fksoftwares.focaai.adapter.in.ui.MainActivity"
+            android:targetPackage="com.fksoftwares.focaai">
+            <extra android:name="destino" android:value="rua" />
+        </intent>
+    </shortcut>
+</shortcuts>

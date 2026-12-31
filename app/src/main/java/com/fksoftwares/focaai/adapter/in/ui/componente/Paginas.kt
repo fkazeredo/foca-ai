@@ -1,0 +1,136 @@
+package com.fksoftwares.focaai.adapter.`in`.ui.componente
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
+
+private val Margem = 20.dp
+
+/** Página de uma aba: título grande e lista rolável, com folga para o botão de criar. */
+@Composable
+fun PaginaDeAba(
+    titulo: String,
+    sobre: String? = null,
+    acoes: @Composable RowScope.() -> Unit = {},
+    conteudo: LazyListScope.() -> Unit,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = Margem, end = Margem, top = 16.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item(key = "cabecalho") {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    if (sobre != null) Apoio(sobre)
+                    Text(
+                        titulo,
+                        Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineLarge,
+                    )
+                }
+                acoes()
+            }
+        }
+        conteudo()
+    }
+}
+
+/** Página aberta por cima das abas. */
+@Composable
+fun PaginaInterna(
+    titulo: String,
+    aoVoltar: () -> Unit,
+    acoes: @Composable RowScope.() -> Unit = {},
+    conteudo: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = Margem, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
+            Text(
+                titulo,
+                Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+            acoes()
+        }
+        Column(
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Margem, end = Margem, top = 12.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = conteudo,
+        )
+    }
+}
+
+/** Formulário: fechar de um lado, salvar do outro, sempre visíveis. */
+@Composable
+fun Formulario(
+    titulo: String,
+    aoFechar: () -> Unit,
+    aoSalvar: () -> Unit,
+    podeSalvar: Boolean = true,
+    conteudo: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = Margem, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(aoFechar) { Icon(Icons.Rounded.Close, "Fechar") }
+            Text(
+                titulo,
+                Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Button(
+                aoSalvar,
+                Modifier.heightIn(min = 48.dp).alvo("salvar"),
+                enabled = podeSalvar,
+            ) {
+                Text("Salvar")
+            }
+        }
+        Column(
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Margem, end = Margem, top = 12.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = conteudo,
+        )
+    }
+}

@@ -13,7 +13,6 @@ public final class Registro {
   private final TipoDeRegistro tipo;
   private final String titulo;
   private final LocalDateTime quando;
-  private final boolean horaConhecida;
   private final Id referencia;
   private final long segundos;
   private final Dinheiro valor;
@@ -23,7 +22,6 @@ public final class Registro {
       TipoDeRegistro tipo,
       String titulo,
       LocalDateTime quando,
-      boolean horaConhecida,
       Id referencia,
       long segundos,
       Dinheiro valor) {
@@ -31,32 +29,25 @@ public final class Registro {
     this.tipo = Objects.requireNonNull(tipo);
     this.titulo = Objects.requireNonNull(titulo);
     this.quando = Objects.requireNonNull(quando);
-    this.horaConhecida = horaConhecida;
     this.referencia = referencia;
     this.segundos = segundos;
     this.valor = Objects.requireNonNull(valor);
   }
 
   public static Registro de(TipoDeRegistro tipo, String titulo, LocalDateTime quando) {
-    return new Registro(Id.novo(), tipo, titulo, quando, true, null, 0, Dinheiro.ZERO);
-  }
-
-  /** Para dados antigos, que guardavam apenas o dia. */
-  public static Registro semHora(TipoDeRegistro tipo, String titulo, LocalDate dia) {
-    return new Registro(
-        Id.novo(), tipo, titulo, dia.atStartOfDay(), false, null, 0, Dinheiro.ZERO);
+    return new Registro(Id.novo(), tipo, titulo, quando, null, 0, Dinheiro.ZERO);
   }
 
   public Registro sobre(Id item) {
-    return new Registro(id, tipo, titulo, quando, horaConhecida, item, segundos, valor);
+    return new Registro(id, tipo, titulo, quando, item, segundos, valor);
   }
 
   public Registro durando(long novosSegundos) {
-    return new Registro(id, tipo, titulo, quando, horaConhecida, referencia, novosSegundos, valor);
+    return new Registro(id, tipo, titulo, quando, referencia, novosSegundos, valor);
   }
 
   public Registro custando(Dinheiro novoValor) {
-    return new Registro(id, tipo, titulo, quando, horaConhecida, referencia, segundos, novoValor);
+    return new Registro(id, tipo, titulo, quando, referencia, segundos, novoValor);
   }
 
   public Id id() {
@@ -77,10 +68,6 @@ public final class Registro {
 
   public LocalDate dia() {
     return quando.toLocalDate();
-  }
-
-  public boolean horaConhecida() {
-    return horaConhecida;
   }
 
   public Optional<Id> referencia() {

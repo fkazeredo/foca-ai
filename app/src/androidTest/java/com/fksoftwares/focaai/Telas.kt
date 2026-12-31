@@ -1,0 +1,54 @@
+package com.fksoftwares.focaai
+
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.test.platform.app.InstrumentationRegistry
+
+/** Guarda a tela como imagem para conferência visual depois do CI. */
+fun fotografar(nome: String) {
+    comando("mkdir -p /sdcard/telas")
+    comando("screencap -p /sdcard/telas/$nome.png")
+}
+
+private fun comando(texto: String) {
+    val automacao = InstrumentationRegistry.getInstrumentation().uiAutomation
+    ParcelFileDescriptor.AutoCloseInputStream(automacao.executeShellCommand(texto)).use {
+        it.readBytes()
+    }
+}
+
+/** Textos cortados e alvos de toque pequenos na tela atual. */
+fun ComposeTestRule.defeitosDeLayout(): List<String> {
+    val defeitos = mutableListOf<String>()
+    onAllNodes(isRoot()).fetchSemanticsNodes().forEach { raiz -> visitar(raiz, defeitos) }
+    return defeitos
+}
+
+private fun visitar(no: SemanticsNode, defeitos: MutableList<String>) {
+    val densidade = no.layoutInfo.density.density
+    val textos = mutableListOf<TextLayoutResult>()
+    no.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(textos)
+    textos.filter { it.hasVisualOverflow }.forEach {
+        defeitos += "texto cortado: ${it.layoutInput.text}"
+    }
+    if (no.config.getOrNull(SemanticsActions.OnClick) != null) {
+        val largura = no.touchBoundsInRoot.width / densidade
+        val altura = no.touchBoundsInRoot.height / densidade
+        val visivel = no.boundsInRoot.height > 0 && no.boundsInRoot.width > 0
+        val inteiro = no.size.height / densidade
+        if (visivel && inteiro > 0 && (largura < 40 || maxOf(altura, inteiro) < 44)) {
+            val nome =
+                no.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?: no.config.getOrNull(SemanticsProperties.Text)
+            defeitos += "alvo pequeno (${largura.toInt()}x${altura.toInt()}): $nome"
+        }
+    }
+    no.children.forEach { visitar(it, defeitos) }
+}

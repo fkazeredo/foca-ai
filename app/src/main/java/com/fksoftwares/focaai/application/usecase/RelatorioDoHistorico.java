@@ -74,7 +74,7 @@ final class RelatorioDoHistorico {
   }
 
   private String hora(Registro registro) {
-    return registro.horaConhecida() ? registro.quando().format(HORA) : "";
+    return registro.quando().format(HORA);
   }
 
   /** Planilhas executam células que começam com estes sinais; o apóstrofo impede. */
