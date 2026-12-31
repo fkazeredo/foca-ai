@@ -47,7 +47,7 @@ fun TudoTela(ambiente: Ambiente, navegador: Navegador, grupoInicial: String?) {
                 edgePadding = 0.dp,
             ) {
                 Grupo.entries.forEach {
-                    Tab(it == grupo, { grupo = it }, text = { Text(it.nome(), maxLines = 1) })
+                    Tab(it == grupo, { grupo = it }, text = { NomeDaAba(it.nome()) })
                 }
             }
         }
@@ -55,6 +55,11 @@ fun TudoTela(ambiente: Ambiente, navegador: Navegador, grupoInicial: String?) {
         grupo.tipos().forEach { tipo -> doTipo(tipo, tudo, navegador) }
     }
 }
+
+/** A aba calcula a largura pela maior palavra: sem espaço de quebra, ela conta o nome inteiro. */
+@Composable
+private fun NomeDaAba(nome: String) =
+    Text(nome.replace(' ', '\u00A0'), maxLines = 1, softWrap = false)
 
 private fun LazyListScope.anotadas(tudo: Tudo, ambiente: Ambiente) {
     if (tudo.distracoes.isEmpty()) return
