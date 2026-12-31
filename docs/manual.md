@@ -35,7 +35,7 @@ O app reconhece dia, hora e tipo pelas palavras que você usa. Isso acontece no 
 | --- | --- |
 | Dentista quinta às 15h | Compromisso, na próxima quinta, às 15:00 |
 | Mandar foto para a escola | Lembrete |
-| Aniversário do Caio 12/03 | Data especial, todo ano |
+| Aniversário do Caio | Data especial, todo ano. Falta escolher o dia |
 | Caminhar às 7h | Hábito, todo dia, às 7:00 |
 | Pagar internet | Conta |
 | Mercado: café, pão e leite | Lista com três itens |

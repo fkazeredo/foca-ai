@@ -34,7 +34,7 @@ fun contar(@PluralsRes recurso: Int, quantos: Int): String =
 /** O idioma dos textos, que pode ser diferente do idioma do aparelho. */
 @Composable fun idioma(): Locale = Locale.forLanguageTag(t(R.string.idioma))
 
-private val Hora = DateTimeFormatter.ofPattern(t(R.string.hh_mm))
+private val Hora = DateTimeFormatter.ofPattern("HH:mm")
 
 /** Sempre em 24 horas, que não depende do idioma. */
 fun LocalTime.texto(): String = format(Hora)
