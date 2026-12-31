@@ -5,6 +5,7 @@ import static org.junit.Assert.*;
 import android.content.Context;
 import androidx.test.core.app.ApplicationProvider;
 import com.fksoftwares.focaai.adapter.out.persistencia.*;
+import com.fksoftwares.focaai.domain.decisao.*;
 import com.fksoftwares.focaai.domain.foco.*;
 import com.fksoftwares.focaai.domain.historico.*;
 import com.fksoftwares.focaai.domain.item.*;
@@ -156,6 +157,31 @@ public class BancoTest {
   }
 
   @Test
+  public void decisaoERegraVoltamInteiras() {
+    var repositorio = new DecisaoRoomAdapter(banco);
+    var reflexao =
+        Reflexao.reconstituir(
+            new Dilema(Caminho.COMPRAR, new Titulo("Fone"), Dinheiro.reais(850), ""),
+            List.of(Alternativa.BEM, Alternativa.DESCOBRI_HOJE));
+    var decisao = Decisao.sobre(reflexao, hoje.atTime(10, 0));
+    decisao.esperar(24, PlanoSeVoltar.SAIR_DE_PERTO, hoje.atTime(10, 0));
+    repositorio.salvar(decisao);
+    var lida = repositorio.buscar(decisao.id()).orElseThrow();
+    assertEquals(reflexao.respostas(), lida.reflexao().respostas());
+    assertEquals(Dinheiro.reais(850), lida.reflexao().dilema().valor());
+    assertEquals(PlanoSeVoltar.SAIR_DE_PERTO, lida.plano().orElseThrow());
+    assertEquals(hoje.plusDays(1).atTime(10, 0), lida.voltarEm().orElseThrow());
+    lida.fazer("Preciso para o trabalho", hoje.atTime(11, 0));
+    lida.avaliar(Avaliacao.VALEU, hoje.plusDays(3).atTime(19, 0));
+    repositorio.salvar(lida);
+    assertEquals(Avaliacao.VALEU, repositorio.todas().get(0).avaliacao().orElseThrow());
+    repositorio.salvar(Regra.nova(Dinheiro.reais(200), 3));
+    assertEquals(3, repositorio.regras().get(0).dias());
+    repositorio.excluirRegra(repositorio.regras().get(0).id());
+    assertTrue(repositorio.regras().isEmpty());
+  }
+
+  @Test
   public void copiaRestauraTudoEFalhaSemEstragarOQueExiste() {
     var tarefas = new ItemRoomAdapter(banco);
     var historico = new HistoricoRoomAdapter(banco);
@@ -171,7 +197,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":4", "\"formato\":2")
+            .replace("\"formato\":5", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")

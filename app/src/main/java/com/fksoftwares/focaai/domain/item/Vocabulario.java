@@ -1,7 +1,9 @@
 package com.fksoftwares.focaai.domain.item;
 
+import com.fksoftwares.focaai.domain.shared.Frase;
 import java.time.DayOfWeek;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -18,6 +20,7 @@ public final class Vocabulario {
   private final Pattern hora;
   private final Pattern separador;
   private final Pattern ligacao;
+  private final Map<Pattern, List<Frase>> primeirosPassos;
 
   private Vocabulario(
       Map<TipoDeItem, Pattern> tipos,
@@ -27,7 +30,8 @@ public final class Vocabulario {
       Pattern dia,
       Pattern hora,
       Pattern separador,
-      Pattern ligacao) {
+      Pattern ligacao,
+      Map<Pattern, List<Frase>> primeirosPassos) {
     this.tipos = tipos;
     this.dias = dias;
     this.hoje = hoje;
@@ -36,6 +40,7 @@ public final class Vocabulario {
     this.hora = hora;
     this.separador = separador;
     this.ligacao = ligacao;
+    this.primeirosPassos = primeirosPassos;
   }
 
   /** Enquanto só existe um idioma, qualquer código cai no português. */
@@ -98,7 +103,42 @@ public final class Vocabulario {
         Pattern.compile(
             "\\s*(?:às|as|à)?\\s*\\b(\\d{1,2})(?:h(\\d{2})?|:(\\d{2}))(?!\\d)", IGNORAR),
         Pattern.compile(",|;| e "),
-        Pattern.compile("(?i:ligar|telefonar) (?:pr[oa]|para(?: [oa])?|ao|à) (\\p{Lu}\\p{L}+)"));
+        Pattern.compile("(?i:ligar|telefonar) (?:pr[oa]|para(?: [oa])?|ao|à) (\\p{Lu}\\p{L}+)"),
+        primeirosPassos());
+  }
+
+  /** O gesto que abre cada tipo de trabalho, reconhecido pelo começo do título. */
+  private static Map<Pattern, List<Frase>> primeirosPassos() {
+    var passos = new LinkedHashMap<Pattern, List<Frase>>();
+    passos.put(
+        comeca("ligar|telefonar"),
+        List.of(Frase.PASSO_ABRIR_CONTATO, Frase.PASSO_O_QUE_DIZER));
+    passos.put(
+        comeca("enviar|mandar|responder|avisar|e-mail|mensagem"),
+        List.of(
+            Frase.PASSO_ABRIR_CONVERSA, Frase.PASSO_PRIMEIRA_FRASE, Frase.PASSO_JUNTAR_ANEXOS));
+    passos.put(
+        comeca("revisar|conferir|corrigir|verificar"),
+        List.of(Frase.PASSO_PONTO_CERTO, Frase.PASSO_UMA_PAGINA));
+    passos.put(
+        comeca("escrever|redigir|fazer (?:a|o) (?:relatório|texto|proposta)"),
+        List.of(Frase.PASSO_ABRIR_ARQUIVO, Frase.PASSO_TOPICOS));
+    passos.put(
+        comeca("estudar|ler|aprender|pesquisar"),
+        List.of(Frase.PASSO_ABRIR_MATERIAL, Frase.PASSO_UM_PARAGRAFO));
+    passos.put(
+        comeca("limpar|arrumar|organizar|lavar|guardar|faxina"),
+        List.of(Frase.PASSO_UM_CANTO, Frase.PASSO_CINCO_COISAS));
+    passos.put(
+        comeca("pagar|comprar|boleto"),
+        List.of(Frase.PASSO_ABRIR_COBRANCA, Frase.PASSO_CONFERIR_VALOR));
+    passos.put(
+        comeca("programar|implementar|desenvolver|testar|código"),
+        List.of(Frase.PASSO_ABRIR_PROJETO, Frase.PASSO_RODAR, Frase.PASSO_CASO_SIMPLES));
+    passos.put(
+        comeca("treinar|correr|caminhar|academia"),
+        List.of(Frase.PASSO_ROUPA, Frase.PASSO_TENIS));
+    return passos;
   }
 
   private static Pattern comeca(String palavras) {
@@ -114,6 +154,15 @@ public final class Vocabulario {
         .filter(pista -> pista.getValue().matcher(texto).find())
         .map(Map.Entry::getKey)
         .findFirst();
+  }
+
+  /** Vazio quando o título não diz que tipo de trabalho é. */
+  List<Frase> primeirosPassos(String titulo) {
+    return primeirosPassos.entrySet().stream()
+        .filter(pista -> pista.getKey().matcher(titulo).find())
+        .map(Map.Entry::getValue)
+        .findFirst()
+        .orElse(List.of());
   }
 
   /** Quem vai receber a ligação, quando o texto diz. */

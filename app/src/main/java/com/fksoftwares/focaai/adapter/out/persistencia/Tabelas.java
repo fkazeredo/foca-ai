@@ -46,6 +46,7 @@ final class Tabelas {
     public String pista;
     public String marcadoPara;
     public int adiamentos;
+    public boolean combinado;
   }
 
   /** Etapas de um item: o roteiro, com grupo vazio, ou as de um dia. */
@@ -143,7 +144,6 @@ final class Tabelas {
     public String energia;
     public Integer sono;
     public String nota;
-    public String descricao;
   }
 
   @Entity(tableName = "observacao")
@@ -151,5 +151,29 @@ final class Tabelas {
     @PrimaryKey @NonNull public String id = "";
     public String dia;
     public String texto;
+  }
+
+  @Entity(tableName = "decisao")
+  static class DecisaoLinha {
+    @PrimaryKey @NonNull public String id = "";
+    public String caminho;
+    public String assunto;
+    public long centavos;
+    public String detalhe;
+    public String respostas;
+    public String escolha;
+    public String quando;
+    public String voltarEm;
+    public String plano;
+    public String razao;
+    public int diasEsperados;
+    public String avaliacao;
+  }
+
+  @Entity(tableName = "regra")
+  static class RegraLinha {
+    @PrimaryKey @NonNull public String id = "";
+    public long centavos;
+    public int dias;
   }
 }

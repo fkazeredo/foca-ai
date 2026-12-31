@@ -15,6 +15,7 @@ import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.aviso.Aviso
 import com.fksoftwares.focaai.domain.aviso.Intensidade
 import com.fksoftwares.focaai.domain.aviso.TipoDeAviso
+import com.fksoftwares.focaai.domain.decisao.Fase
 import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
@@ -45,14 +46,41 @@ class FluxoTest {
                 .isNotEmpty()
         }
 
+    /** O nome aparece no menu e, só depois de ler o dia, também no título. */
+    private fun hojeAberto() =
+        app.onAllNodesWithText("Hoje")
+            .fetchSemanticsNodes(atLeastOneRootRequired = false)
+            .size > 1
+
+    private fun esperarHoje() {
+        app.waitUntil(20_000) { hojeAberto() }
+        app.waitForIdle()
+    }
+
     private fun comecar() {
-        app.waitUntil(20_000) {
-            app.onAllNodesWithText("Sair").fetchSemanticsNodes().isNotEmpty() ||
-                app.onAllNodesWithText("Próximo passo").fetchSemanticsNodes().isNotEmpty()
-        }
         val demonstracao = app.onAllNodesWithText("Sair")
-        if (demonstracao.fetchSemanticsNodes().isNotEmpty()) demonstracao.onFirst().performClick()
-        esperar("Próximo passo")
+        fun naDemonstracao() =
+            demonstracao.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        app.waitUntil(20_000) { naDemonstracao() || hojeAberto() }
+        if (naDemonstracao()) demonstracao.onFirst().performClick()
+        esperarHoje()
+    }
+
+    private fun abrirAjustes() {
+        app.onNodeWithText("Apoio").performClick()
+        esperar("Uma ideia para agora")
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ajustes"))
+        app.onNodeWithText("Ajustes").performClick()
+    }
+
+    private fun tocar(texto: String) {
+        esperar(texto)
+        app.onNodeWithText(texto).performScrollTo().performClick()
+    }
+
+    private fun semDefeitos() {
+        app.waitForIdle()
+        assertEquals("", app.defeitosDeLayout().distinct().joinToString("\n"))
     }
 
     private fun casos() = FocaAiApplication.de(app.activity).casos()
@@ -137,12 +165,12 @@ class FluxoTest {
     @Test
     fun aAjudaAbreEFechaQuandoAPessoaQuer() {
         comecar()
-        app.onNodeWithContentDescription("Ajustes").performClick()
+        abrirAjustes()
         esperar("Demonstração")
         app.onNodeWithText("Demonstração").performClick()
-        esperar("Passo 1 de 17")
+        esperar("Passo 1 de 19")
         app.onNodeWithText("Avançar").performClick()
-        esperar("Passo 2 de 17")
+        esperar("Passo 2 de 19")
         app.onNodeWithText("Sair").performClick()
         esperar("Manual")
         app.onNodeWithText("Manual").performClick()
@@ -219,30 +247,109 @@ class FluxoTest {
         app.onNodeWithContentDescription("Voltar").performClick()
         esperar("Quando")
         app.onNodeWithContentDescription("Voltar").performClick()
-        esperar("Próximo passo")
+        esperarHoje()
+    }
+
+    /** Responde como quem compra por impulso e chega ao parecer. */
+    private fun compraPorImpulso() {
+        app.onNodeWithText("Apoio").performClick()
+        tocar("Decidir com calma")
+        tocar("Comprar algo")
+        esperar("O que é?")
+        app.onNodeWithText("O que é?").performTextInput("Fone")
+        app.onNodeWithText("Quanto custa?").performClick()
+        esperar("Pronto")
+        listOf("8", "5", "00", "0").forEach { app.onNodeWithText(it).performClick() }
+        app.onNodeWithText("Pronto").performClick()
+        tocar("Continuar")
+        esperar("Como você está agora?")
+        semDefeitos()
+        fotografar("fluxo-calma-pergunta")
+        tocar("Bem")
+        tocar("Descobri hoje")
+        tocar("Tenho, e funciona")
+        tocar("Nada")
+        tocar("Vou parcelar")
+        tocar("Bem com a escolha")
+        esperar("Não compre agora.")
+        app.onNodeWithText("Isso é vontade, não necessidade.").assertExists()
+        semDefeitos()
+        fotografar("fluxo-calma-parecer")
     }
 
     @Test
-    fun decidirComCalmaFazUmaPerguntaPorVez() {
+    fun decidirComCalmaDizNaoEGuardaAEspera() {
         comecar()
-        app.onAllNodesWithText("Próximo passo").onFirst().performClick()
-        esperar("Decidir com calma")
-        fotografar("fluxo-proximo-passo")
-        app.onNodeWithText("Decidir com calma").performClick()
-        esperar("Quero comprar algo")
-        app.onNodeWithText("Quero comprar algo").performClick()
-        esperar("Você já queria isso antes de ver o produto?")
-        repeat(4) {
-            app.onNodeWithText("Não").performClick()
-            app.waitForIdle()
-        }
-        esperar("Você disse que dá para esperar.")
+        compraPorImpulso()
+        tocar("Esperar até amanhã")
+        tocar("Reler os meus motivos aqui")
+        esperar("Uma ideia para agora")
+        app.onNodeWithText("Hoje").performClick()
+        esperar("Fone, R$\u00A0850")
+        semDefeitos()
+        fotografar("fluxo-calma-em-espera")
+        assertEquals(Fase.EM_ESPERA, casos().decisoes.decisoes().first().fase())
+        casos().decisoes.decisoes().forEach { casos().decisoes.excluir(it.decisao().id()) }
+    }
+
+    @Test
+    fun comprarMesmoAssimPedeUmMotivoEVoltarDesfazUmPasso() {
+        comecar()
+        compraPorImpulso()
+        tocar("Comprar mesmo assim")
+        esperar("Por que fazer isso agora?")
+        app.onNodeWithText("Comprar mesmo assim").assertIsNotEnabled()
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperar("Não compre agora.")
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperar("Imagine a fatura chegando. Como você se sente?")
+        assertTrue(casos().decisoes.decisoes().isEmpty())
+    }
+
+    @Test
+    fun quemNaoEstaBemEncontraApoioENaoUmaBronca() {
+        comecar()
+        app.onNodeWithText("Apoio").performClick()
+        tocar("Decidir com calma")
+        tocar("Responder no calor do momento")
+        esperar("Para quem é?")
+        app.onNodeWithText("Para quem é?").performTextInput("Colega")
+        tocar("Continuar")
+        tocar("Não estou bem")
+        esperar("Esta decisão pode esperar.")
+        app.onNodeWithText("Ligar para o 188").assertExists()
+        semDefeitos()
+        fotografar("fluxo-calma-acolher")
+    }
+
+    @Test
+    fun aAjudaPerguntaOQueImpedeEMostraUmPassoSo() {
+        comecar()
+        casos()
+            .itens
+            .salvar(null, PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Enviar o orçamento")))
+        app.onNodeWithText("Tudo").performClick()
+        tocar("Enviar o orçamento")
+        tocar("Preciso de ajuda")
+        esperar("O que está impedindo você agora?")
+        semDefeitos()
+        fotografar("fluxo-ajuda-pergunta")
+        tocar("Não sei por onde começar")
+        esperar("Abrir a conversa com quem vai receber")
+        semDefeitos()
+        fotografar("fluxo-ajuda-passo")
+        tocar("Outro passo")
+        esperar("Escrever só a primeira frase")
+        tocar("Começar por 5 minutos")
+        esperar("Mudar a técnica")
+        assertEquals(MetodoDeFoco.INICIO_CURTO, casos().foco.atual().get().metodo())
+        casos().foco.descartar()
     }
 
     @Test
     fun oAlarmeTocaNaHoraEParaQuandoAPessoaResponde() {
         comecar()
-        app.onNodeWithContentDescription("Ajustes").performClick()
+        abrirAjustes()
         esperar("Testar um aviso")
         app.onNodeWithText("Testar um aviso").performScrollTo().performClick()
         val avisos = app.activity.getSystemService(NotificationManager::class.java)

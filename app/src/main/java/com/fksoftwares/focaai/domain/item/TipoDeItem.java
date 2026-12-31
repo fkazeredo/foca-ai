@@ -32,6 +32,8 @@ public enum TipoDeItem {
   private static final Set<TipoDeItem> FORA_DE_ROTINA =
       EnumSet.of(DATA_ESPECIAL, CONTA, ESPERANDO, LISTA, DESEJO, IDEIA);
 
+  private static final Set<TipoDeItem> SEM_AVISO_ANTES = EnumSet.of(MARCO, CUIDADO, ACORDAR);
+
   private final Grupo grupo;
 
   TipoDeItem(Grupo grupo) {
@@ -101,8 +103,10 @@ public enum TipoDeItem {
     return this == MARCO || this == ACORDAR;
   }
 
-  /** Ninguém quer ser acordado antes da hora sem ter pedido. */
+  /** O que é do dia a dia nasce só com o toque da hora. Quem quiser mais, liga no item. */
   public Antecedencia antecedenciaInicial() {
-    return tocaNaHora() && this != ACORDAR ? Antecedencia.padrao() : Antecedencia.nenhuma();
+    return tocaNaHora() && !SEM_AVISO_ANTES.contains(this)
+        ? Antecedencia.padrao()
+        : Antecedencia.nenhuma();
   }
 }

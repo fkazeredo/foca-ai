@@ -119,6 +119,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
       responder(() -> registrar(id, i -> i.adiar(dia, novaHora.get(), agora)));
     else if (acao == Acao.VOU_AGORA || acao == Acao.FOCO)
       responder(() -> alterar(id, i -> i.assumir(dia, agora)));
+    else if (acao == Acao.COMBINADO) responder(() -> alterar(id, i -> i.combinar(dia)));
     else if (acao == Acao.PULAR) responder(() -> registrar(id, i -> i.pular(dia, agora)));
     else if (acao == Acao.SOLTAR) responder(() -> soltar(item));
     else if (acao == Acao.REMARCAR) responder(() -> remarcar(item, dia));

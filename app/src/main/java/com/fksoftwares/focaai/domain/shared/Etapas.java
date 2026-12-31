@@ -50,8 +50,9 @@ public final class Etapas {
     return new Etapas(nova);
   }
 
-  /** Coloca um passo menor na frente do que está aberto. */
+  /** Coloca um passo menor na frente do que está aberto. O que já é o próximo não se repete. */
   public Etapas incluirAgora(String texto) {
+    if (proxima().filter(texto.trim()::equals).isPresent()) return this;
     var nova = new ArrayList<>(lista);
     int posicao = 0;
     while (posicao < nova.size() && nova.get(posicao).feita()) posicao++;

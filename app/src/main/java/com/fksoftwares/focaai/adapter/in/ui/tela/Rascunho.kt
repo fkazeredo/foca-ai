@@ -88,6 +88,14 @@ class Rascunho {
 
     fun faltaHora() = tipoAtual().exigeHora() && horaAtual() == null
 
+    fun usaMaisOpcoes() =
+        minutosAtuais() > 0 ||
+            metodo != null ||
+            etapasAtuais().isNotEmpty() ||
+            prazo != null ||
+            prioridade != Prioridade.NORMAL ||
+            (rotina != null && rotina != NESTA_ROTINA)
+
     fun antecedenciaAtual() = antecedencia ?: tipoAtual().antecedenciaInicial()
 
     fun minutosAtuais() =

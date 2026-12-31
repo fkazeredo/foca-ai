@@ -24,6 +24,7 @@ public final class PortasEmMemoria {
     portas.sessoes = new SessaoDeFocoMemoriaAdapter();
     portas.distracoes = new DistracaoMemoriaAdapter();
     portas.saidas = new SaidaMemoriaAdapter();
+    portas.decisoes = new DecisaoMemoriaAdapter();
     portas.historico = new HistoricoMemoriaAdapter();
     portas.diario = new DiarioMemoriaAdapter();
     portas.preferencias = new PreferenciasMemoriaAdapter();

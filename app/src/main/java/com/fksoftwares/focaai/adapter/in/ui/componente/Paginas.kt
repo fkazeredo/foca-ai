@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.fksoftwares.focaai.R
-import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 
 private val Margem = 20.dp
@@ -141,8 +140,3 @@ fun Formulario(
         )
     }
 }
-
-/** Fica no topo de todas as abas, sempre no mesmo lugar. */
-@Composable
-fun BotaoEAgora(navegador: Navegador) =
-    BotaoSuave(t(R.string.e_agora), Modifier.alvo("e-agora")) { navegador.perguntando = true }

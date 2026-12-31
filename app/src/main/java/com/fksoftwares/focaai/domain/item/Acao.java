@@ -3,6 +3,8 @@ package com.fksoftwares.focaai.domain.item;
 /** O que muda quando a pessoa responde. */
 public enum Acao {
   NENHUMA,
+  /** Ciente do aviso antes: dispensa o alarme antes, nunca o da hora. */
+  COMBINADO,
   FEITO,
   VOU_AGORA,
   FOCO,

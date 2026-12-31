@@ -15,7 +15,7 @@ import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 4;
+  private static final int FORMATO = 5;
 
   /** O da versão 1.2, o mais antigo que ainda pode ser restaurado. */
   private static final int FORMATO_MAIS_ANTIGO = 2;
@@ -31,6 +31,8 @@ public final class RetratoDoBanco {
           "saida",
           "gasto",
           "registro",
+          "decisao",
+          "regra",
           "diario",
           "observacao");
   private static final Map<String, Prioridade> PRIORIDADES_ANTERIORES =
@@ -58,7 +60,7 @@ public final class RetratoDoBanco {
     if (formato < FORMATO_MAIS_ANTIGO || formato > FORMATO)
       throw new IllegalArgumentException("Formato de backup desconhecido");
     var tabelas = retrato.getAsJsonObject("tabelas");
-    for (var item : tabelas.getAsJsonArray("item")) atualizar(item.getAsJsonObject(), formato);
+    if (formato < FORMATO) atualizar(tabelas, formato);
     banco.runInTransaction(
         () -> {
           var escrita = banco.getOpenHelper().getWritableDatabase();
@@ -72,7 +74,15 @@ public final class RetratoDoBanco {
         });
   }
 
-  private void atualizar(JsonObject item, int formato) {
+  private void atualizar(JsonObject tabelas, int formato) {
+    for (var item : tabelas.getAsJsonArray("item")) atualizarItem(item.getAsJsonObject(), formato);
+    for (var andamento : tabelas.getAsJsonArray("andamento"))
+      andamento.getAsJsonObject().addProperty("combinado", 0);
+    for (var dia : tabelas.getAsJsonArray("diario")) dia.getAsJsonObject().remove("descricao");
+    for (var nova : List.of("decisao", "regra")) tabelas.add(nova, new JsonArray());
+  }
+
+  private void atualizarItem(JsonObject item, int formato) {
     if (formato < 3) separarDaRotina(item);
     if (formato < 4) {
       trocarModoPorAntecedencia(item);

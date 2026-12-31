@@ -40,6 +40,7 @@ public final class FocaAiApplication extends Application {
     portas.sessoes = new SessaoDeFocoRoomAdapter(banco);
     portas.distracoes = new DistracaoRoomAdapter(banco);
     portas.saidas = new SaidaRoomAdapter(banco);
+    portas.decisoes = new DecisaoRoomAdapter(banco);
     portas.historico = new HistoricoRoomAdapter(banco);
     portas.diario = new DiarioRoomAdapter(banco);
     portas.transacao = new TransacaoRoomAdapter(banco);

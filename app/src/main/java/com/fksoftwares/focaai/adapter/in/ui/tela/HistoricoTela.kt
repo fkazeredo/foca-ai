@@ -77,7 +77,6 @@ fun HistoricoTela(
     PaginaDeAba(
         t(R.string.agenda),
         acoes = {
-            BotaoEAgora(navegador)
             MenuDoHistorico(ambiente, navegador, periodo)
         },
     ) {
@@ -263,6 +262,9 @@ private fun LinhaDeRegistro(registro: Registro) {
             ADIAMENTO -> Icons.Rounded.Snooze to cores.alarme
             DISTRACAO -> Icons.Rounded.Edit to cores.alarme
             SAIDA -> Icons.AutoMirrored.Rounded.DirectionsWalk to cores.compromisso
+            DECISAO_ADIADA,
+            DECISAO_DESCARTADA,
+            DECISAO_FEITA,
             PAUSA -> Icons.Rounded.Air to cores.tarefa
             else -> Icons.Rounded.ShoppingBag to cores.compra
         }
@@ -296,6 +298,9 @@ private fun detalhe(registro: Registro): String =
         COMPRA_DESCARTADA -> t(R.string.desistiu_da_compra)
         COMPRA_FEITA ->
             if (registro.valor().positivo()) registro.valor().texto() else t(R.string.comprado)
+        DECISAO_ADIADA -> t(R.string.decisao_adiada)
+        DECISAO_DESCARTADA -> t(R.string.decidiu_nao_fazer)
+        DECISAO_FEITA -> t(R.string.decidiu_fazer)
         else -> t(R.string.pausa_para_pensar)
     }
 

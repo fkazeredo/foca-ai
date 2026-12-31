@@ -139,7 +139,8 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
         Colunas.etapas(etapas, linha.dia),
         linha.pista,
         Colunas.instante(linha.marcadoPara),
-        linha.adiamentos);
+        linha.adiamentos,
+        linha.combinado);
   }
 
   private Tabelas.ItemLinha paraLinha(Item item) {
@@ -179,6 +180,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     linha.pista = andamento.pista();
     linha.marcadoPara = Colunas.texto(andamento.marcadoPara().orElse(null));
     linha.adiamentos = andamento.adiamentos();
+    linha.combinado = andamento.combinado();
     return linha;
   }
 }

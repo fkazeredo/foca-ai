@@ -8,9 +8,7 @@ import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Acao;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
-import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Id;
-import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -121,13 +119,5 @@ public final class ItemViewModel {
 
   public void excluir(Id id, Runnable depois) {
     ambiente.fazer(() -> casos.itens.excluir(id), depois);
-  }
-
-  public void guardarDesejo(String nome, Dinheiro preco, int horas, Runnable aoSalvar) {
-    ambiente.fazer(() -> casos.decisoes.guardar(new Titulo(nome), preco, horas), aoSalvar);
-  }
-
-  public void registrarPausa() {
-    ambiente.fazer(casos.decisoes::registrarPausa, () -> {});
   }
 }

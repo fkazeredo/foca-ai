@@ -19,6 +19,7 @@ public final class Hoje {
   private final Optional<ProximaAcao> proximaAcao;
   private final Optional<SessaoDeFoco> sessao;
   private final boolean naRua;
+  private final Optional<DecisaoEmPauta> decisao;
   private final boolean essencial;
   private final List<Item> deAntes;
   private final List<Rotina> desligadas;
@@ -30,6 +31,7 @@ public final class Hoje {
       Optional<ProximaAcao> proximaAcao,
       Optional<SessaoDeFoco> sessao,
       boolean naRua,
+      Optional<DecisaoEmPauta> decisao,
       boolean essencial,
       List<Item> deAntes,
       List<Rotina> desligadas) {
@@ -39,6 +41,7 @@ public final class Hoje {
     this.proximaAcao = proximaAcao;
     this.sessao = sessao;
     this.naRua = naRua;
+    this.decisao = decisao;
     this.essencial = essencial;
     this.deAntes = deAntes;
     this.desligadas = desligadas;
@@ -81,6 +84,11 @@ public final class Hoje {
 
   public boolean naRua() {
     return naRua;
+  }
+
+  /** Uma por vez, mesmo que haja mais esperando resposta. */
+  public Optional<DecisaoEmPauta> decisao() {
+    return decisao;
   }
 
   public boolean essencial() {

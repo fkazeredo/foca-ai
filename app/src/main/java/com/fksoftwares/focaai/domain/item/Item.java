@@ -138,6 +138,16 @@ public final class Item {
     guardar(noDia(dia).marcado(cheio(agora)));
   }
 
+  /** A pessoa respondeu ao aviso antes: o alarme antes não precisa mais tocar. */
+  public void combinar(LocalDate dia) {
+    exigirAberto(dia);
+    guardar(noDia(dia).ciente());
+  }
+
+  boolean combinado(LocalDate dia) {
+    return noDia(dia).combinado();
+  }
+
   public Registro adiar(LocalDate dia, LocalDateTime para, LocalDateTime agora) {
     exigirAberto(dia);
     exigir(para.isAfter(agora), Frase.ERRO_HORA_PASSOU);

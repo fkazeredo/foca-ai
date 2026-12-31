@@ -20,9 +20,11 @@ public final class ConversaService {
   private static final int POUCOS = 7;
 
   private final Vocabulario vocabulario;
+  private final PrimeiroPassoService primeiroPasso;
 
   public ConversaService(Vocabulario vocabulario) {
     this.vocabulario = vocabulario;
+    this.primeiroPasso = new PrimeiroPassoService(vocabulario);
   }
 
   public Conversa sobre(Item item, LocalDate dia, Passo passo, LocalDateTime agora) {
@@ -34,10 +36,10 @@ public final class ConversaService {
       case AJUDA_GRANDE:
         return ajuda(
             Frase.SO_O_PRIMEIRO_PEDACO,
-            item.proximoPasso(dia).map(Texto::livre).orElse(Texto.de(Frase.A_MENOR_PARTE)),
+            primeiroPasso.sugerir(item, dia, Impedimento.GRANDE_DEMAIS).get(0),
             que(Frase.COMECAR_POR_ELE, Acao.FOCO));
       case AJUDA_COMECO:
-        return comeco(item);
+        return comeco(item, dia);
       case AJUDA_ENERGIA:
         return ajuda(
             Frase.CINCO_MINUTOS_BASTAM,
@@ -98,7 +100,7 @@ public final class ConversaService {
 
   private Conversa antes(Item item, LocalDate dia, int minutos) {
     var hora = item.momento(dia).orElseThrow().toLocalTime();
-    var combinado = que(Frase.COMBINADO, Acao.NENHUMA);
+    var combinado = que(Frase.COMBINADO, Acao.COMBINADO);
     switch (item.tipo()) {
       case COMPROMISSO:
         return sobreOTitulo(
@@ -106,7 +108,7 @@ public final class ConversaService {
             item.saiEm(dia)
                 .map(sai -> Texto.de(Frase.SAIA_DAQUI_A, minutos, sai.toLocalTime()))
                 .orElse(Texto.de(Frase.DAQUI_A, minutos, hora)),
-            que(Frase.JA_VOU, Acao.NENHUMA),
+            que(Frase.JA_VOU, Acao.COMBINADO),
             leva(Frase.NAO_VOU, Passo.REMARCAR));
       case SONO:
         return sobreOTitulo(item, Texto.de(Frase.HORA_DE_DESACELERAR, hora), combinado);
@@ -433,11 +435,11 @@ public final class ConversaService {
                 leva(Frase.FALTA_TEMPO, Passo.AJUDA_TEMPO)));
   }
 
-  private Conversa comeco(Item item) {
+  private Conversa comeco(Item item, LocalDate dia) {
     if (item.tipo().aceitaFoco())
       return ajuda(
           Frase.PASSO_BEM_PEQUENO,
-          Texto.de(Frase.ABRA_SO_O_QUE_VAI_USAR),
+          primeiroPasso.sugerir(item, dia, Impedimento.POR_ONDE_COMECAR).get(0),
           que(Frase.ABRIR_E_COMECAR, Acao.FOCO));
     return ajuda(
         Frase.COMECE_SIMPLES,

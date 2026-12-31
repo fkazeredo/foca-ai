@@ -50,6 +50,7 @@ fun RuaTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
         ambiente.rua.carregar()
         ambiente.tudo.carregar()
+        ambiente.calma.carregar()
         onPauseOrDispose {}
     }
     val estado = ambiente.rua.estado().observar()
@@ -116,6 +117,9 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
             Text(t(R.string.voce_combinou), style = MaterialTheme.typography.labelMedium)
             Text(saida.combinado(), style = MaterialTheme.typography.titleMedium)
         }
+    ambiente.calma.painel().observar()?.regras?.lastOrNull()?.let {
+        Apoio(t(R.string.sua_regra_x, it.texto().ler().noMeioDaFrase()))
+    }
     Secao(t(R.string.gastei_agora))
     ValoresRapidos.chunked(2).forEach { par ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -149,8 +153,8 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
         )
     }
     ListasAbertas(ambiente, navegador)
-    BotaoPrincipal(t(R.string.um_minuto_antes_de_decidir), Modifier.fillMaxWidth()) {
-        navegador.ir("minuto")
+    BotaoPrincipal(t(R.string.decidir_com_calma), Modifier.fillMaxWidth()) {
+        navegador.ir("calma")
     }
     if (outroValor)
         DialogoDeValor(t(R.string.quanto_foi), { outroValor = false }) {

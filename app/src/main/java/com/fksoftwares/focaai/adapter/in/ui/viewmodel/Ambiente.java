@@ -22,6 +22,7 @@ public final class Ambiente extends ViewModel {
   public final TudoViewModel tudo;
   public final ItemViewModel item;
   public final FocoViewModel foco;
+  public final CalmaViewModel calma;
   public final RuaViewModel rua;
   public final HistoricoViewModel historico;
   public final AjustesViewModel ajustes;
@@ -34,6 +35,7 @@ public final class Ambiente extends ViewModel {
     tudo = new TudoViewModel(this, casos);
     item = new ItemViewModel(this, casos);
     foco = new FocoViewModel(this, casos);
+    calma = new CalmaViewModel(this, casos);
     rua = new RuaViewModel(this, casos);
     historico = new HistoricoViewModel(this, casos);
     ajustes = new AjustesViewModel(this, casos);

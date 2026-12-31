@@ -44,6 +44,7 @@ public final class Textos {
   private static String escrever(Context contexto, Object parte) {
     if (parte instanceof Texto) return ler(contexto, (Texto) parte);
     if (parte instanceof LocalTime) return ((LocalTime) parte).format(HORA);
+    if (parte instanceof Dinheiro) return dinheiro(contexto, (Dinheiro) parte);
     if (parte instanceof LocalDate) return ((LocalDate) parte).format(data(contexto));
     return parte.toString();
   }
