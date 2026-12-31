@@ -1,7 +1,11 @@
 package com.fksoftwares.focaai.domain.shared;
 
+/** O que acontece se ficar para depois. É a pergunta que a pessoa consegue responder. */
 public enum Prioridade {
-  ESSENCIAL,
+  /** Traz problema de verdade. */
+  ALTA,
+  /** Atrapalha um pouco, ou ainda não dá para saber. */
   NORMAL,
-  OPCIONAL
+  /** Nada muda. */
+  BAIXA
 }

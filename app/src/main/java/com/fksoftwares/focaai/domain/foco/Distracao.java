@@ -8,6 +8,7 @@ import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDate;
@@ -42,7 +43,7 @@ public final class Distracao {
   }
 
   public void descartar() {
-    exigir(!resolvida, "Essa anotação já foi resolvida");
+    exigir(!resolvida, Frase.ERRO_ANOTACAO_RESOLVIDA);
     resolvida = true;
   }
 

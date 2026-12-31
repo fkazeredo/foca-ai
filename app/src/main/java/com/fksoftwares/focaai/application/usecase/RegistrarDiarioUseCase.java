@@ -4,26 +4,29 @@ import com.fksoftwares.focaai.application.port.in.RegistrarDiarioPort;
 import com.fksoftwares.focaai.application.port.out.ArquivoPort;
 import com.fksoftwares.focaai.application.port.out.DiarioRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
+import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.domain.diario.Observacao;
 import com.fksoftwares.focaai.domain.diario.RegistroDoDia;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
-import java.time.format.DateTimeFormatter;
+import com.fksoftwares.focaai.domain.shared.Texto;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public final class RegistrarDiarioUseCase implements RegistrarDiarioPort {
-  private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
   private final DiarioRepositoryPort diario;
   private final ArquivoPort arquivo;
   private final RelogioPort relogio;
+  private final TextosPort textos;
 
   public RegistrarDiarioUseCase(
-      DiarioRepositoryPort diario, ArquivoPort arquivo, RelogioPort relogio) {
+      DiarioRepositoryPort diario, ArquivoPort arquivo, RelogioPort relogio, TextosPort textos) {
     this.diario = diario;
     this.arquivo = arquivo;
     this.relogio = relogio;
+    this.textos = textos;
   }
 
   @Override
@@ -53,11 +56,11 @@ public final class RegistrarDiarioUseCase implements RegistrarDiarioPort {
 
   @Override
   public void exportar(Set<Id> escolhidas, String destino) {
-    RegraVioladaException.exigir(!escolhidas.isEmpty(), "Escolha pelo menos uma observação");
+    RegraVioladaException.exigir(!escolhidas.isEmpty(), Frase.ERRO_SEM_OBSERVACAO);
     var texto =
         diario.observacoes().stream()
             .filter(observacao -> escolhidas.contains(observacao.id()))
-            .map(observacao -> observacao.dia().format(DIA) + "\n" + observacao.texto())
+            .map(observacao -> textos.ler(Texto.de(Frase.DATA, observacao.dia())) + "\n" + observacao.texto())
             .collect(Collectors.joining("\n\n"));
     arquivo.gravarPdf(destino, texto);
   }

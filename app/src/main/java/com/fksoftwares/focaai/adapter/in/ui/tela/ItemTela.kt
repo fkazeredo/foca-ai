@@ -9,14 +9,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco
+import com.fksoftwares.focaai.domain.dia.Relevancia
 import com.fksoftwares.focaai.domain.item.Passo
+import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.shared.Id
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 
 /** Um item aberto: o que fazer com ele vem primeiro, os detalhes depois. */
 @Composable
@@ -29,7 +33,7 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
         acoes = {
             if (item != null)
                 IconButton({ navegador.ir("anotar/editar/$id") }) {
-                    Icon(Icons.Rounded.Edit, "Editar")
+                    Icon(Icons.Rounded.Edit, t(R.string.editar))
                 }
         },
     ) {
@@ -44,39 +48,55 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
                 Apoio((listOf(quando(item)) + item.detalhes()).joinToString(", "))
             }
         }
-        val levar = item.item().plano().detalhes().levar()
-        if (levar.isNotEmpty()) Apoio("Levar: $levar")
+        val nota = item.item().plano().detalhes().nota()
+        val rotulo = item.tipo().rotuloDaNota()
+        if (nota.isNotEmpty() && rotulo != null)
+            Cartao {
+                Apoio(rotulo)
+                Text(nota, style = MaterialTheme.typography.bodyLarge)
+            }
+        if (item.tipo() == TipoDeItem.HABITO) SemanaDoHabito(item)
         if (item.aberto()) Aberto(item, ambiente, navegador) else Respondido(item, ambiente)
         Excluir(
-            "Excluir",
-            if (item.item().plano().repete()) "Sai de todos os dias. O que já foi feito continua no histórico."
-            else "O que já foi feito continua no histórico.",
+            t(R.string.excluir),
+            if (item.item().plano().repete()) t(R.string.sai_de_todos_os_dias_o)
+            else t(R.string.o_que_ja_foi_feito_continua),
         ) {
             ambiente.item.excluir(item.id(), navegador::voltar)
         }
     }
 }
 
+@Composable
 private fun quando(item: ItemDoDia): String {
     val quando = item.item().plano().quando()
-    val hora = item.comeca().map { it.hora() }.orElse(null)
+    val comeca = item.comeca().orElse(null)
     return when {
-        quando.dia().isEmpty -> "Sem data"
-        hora == null -> "${item.dia().curto()}, quando der"
-        else -> "${item.comeca().get().toLocalDate().curto()} às $hora"
+        quando.dia().isEmpty -> t(R.string.sem_data)
+        comeca == null -> t(R.string.dia_sem_hora, item.dia().curto())
+        else -> t(R.string.dia_e_hora, comeca.toLocalDate().curto(), comeca.hora())
     }
+}
+
+/** Conta o que aconteceu, sem falar do que faltou. */
+@Composable
+private fun SemanaDoHabito(item: ItemDoDia) {
+    val inicio = item.dia().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val vezes = item.item().feitosEntre(inicio, item.dia()).toInt()
+    if (vezes > 0) Apoio(contar(R.plurals.vezes_na_semana, vezes))
 }
 
 @Composable
 private fun Respondido(item: ItemDoDia, ambiente: Ambiente) {
     Cartao {
         Text(
-            (if (item.feito()) "Feito" else "Pulado") +
-                item.respondidoEm().map { " às ${it.hora()}" }.orElse(""),
+            item.respondidoEm().orElse(null)?.hora().orEmpty().let {
+                if (item.feito()) t(R.string.feito_as_x, it) else t(R.string.pulado_as_x, it)
+            },
             style = MaterialTheme.typography.titleMedium,
         )
     }
-    BotaoSuave("Reabrir", Modifier.fillMaxWidth()) {
+    BotaoSuave(t(R.string.reabrir), Modifier.fillMaxWidth()) {
         ambiente.item.reabrir(item) { ambiente.item.abrir(item.id(), item.dia()) }
     }
 }
@@ -84,39 +104,54 @@ private fun Respondido(item: ItemDoDia, ambiente: Ambiente) {
 @Composable
 private fun Aberto(item: ItemDoDia, ambiente: Ambiente, navegador: Navegador) {
     var adiando by remember { mutableStateOf(false) }
-    val pedirNotificacao = pedidoDeNotificacao()
     val pista = item.item().pista(item.dia())
     if (pista.isNotEmpty())
         Destaque {
-            Text("Você parou aqui", style = MaterialTheme.typography.labelMedium)
+            Text(t(R.string.voce_parou_aqui), style = MaterialTheme.typography.labelMedium)
             Text(pista, style = MaterialTheme.typography.titleMedium)
         }
     Etapas(item) { ambiente.item.alternarEtapa(item, it) }
     if (item.tipo().aceitaFoco()) {
-        BotaoPrincipal("Começar", Modifier.fillMaxWidth(), Icons.Rounded.PlayArrow) {
-            pedirNotificacao()
-            ambiente.foco.comecar(item, MetodoDeFoco.INICIO) { navegador.trocar("foco") }
+        BotaoPrincipal(t(R.string.comecar), Modifier.fillMaxWidth(), Icons.Rounded.PlayArrow) {
+            navegador.ir("comecar/${item.id()}/${item.dia()}")
         }
         BotaoSuave(item.tipo().verbo(), Modifier.fillMaxWidth()) {
             ambiente.item.concluir(item, navegador::voltar)
         }
-        BotaoSuave("Destravar", Modifier.fillMaxWidth()) {
+        BotaoSuave(t(R.string.destravar), Modifier.fillMaxWidth()) {
             navegador.ir("travado/${item.id()}/${item.dia()}")
         }
+        VemPrimeiro(item, ambiente)
     } else
         BotaoPrincipal(item.tipo().verbo(), Modifier.fillMaxWidth()) {
             ambiente.item.concluir(item, navegador::voltar)
         }
+    if (item.tipo() == TipoDeItem.IDEIA)
+        BotaoSuave(t(R.string.virar_tarefa), Modifier.fillMaxWidth()) {
+            navegador.trocar("anotar/editar/${item.id()}/TAREFA")
+        }
     if (item.comeca().isPresent)
-        BotaoDeTexto("Mudar a hora") { adiando = true }
+        BotaoDeTexto(t(R.string.mudar_a_hora)) { adiando = true }
     if (item.item().plano().repete())
-        BotaoDeTexto("Pular só hoje") { ambiente.item.pular(item, navegador::voltar) }
+        BotaoDeTexto(t(R.string.pular_so_hoje)) { ambiente.item.pular(item, navegador::voltar) }
     Chamadas(item)
     if (adiando)
         DialogoDeAdiar(item, { adiando = false }) { acao, recado ->
             adiando = false
             ambiente.item.adiar(item, acao, recado, navegador::voltar)
         }
+}
+
+/** A escolha da pessoa passa na frente de prazo e consequência. */
+@Composable
+private fun VemPrimeiro(item: ItemDoDia, ambiente: Ambiente) {
+    val primeiro = item.relevancia() == Relevancia.ESCOLHIDA
+    item.relevancia().motivo()?.let { Apoio(it) }
+    BotaoDeTexto(
+        if (primeiro) t(R.string.deixar_a_ordem_normal) else t(R.string.fazer_primeiro_hoje)
+    ) {
+        ambiente.item.porEmPrimeiro(item, !primeiro)
+    }
 }
 
 @Composable
@@ -139,29 +174,32 @@ fun Etapas(item: ItemDoDia, aoAlternar: (Int) -> Unit) {
 private fun Chamadas(item: ItemDoDia) {
     val chamadas = item.item().chamadas(item.dia())
     if (chamadas.isEmpty()) return
-    Secao("Como o app vai chamar")
+    Secao(t(R.string.como_o_app_vai_chamar))
     val toca = item.item().plano().aviso().toca()
     GrupoDeLinhas(chamadas) { chamada ->
         Linha(
-            explicacao(chamada.passo(), toca),
+            explicacao(item.tipo(), chamada.passo(), toca),
             fim = {
                 Text(chamada.quando().hora(), style = MaterialTheme.typography.labelLarge)
             },
         )
     }
-    Apoio("Respondeu, ele para na hora.")
+    Apoio(t(R.string.quando_voce_responde_ele_para))
 }
 
-private fun explicacao(passo: Passo, toca: Boolean): String =
+@Composable
+private fun explicacao(tipo: TipoDeItem, passo: Passo, toca: Boolean): String =
     when (passo) {
-        Passo.VESPERA -> "Um lembrete na véspera"
-        Passo.PREPARAR -> "Hora de se arrumar"
-        Passo.SAIR -> if (toca) "Hora de sair, com alarme" else "Hora de sair"
-        Passo.ABERTURA -> if (toca) "Alarme em tela cheia" else "Notificação"
-        Passo.PERGUNTA -> "Pergunta se deu certo"
-        Passo.INSISTENCIA -> "Abre um cartão na tela"
-        Passo.NA_BARRA -> "Fica na barra, sem tocar"
-        else -> "Uma última chance no dia"
+        Passo.VESPERA -> t(R.string.um_aviso_na_vespera)
+        Passo.PREPARAR ->
+            if (tipo == TipoDeItem.COMPROMISSO) t(R.string.hora_de_se_arrumar)
+            else t(R.string.um_aviso_antes)
+        Passo.SAIR -> if (toca) t(R.string.hora_de_sair_com_alarme) else t(R.string.hora_de_sair)
+        Passo.ABERTURA -> if (toca) t(R.string.alarme_em_tela_cheia) else t(R.string.notificacao)
+        Passo.PERGUNTA -> t(R.string.pergunta_se_deu_certo)
+        Passo.INSISTENCIA -> t(R.string.pergunta_por_cima_do_que_estiver)
+        Passo.NA_BARRA -> t(R.string.fica_nas_notificacoes_sem_tocar)
+        else -> t(R.string.uma_ultima_chance_no_dia)
     }
 
 @Composable
@@ -174,11 +212,11 @@ fun Excluir(texto: String, explicacao: String, aoConfirmar: () -> Unit) {
             title = { Text("$texto?") },
             text = { Text(explicacao) },
             confirmButton = {
-                BotaoDeTexto("Excluir", perigo = true) {
+                BotaoDeTexto(t(R.string.excluir), perigo = true) {
                     confirmando = false
                     aoConfirmar()
                 }
             },
-            dismissButton = { BotaoDeTexto("Manter") { confirmando = false } },
+            dismissButton = { BotaoDeTexto(t(R.string.cancelar)) { confirmando = false } },
         )
 }

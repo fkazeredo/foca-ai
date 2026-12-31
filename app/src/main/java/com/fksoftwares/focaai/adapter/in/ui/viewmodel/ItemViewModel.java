@@ -1,7 +1,9 @@
 package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
+import androidx.annotation.StringRes;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Acao;
@@ -50,7 +52,8 @@ public final class ItemViewModel {
             new Cadastro(
                 id == null ? null : casos.itens.buscar(id).orElse(null),
                 casos.rotinas.listar(),
-                casos.hoje.consultar()),
+                casos.hoje.consultar(),
+                casos.preferencias.ler().metodo()),
         cadastro::postValue);
   }
 
@@ -59,7 +62,7 @@ public final class ItemViewModel {
     cadastro.setValue(null);
   }
 
-  public void salvar(Id id, List<PlanoDeItem> planos, String recado, Runnable aoSalvar) {
+  public void salvar(Id id, List<PlanoDeItem> planos, @StringRes int recado, Runnable aoSalvar) {
     ambiente.fazer(
         () -> planos.forEach(plano -> casos.itens.salvar(id, plano)),
         () -> {
@@ -69,24 +72,25 @@ public final class ItemViewModel {
   }
 
   public void concluir(ItemDoDia item, Runnable depois) {
-    responder(item, Acao.FEITO, "Feito: " + item.titulo(), depois);
+    responder(item, Acao.FEITO, depois, R.string.feito_x, item.titulo());
   }
 
   public void pular(ItemDoDia item, Runnable depois) {
-    responder(item, Acao.PULAR, "Pulado só hoje", depois);
+    responder(item, Acao.PULAR, depois, R.string.pulado_so_hoje);
   }
 
-  private void responder(ItemDoDia item, Acao acao, String recado, Runnable depois) {
+  private void responder(
+      ItemDoDia item, Acao acao, Runnable depois, @StringRes int recado, Object... argumentos) {
     ambiente.fazer(
         () -> casos.itens.responder(item.id(), item.dia(), acao),
         () -> {
           depois.run();
-          ambiente.avisar(recado, () -> reabrir(item, depois));
+          ambiente.avisar(() -> reabrir(item, depois), recado, argumentos);
         });
   }
 
   /** Uma resposta que não encerra o item. */
-  public void adiar(ItemDoDia item, Acao acao, String recado, Runnable depois) {
+  public void adiar(ItemDoDia item, Acao acao, @StringRes int recado, Runnable depois) {
     ambiente.fazer(
         () -> casos.itens.responder(item.id(), item.dia(), acao),
         () -> {
@@ -107,6 +111,12 @@ public final class ItemViewModel {
 
   public void comecarPor(ItemDoDia item, String passo, Runnable depois) {
     ambiente.fazer(() -> casos.itens.comecarPor(item.id(), item.dia(), passo), depois);
+  }
+
+  public void porEmPrimeiro(ItemDoDia item, boolean sim) {
+    ambiente.fazer(
+        () -> casos.itens.porEmPrimeiro(item.id(), item.dia(), sim),
+        () -> recarregar(item.id(), item.dia()));
   }
 
   public void excluir(Id id, Runnable depois) {

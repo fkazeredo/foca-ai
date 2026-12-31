@@ -10,6 +10,7 @@ import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Etapas;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
@@ -92,25 +93,24 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     return new Item(
         Id.de(linha.id),
         plano(linha, Colunas.etapas(etapas, ROTEIRO).textos()),
+        Colunas.data(linha.primeiraEm),
         andamentos.stream()
             .map(andamento -> andamento(andamento, etapas))
             .collect(Collectors.toList()));
   }
 
   private PlanoDeItem plano(Tabelas.ItemLinha linha, List<String> etapas) {
-    var plano =
-        PlanoDeItem.de(TipoDeItem.valueOf(linha.tipo), new Titulo(linha.titulo))
+    return PlanoDeItem.de(TipoDeItem.valueOf(linha.tipo), new Titulo(linha.titulo))
             .quando(
                 Quando.reconstituir(
                     Colunas.data(linha.dia),
                     Colunas.hora(linha.hora),
                     id(linha.depoisDe),
                     Recorrencia.de(linha.recorrencia)))
-            .avisando(ModoDeAviso.valueOf(linha.aviso), linha.naoPodeFaltar)
+            .avisando(ModoDeAviso.valueOf(linha.aviso))
             .com(detalhes(linha))
-            .comEtapas(etapas);
-    var rotina = id(linha.rotina);
-    return linha.todaVez ? plano.sempreEm(rotina) : plano.juntoDe(rotina);
+            .comEtapas(etapas)
+            .naRotina(id(linha.rotina));
   }
 
   private Id id(String coluna) {
@@ -121,11 +121,12 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     return Detalhes.nenhum()
         .durando(linha.minutos)
         .saindo(linha.preparo, linha.trajeto)
-        .levando(linha.levar)
+        .anotando(linha.nota)
         .ate(Colunas.data(linha.prazo))
         .custando(Dinheiro.centavos(linha.centavos))
         .restando(linha.quantidade)
-        .com(Prioridade.valueOf(linha.prioridade));
+        .com(Prioridade.valueOf(linha.prioridade))
+        .focando(linha.metodo == null ? null : MetodoDeFoco.de(linha.metodo));
   }
 
   private Andamento andamento(
@@ -152,17 +153,17 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     linha.depoisDe = Colunas.texto(plano.quando().depoisDe().orElse(null));
     linha.recorrencia = plano.quando().recorrencia().codigo();
     linha.rotina = Colunas.texto(plano.rotina().orElse(null));
-    linha.todaVez = plano.todaVez();
     linha.aviso = plano.aviso().name();
-    linha.naoPodeFaltar = plano.naoPodeFaltar();
     linha.minutos = detalhes.minutos();
     linha.preparo = detalhes.preparo();
     linha.trajeto = detalhes.trajeto();
-    linha.levar = detalhes.levar();
+    linha.nota = detalhes.nota();
     linha.prazo = Colunas.texto(detalhes.prazo().orElse(null));
     linha.centavos = detalhes.valor().emCentavos();
     linha.quantidade = detalhes.quantidade();
     linha.prioridade = detalhes.prioridade().name();
+    linha.metodo = detalhes.metodo().map(MetodoDeFoco::codigo).orElse(null);
+    linha.primeiraEm = Colunas.texto(item.primeiraEm().orElse(null));
     return linha;
   }
 

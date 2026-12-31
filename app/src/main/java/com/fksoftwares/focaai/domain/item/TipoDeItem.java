@@ -1,45 +1,47 @@
 package com.fksoftwares.focaai.domain.item;
 
 import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
+import java.util.EnumSet;
+import java.util.Set;
 
 /** O que muda de um tipo para outro: os campos, a pergunta e o que o app oferece na hora. */
 public enum TipoDeItem {
-  TAREFA(Grupo.FAZER, "Tarefa", "Fiz", "Tem etapas e abre o foco quando você começa."),
-  COMPROMISSO(Grupo.IR, "Compromisso", "Já fui", "Avisa a hora de se arrumar e de sair."),
-  MARCO(Grupo.IR, "Marco do dia", "Feito", "Um ponto fixo do dia. Outras coisas podem vir depois dele."),
-  LEMBRETE(Grupo.LEMBRAR, "Lembrete", "Já fiz", "Algo rápido. O app volta para saber se deu certo."),
-  CONTA(Grupo.LEMBRAR, "Conta", "Paguei", "Avisa na véspera e no dia, até você resolver."),
-  REMEDIO(Grupo.CUIDAR, "Remédio", "Confirmar", "Pede sua confirmação e guarda a hora."),
-  LISTA(Grupo.GUARDAR, "Lista", "Pronto", "Itens para conferir. Aparece quando você sai."),
-  DESEJO(Grupo.GUARDAR, "Desejo", "Decidi comprar", "Espera um tempo e pergunta se ainda faz sentido.");
+  TAREFA(Grupo.FAZER),
+  HABITO(Grupo.FAZER),
+  COMPROMISSO(Grupo.AGENDA),
+  MARCO(Grupo.AGENDA),
+  DATA_ESPECIAL(Grupo.AGENDA),
+  LEMBRETE(Grupo.LEMBRAR),
+  CONTA(Grupo.LEMBRAR),
+  ESPERANDO(Grupo.LEMBRAR),
+  REMEDIO(Grupo.CUIDAR),
+  CUIDADO(Grupo.CUIDAR),
+  SONO(Grupo.CUIDAR),
+  LAZER(Grupo.CUIDAR),
+  LISTA(Grupo.PARA_DEPOIS),
+  DESEJO(Grupo.PARA_DEPOIS),
+  IDEIA(Grupo.PARA_DEPOIS);
+
+  private static final Set<TipoDeItem> GUARDADOS = EnumSet.of(LISTA, IDEIA);
+  private static final Set<TipoDeItem> PASSAM_SOZINHOS =
+      EnumSet.of(COMPROMISSO, CUIDADO, SONO, LAZER, LISTA, IDEIA);
+  private static final Set<TipoDeItem> COM_HORA =
+      EnumSet.of(COMPROMISSO, MARCO, REMEDIO, CUIDADO, SONO, LAZER);
+  private static final Set<TipoDeItem> COM_DIA =
+      EnumSet.of(HABITO, DATA_ESPECIAL, CONTA, ESPERANDO, DESEJO);
+  private static final Set<TipoDeItem> FORA_DE_ROTINA =
+      EnumSet.of(DATA_ESPECIAL, CONTA, ESPERANDO, LISTA, DESEJO, IDEIA);
+  private static final Set<TipoDeItem> SO_NOTIFICACAO =
+      EnumSet.of(HABITO, MARCO, DATA_ESPECIAL, ESPERANDO, CUIDADO, DESEJO);
 
   private final Grupo grupo;
-  private final String nome;
-  private final String verbo;
-  private final String explicacao;
 
-  TipoDeItem(Grupo grupo, String nome, String verbo, String explicacao) {
+  TipoDeItem(Grupo grupo) {
     this.grupo = grupo;
-    this.nome = nome;
-    this.verbo = verbo;
-    this.explicacao = explicacao;
   }
 
   public Grupo grupo() {
     return grupo;
-  }
-
-  public String nome() {
-    return nome;
-  }
-
-  /** O texto do botão que conclui. */
-  public String verbo() {
-    return verbo;
-  }
-
-  public String explicacao() {
-    return explicacao;
   }
 
   public boolean aceitaFoco() {
@@ -48,7 +50,7 @@ public enum TipoDeItem {
 
   /** Só o que depende de começar recebe sugestões para destravar. */
   public boolean aceitaAjuda() {
-    return this == TAREFA || this == LEMBRETE;
+    return this == TAREFA || this == LEMBRETE || this == HABITO;
   }
 
   public boolean temEtapas() {
@@ -59,13 +61,40 @@ public enum TipoDeItem {
     return this == COMPROMISSO || this == MARCO;
   }
 
-  /** Um compromisso passa sozinho; o resto espera uma resposta. */
+  /** O que passou e já não faz sentido confirmar não fica pendente. */
   public boolean pedeResposta() {
-    return this != COMPROMISSO && this != LISTA;
+    return !PASSAM_SOZINHOS.contains(this);
+  }
+
+  public boolean exigeHora() {
+    return COM_HORA.contains(this);
+  }
+
+  boolean exigeDia() {
+    return COM_DIA.contains(this);
+  }
+
+  public boolean cabeEmRotina() {
+    return !FORA_DE_ROTINA.contains(this);
+  }
+
+  /** Quem está com o tempo livre precisa parar por causa dele. */
+  public boolean interrompeOTempoLivre() {
+    return cabeEmRotina() && this != CUIDADO && this != LAZER;
+  }
+
+  /** Chega mesmo durante um compromisso. O resto espera ele acabar. */
+  public boolean naoEspera() {
+    return ocupaTempo() || this == REMEDIO;
+  }
+
+  /** Só fica anotado: não tem hora nem aviso. */
+  public boolean ficaGuardado() {
+    return GUARDADOS.contains(this);
   }
 
   ModoDeAviso avisoInicial() {
-    if (this == LISTA) return ModoDeAviso.SILENCIO;
-    return this == MARCO || this == DESEJO ? ModoDeAviso.PUSH : ModoDeAviso.OS_DOIS;
+    if (ficaGuardado()) return ModoDeAviso.SILENCIO;
+    return SO_NOTIFICACAO.contains(this) ? ModoDeAviso.PUSH : ModoDeAviso.OS_DOIS;
   }
 }

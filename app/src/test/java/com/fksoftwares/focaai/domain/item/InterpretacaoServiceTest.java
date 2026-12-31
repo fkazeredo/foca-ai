@@ -11,7 +11,7 @@ public class InterpretacaoServiceTest {
   private static final LocalDate SEGUNDA = LocalDate.of(2027, 1, 4);
 
   private Interpretacao de(String texto) {
-    return new InterpretacaoService().entender(texto, SEGUNDA);
+    return new InterpretacaoService(Vocabulario.portugues()).entender(texto, SEGUNDA);
   }
 
   @Test

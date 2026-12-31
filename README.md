@@ -6,19 +6,19 @@ Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lemb
 
 - **Hoje** mostra uma coisa para fazer agora, o que vem depois e o que falta confirmar.
 - **Agenda** tem dia, semana e mês, e guarda o que já foi feito, com hora e tempo de foco.
-- **Tudo** reúne tarefas, compromissos, lembretes, contas, listas e o resto, cada tipo com seus campos.
-- **Rotinas** são conjuntos com dias próprios. Várias podem valer no mesmo dia.
+- **Tudo** reúne quinze tipos, de tarefa e compromisso a hábito, conta e ideia, cada um com seus campos.
+- **Rotinas** são conjuntos com dias próprios, montados com seus itens em uma tela só. Várias podem valer no mesmo dia.
 - **Anotar** aceita texto livre e sugere o tipo. **Destravar** ajuda a dar o próximo passo.
-- **Foco** abre quando uma tarefa começa e guarda o que surgir no meio.
+- **Foco** deixa escolher a técnica antes de começar, como Pomodoro ou Flowtime, e anota o que surgir no meio.
 - Os avisos têm resposta na própria notificação e voltam para saber se deu certo.
 
 A agenda e os alarmes são do próprio app. Ele não lê o calendário nem o relógio do aparelho.
 
 ## Instalar
 
-O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_2_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
+O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_3_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
 
-Os dados ficam no aparelho. Em Ajustes, a cópia de segurança gera um arquivo protegido por senha.
+Os dados ficam no aparelho. Em Ajustes, o backup gera um arquivo protegido por senha.
 
 ## Desenvolver
 
@@ -29,6 +29,6 @@ Requer JDK 17, Android SDK Platform 37.0 e Build Tools 36.0.0.
 ./gradlew connectedDebugAndroidTest
 ```
 
-O segundo comando precisa de um emulador ou aparelho. No Windows, use `gradlew.bat`. A versão é definida em `app/build.gradle.kts`.
+O segundo comando precisa de um emulador ou aparelho. No Windows, use `gradlew.bat`. A versão é definida em `app/build.gradle.kts`. Os textos ficam em `res/values`, prontos para tradução.
 
 O [manual](docs/manual.md) descreve o comportamento de cada parte do app. Leia [a arquitetura](docs/arquitetura.md) antes de mudar a estrutura. A fonte Figtree é distribuída sob a licença em `licencas/`.

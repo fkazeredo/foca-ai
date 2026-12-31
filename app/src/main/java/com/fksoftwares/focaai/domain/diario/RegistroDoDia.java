@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.domain.diario;
 
 import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
+import com.fksoftwares.focaai.domain.shared.Frase;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -24,10 +25,10 @@ public final class RegistroDoDia {
       LocalDate dia, Nivel humor, Nivel energia, Integer minutosDeSono, String nota) {
     exigir(
         minutosDeSono == null || (minutosDeSono >= 0 && minutosDeSono <= 1440),
-        "Use até 24 horas de sono");
+        Frase.ERRO_SONO);
     exigir(
         humor != null || energia != null || minutosDeSono != null || !nota.isBlank(),
-        "Preencha pelo menos um campo");
+        Frase.ERRO_CAMPO_VAZIO);
     this.dia = dia;
     this.humor = humor;
     this.energia = energia;

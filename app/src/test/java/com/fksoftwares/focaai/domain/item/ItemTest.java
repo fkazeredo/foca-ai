@@ -32,7 +32,7 @@ public class ItemTest {
 
   @Test
   public void itemDaRotinaAconteceNosDiasDelaEComecaNoDiaEscolhido() {
-    var item = Item.novo(plano(TipoDeItem.MARCO, "Almoço").quando(segunda(13, 0)).sempreEm(trabalho.id()));
+    var item = Item.novo(plano(TipoDeItem.MARCO, "Almoço").quando(segunda(13, 0)).naRotina(trabalho.id()));
     assertFalse(item.acontece(SEGUNDA.minusDays(3), rotinas));
     assertTrue(item.acontece(SEXTA, rotinas));
     assertFalse(item.acontece(SEXTA.plusDays(1), rotinas));
@@ -40,18 +40,11 @@ public class ItemTest {
 
   @Test
   public void desligarARotinaUmDiaNaoMexeNosOutros() {
-    var item = Item.novo(plano(TipoDeItem.MARCO, "Almoço").quando(segunda(13, 0)).sempreEm(trabalho.id()));
+    var item = Item.novo(plano(TipoDeItem.MARCO, "Almoço").quando(segunda(13, 0)).naRotina(trabalho.id()));
     trabalho.ligarEm(SEGUNDA, false);
     assertFalse(item.acontece(SEGUNDA, rotinas));
     assertTrue(item.acontece(SEGUNDA.plusDays(1), rotinas));
     trabalho.ligarEm(SEGUNDA, true);
-    assertTrue(item.acontece(SEGUNDA, rotinas));
-  }
-
-  @Test
-  public void oQueESoDeHojeContinuaMesmoComARotinaDesligada() {
-    var item = Item.novo(plano(TipoDeItem.LEMBRETE, "Avisar").quando(segunda(17, 5)).juntoDe(trabalho.id()));
-    trabalho.ligarEm(SEGUNDA, false);
     assertTrue(item.acontece(SEGUNDA, rotinas));
   }
 
@@ -65,7 +58,7 @@ public class ItemTest {
 
   @Test
   public void cadaDiaDaRotinaTemOProprioAndamento() {
-    var item = Item.novo(plano(TipoDeItem.REMEDIO, "Vitamina").quando(segunda(8, 0)).sempreEm(trabalho.id()));
+    var item = Item.novo(plano(TipoDeItem.REMEDIO, "Vitamina").quando(segunda(8, 0)).naRotina(trabalho.id()));
     item.concluir(SEGUNDA, SEGUNDA.atTime(8, 3));
     assertTrue(item.feito(SEGUNDA));
     assertTrue(item.pendente(SEGUNDA.plusDays(1), rotinas));
@@ -78,7 +71,7 @@ public class ItemTest {
             plano(TipoDeItem.REMEDIO, "Vitamina")
                 .quando(segunda(8, 0))
                 .com(Detalhes.nenhum().restando(6))
-                .sempreEm(trabalho.id()));
+                .naRotina(trabalho.id()));
     item.concluir(SEGUNDA, SEGUNDA.atTime(8, 3));
     assertEquals(5, item.plano().detalhes().quantidade());
     assertThrows(RegraVioladaException.class, () -> item.concluir(SEGUNDA, SEGUNDA.atTime(8, 4)));
@@ -88,18 +81,12 @@ public class ItemTest {
   }
 
   @Test
-  public void tarefaPerguntaEParaSozinha() {
-    var item = Item.novo(plano(TipoDeItem.TAREFA, "Enviar").quando(segunda(16, 0)));
-    assertEquals(List.of(Passo.ABERTURA, Passo.PERGUNTA), passos(item));
-  }
-
-  @Test
-  public void oQueNaoPodeFaltarInsisteAteFicarNaBarraEVoltaANoite() {
+  public void oQueTemHoraInsisteAteFicarNaBarraEVoltaANoite() {
     var item =
         Item.novo(
             plano(TipoDeItem.LEMBRETE, "Avisar")
                 .quando(segunda(17, 5))
-                .avisando(ModoDeAviso.OS_DOIS, true));
+                .avisando(ModoDeAviso.OS_DOIS));
     assertEquals(
         List.of(
             Passo.ABERTURA, Passo.PERGUNTA, Passo.INSISTENCIA, Passo.NA_BARRA, Passo.ULTIMA_CHANCE),
@@ -129,12 +116,50 @@ public class ItemTest {
   }
 
   @Test
+  public void oQueELeveNaoInsiste() {
+    for (var tipo : List.of(TipoDeItem.CUIDADO, TipoDeItem.SONO, TipoDeItem.LAZER))
+      assertEquals(
+          List.of(Passo.ABERTURA, Passo.PERGUNTA),
+          passos(Item.novo(plano(tipo, "Assunto").quando(segunda(16, 0)))));
+  }
+
+  @Test
+  public void dataEspecialVoltaTodoAno() {
+    var item =
+        Item.novo(
+            plano(TipoDeItem.DATA_ESPECIAL, "Aniversário")
+                .quando(segunda(9, 0).repetindo(Recorrencia.anual())));
+    assertTrue(item.acontece(SEGUNDA.plusYears(1), rotinas));
+    assertFalse(item.acontece(SEGUNDA.plusMonths(1), rotinas));
+  }
+
+  @Test
+  public void habitoPrecisaDeDiasEContaOQueJaAconteceu() {
+    var plano = plano(TipoDeItem.HABITO, "Caminhar").quando(Quando.noDia(SEGUNDA));
+    assertThrows(RegraVioladaException.class, () -> Item.novo(plano));
+    var item = Item.novo(plano.quando(Quando.noDia(SEGUNDA).repetindo(Recorrencia.diaria())));
+    item.concluir(SEGUNDA, SEGUNDA.atTime(8, 0));
+    item.concluir(SEXTA, SEXTA.atTime(8, 0));
+    assertEquals(2, item.feitosEntre(SEGUNDA, SEXTA));
+    assertEquals(1, item.feitosEntre(SEGUNDA.plusDays(1), SEXTA));
+  }
+
+  @Test
+  public void aRotinaNaoAceitaOQueTemDataPropria() {
+    assertThrows(
+        RegraVioladaException.class,
+        () ->
+            Item.novo(
+                plano(TipoDeItem.CONTA, "Internet").quando(segunda(9, 0)).naRotina(trabalho.id())));
+  }
+
+  @Test
   public void silencioNaoChama() {
     var item =
         Item.novo(
             plano(TipoDeItem.LEMBRETE, "Avisar")
                 .quando(segunda(9, 0))
-                .avisando(ModoDeAviso.SILENCIO, false));
+                .avisando(ModoDeAviso.SILENCIO));
     assertTrue(passos(item).isEmpty());
   }
 
@@ -157,7 +182,7 @@ public class ItemTest {
 
   @Test
   public void adiarARotinaValeSoNaqueleDia() {
-    var item = Item.novo(plano(TipoDeItem.REMEDIO, "Vitamina").quando(segunda(8, 0)).sempreEm(trabalho.id()));
+    var item = Item.novo(plano(TipoDeItem.REMEDIO, "Vitamina").quando(segunda(8, 0)).naRotina(trabalho.id()));
     item.adiar(SEGUNDA, SEGUNDA.atTime(8, 30), SEGUNDA.atTime(8, 0));
     assertEquals(SEGUNDA.atTime(8, 30), item.momento(SEGUNDA).orElseThrow());
     assertEquals(SEGUNDA.plusDays(1).atTime(8, 0), item.momento(SEGUNDA.plusDays(1)).orElseThrow());

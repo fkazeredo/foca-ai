@@ -27,7 +27,7 @@ public final class CasosDeUso {
     programarAvisos = programacao;
     itens =
         new GerenciarItensUseCase(
-            p.itens, p.rotinas, p.historico, p.relogio, p.transacao, programacao);
+            p.itens, p.rotinas, p.historico, p.relogio, p.transacao, programacao, p.textos);
     rotinas =
         new GerenciarRotinasUseCase(p.rotinas, p.itens, p.relogio, p.transacao, programacao);
     agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas);
@@ -38,7 +38,6 @@ public final class CasosDeUso {
             p.distracoes,
             p.itens,
             p.historico,
-            p.preferencias,
             p.notificador,
             p.relogio,
             p.transacao,
@@ -48,12 +47,12 @@ public final class CasosDeUso {
         new ConsultarHojeUseCase(
             p.itens, p.rotinas, p.sessoes, p.saidas, p.preferencias, p.relogio);
     replanejar = new ReplanejarDiaUseCase(itens, p.rotinas, p.relogio);
-    historico = new ConsultarHistoricoUseCase(p.historico, p.itens, p.arquivo);
-    diario = new RegistrarDiarioUseCase(p.diario, p.arquivo, p.relogio);
+    historico = new ConsultarHistoricoUseCase(p.historico, p.itens, p.arquivo, p.textos);
+    diario = new RegistrarDiarioUseCase(p.diario, p.arquivo, p.relogio, p.textos);
     preferencias = new AjustarPreferenciasUseCase(p.preferencias, programacao);
     copia = new GuardarCopiaUseCase(p.arquivo, programacao);
     responderAvisos =
         new ResponderAvisosUseCase(
-            programacao, itens, p.rotinas, p.preferencias, p.notificador, p.relogio);
+            programacao, itens, p.rotinas, p.preferencias, p.notificador, p.relogio, p.vocabulario);
   }
 }

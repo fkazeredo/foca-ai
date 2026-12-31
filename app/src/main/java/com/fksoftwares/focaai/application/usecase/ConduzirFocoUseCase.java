@@ -6,16 +6,16 @@ import com.fksoftwares.focaai.application.port.out.DistracaoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.NotificadorPort;
-import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.SessaoDeFocoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.TransacaoPort;
 import com.fksoftwares.focaai.domain.foco.Alvo;
 import com.fksoftwares.focaai.domain.foco.Distracao;
 import com.fksoftwares.focaai.domain.foco.Instante;
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import com.fksoftwares.focaai.domain.shared.Virada;
@@ -30,7 +30,6 @@ public final class ConduzirFocoUseCase implements ConduzirFocoPort {
   private final DistracaoRepositoryPort distracoes;
   private final ItemRepositoryPort itens;
   private final HistoricoRepositoryPort historico;
-  private final PreferenciasPort preferencias;
   private final NotificadorPort notificador;
   private final RelogioPort relogio;
   private final TransacaoPort transacao;
@@ -41,7 +40,6 @@ public final class ConduzirFocoUseCase implements ConduzirFocoPort {
       DistracaoRepositoryPort distracoes,
       ItemRepositoryPort itens,
       HistoricoRepositoryPort historico,
-      PreferenciasPort preferencias,
       NotificadorPort notificador,
       RelogioPort relogio,
       TransacaoPort transacao,
@@ -50,7 +48,6 @@ public final class ConduzirFocoUseCase implements ConduzirFocoPort {
     this.distracoes = distracoes;
     this.itens = itens;
     this.historico = historico;
-    this.preferencias = preferencias;
     this.notificador = notificador;
     this.relogio = relogio;
     this.transacao = transacao;
@@ -69,8 +66,7 @@ public final class ConduzirFocoUseCase implements ConduzirFocoPort {
 
   @Override
   public void iniciar(Titulo titulo, Alvo alvo, MetodoDeFoco metodo) {
-    RegraVioladaException.exigir(sessoes.aberta().isEmpty(), "Encerre a sessão atual primeiro");
-    preferencias.salvar(preferencias.ler().comMetodo(metodo));
+    RegraVioladaException.exigir(sessoes.aberta().isEmpty(), Frase.ERRO_FOCO_ABERTO);
     alvo.item().ifPresent(notificador::retirar);
     abrir(SessaoDeFoco.iniciar(titulo, alvo, metodo, relogio.instante()));
   }
@@ -204,12 +200,12 @@ public final class ConduzirFocoUseCase implements ConduzirFocoPort {
   }
 
   private SessaoDeFoco exigir() {
-    return sessoes.aberta().orElseThrow(() -> new RegraVioladaException("Nenhuma sessão aberta"));
+    return sessoes.aberta().orElseThrow(() -> new RegraVioladaException(Frase.ERRO_SEM_FOCO));
   }
 
   private Distracao exigirDistracao(Id id) {
     return distracoes
         .buscar(id)
-        .orElseThrow(() -> new RegraVioladaException("Essa anotação não existe mais"));
+        .orElseThrow(() -> new RegraVioladaException(Frase.ERRO_ANOTACAO_SUMIU));
   }
 }

@@ -10,6 +10,9 @@ import com.fksoftwares.focaai.adapter.out.aviso.NotificadorAndroidAdapter;
 import com.fksoftwares.focaai.adapter.out.persistencia.*;
 import com.fksoftwares.focaai.adapter.out.preferencia.PreferenciasAndroidAdapter;
 import com.fksoftwares.focaai.adapter.out.relogio.RelogioAndroidAdapter;
+import com.fksoftwares.focaai.adapter.out.texto.TextosAndroidAdapter;
+import com.fksoftwares.focaai.adapter.shared.Textos;
+import com.fksoftwares.focaai.domain.item.Vocabulario;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -43,7 +46,10 @@ public final class FocaAiApplication extends Application {
     portas.preferencias = new PreferenciasAndroidAdapter(this);
     portas.relogio = new RelogioAndroidAdapter();
     portas.agendador = new AgendadorAndroidAdapter(this);
-    portas.notificador = new NotificadorAndroidAdapter(this);
+    portas.notificador =
+        new NotificadorAndroidAdapter(this, () -> portas.preferencias.ler().som());
+    portas.textos = new TextosAndroidAdapter(this);
+    portas.vocabulario = Vocabulario.de(Textos.idioma(this).getLanguage());
     portas.arquivo = new ArquivoAndroidAdapter(getContentResolver(), new RetratoDoBanco(banco));
     return portas;
   }

@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -20,25 +21,52 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.GrupoDeLinhas
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.Linha
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.Selo
+import com.fksoftwares.focaai.adapter.`in`.ui.componente.t
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 
 private class Atalho(
     val icone: ImageVector,
-    val nome: String,
-    val explicacao: String,
+    @StringRes val nome: Int,
+    @StringRes val explicacao: Int,
     val rota: String,
 )
 
 private val Atalhos =
     listOf(
-        Atalho(Icons.Rounded.PlayArrow, "Dar o primeiro passo", "Uma parte pequena, por 5 minutos", "travado"),
-        Atalho(Icons.AutoMirrored.Rounded.Undo, "Retomar o fio", "Voltar para onde eu estava", "retomar"),
-        Atalho(Icons.Rounded.Air, "Decidir com calma", "Um minuto antes de comprar ou responder", "minuto"),
-        Atalho(Icons.Rounded.Refresh, "Recomeçar daqui", "O dia mudou, o plano também muda", "reorganizar"),
-        Atalho(Icons.AutoMirrored.Rounded.DirectionsWalk, "Vou sair", "Listas, orçamento e hora de voltar", "rua"),
+        Atalho(
+            Icons.Rounded.PlayArrow,
+            R.string.dar_o_primeiro_passo,
+            R.string.uma_parte_pequena_por_5_minutos,
+            "travado",
+        ),
+        Atalho(
+            Icons.AutoMirrored.Rounded.Undo,
+            R.string.voltar_ao_que_eu_fazia,
+            R.string.para_quando_algo_tirou_voce_do,
+            "retomar",
+        ),
+        Atalho(
+            Icons.Rounded.Air,
+            R.string.decidir_com_calma,
+            R.string.um_minuto_antes_de_comprar_ou,
+            "minuto",
+        ),
+        Atalho(
+            Icons.Rounded.Refresh,
+            R.string.reorganizar_o_dia,
+            R.string.o_dia_mudou_o_plano_tambem,
+            "reorganizar",
+        ),
+        Atalho(
+            Icons.AutoMirrored.Rounded.DirectionsWalk,
+            R.string.vou_sair,
+            R.string.listas_orcamento_e_hora_de_voltar,
+            "rua",
+        ),
     )
 
 /** A um toque de qualquer aba: cinco jeitos de seguir em frente. */
@@ -51,14 +79,14 @@ fun OpcoesDeDestravar(aoEscolher: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            "Como você quer seguir?",
+            t(R.string.como_voce_quer_seguir),
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
         )
         GrupoDeLinhas(Atalhos) {
             Linha(
-                it.nome,
-                detalhe = it.explicacao,
+                t(it.nome),
+                detalhe = t(it.explicacao),
                 aoTocar = { aoEscolher(it.rota) },
                 inicio = { Selo(it.icone, cores.tarefa) },
             )

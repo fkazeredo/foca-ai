@@ -3,6 +3,7 @@
 package com.fksoftwares.focaai.adapter.`in`.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -34,21 +35,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.observar
+import com.fksoftwares.focaai.adapter.`in`.ui.componente.t
 import com.fksoftwares.focaai.adapter.`in`.ui.tela.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import java.time.LocalDate
 
-private class Aba(val rota: String, val nome: String, val icone: ImageVector)
+private class Aba(val rota: String, @StringRes val nome: Int, val icone: ImageVector)
 
 private val Abas =
     listOf(
-        Aba("hoje", "Hoje", Icons.Rounded.Home),
-        Aba("agenda", "Agenda", Icons.Rounded.CalendarMonth),
-        Aba("tudo", "Tudo", Icons.Rounded.Widgets),
-        Aba("rotinas", "Rotinas", Icons.Rounded.Repeat),
+        Aba("hoje", R.string.hoje, Icons.Rounded.Home),
+        Aba("agenda", R.string.agenda, Icons.Rounded.CalendarMonth),
+        Aba("tudo", R.string.tudo, Icons.Rounded.Widgets),
+        Aba("rotinas", R.string.rotinas, Icons.Rounded.Repeat),
     )
 
 /** Barra de abas, botão de anotar e a tela atual. O tour usa esta mesma estrutura. */
@@ -64,7 +68,9 @@ fun Estrutura(ambiente: Ambiente, navegador: Navegador, textoDoTour: String? = n
         floatingActionButton = {
             if (Abas.any { it.rota == lugar.nome })
                 ExtendedFloatingActionButton(
-                    text = { Text("Anotar", style = MaterialTheme.typography.titleSmall) },
+                    text = {
+                        Text(t(R.string.anotar), style = MaterialTheme.typography.titleSmall)
+                    },
                     icon = { Icon(Icons.Rounded.Add, null) },
                     onClick = { navegador.ir("anotar") },
                     modifier = Modifier.alvo("anotar"),
@@ -87,12 +93,14 @@ fun Estrutura(ambiente: Ambiente, navegador: Navegador, textoDoTour: String? = n
 @Composable
 private fun MostrarRecados(ambiente: Ambiente, recados: SnackbarHostState) {
     val recado = ambiente.recado().observar()
+    val contexto = LocalContext.current
+    val desfazer = t(R.string.desfazer)
     LaunchedEffect(recado) {
         if (recado == null) return@LaunchedEffect
         val resposta =
             recados.showSnackbar(
-                recado.texto(),
-                actionLabel = if (recado.desfazer() == null) null else "Desfazer",
+                recado.ler(contexto),
+                actionLabel = if (recado.desfazer() == null) null else desfazer,
                 duration = SnackbarDuration.Short,
             )
         if (resposta == SnackbarResult.ActionPerformed) recado.desfazer().run()
@@ -109,7 +117,7 @@ private fun BarraDeAbas(navegador: Navegador) {
                 onClick = { navegador.aba(aba.rota) },
                 icon = { Icon(aba.icone, null) },
                 label = {
-                    Text(aba.nome, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    Text(t(aba.nome), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                 },
                 modifier = Modifier.alvo("aba-${aba.rota}"),
             )
@@ -133,6 +141,7 @@ private fun Tela(
         "rotinas" -> RotinasTela(ambiente, navegador)
         "rotina-form" -> RotinaForm(ambiente, navegador, id)
         "anotar" -> AnotarTela(ambiente, navegador, argumentos, textoDoTour)
+        "comecar" -> ComecarTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
         "item" -> ItemTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
         "foco" -> FocoTela(ambiente, navegador)
         "retomar" -> RetomarTela(ambiente, navegador)

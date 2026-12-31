@@ -19,17 +19,17 @@ final class Tabelas {
     public String depoisDe;
     public String recorrencia;
     public String rotina;
-    public boolean todaVez;
     public String aviso;
-    public boolean naoPodeFaltar;
     public int minutos;
     public int preparo;
     public int trajeto;
-    public String levar;
+    public String nota;
     public String prazo;
     public long centavos;
     public int quantidade;
     public String prioridade;
+    public String metodo;
+    public String primeiraEm;
   }
 
   /** O que aconteceu com um item em um dia. */

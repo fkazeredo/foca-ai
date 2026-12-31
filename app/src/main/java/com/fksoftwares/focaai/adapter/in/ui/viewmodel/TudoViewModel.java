@@ -2,11 +2,13 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDate;
+import java.util.List;
 
 public final class TudoViewModel {
   private final Ambiente ambiente;
@@ -33,8 +35,9 @@ public final class TudoViewModel {
         estado::postValue);
   }
 
-  public void salvarRotina(Id id, String nome, Recorrencia dias, Runnable aoSalvar) {
-    ambiente.fazer(() -> casos.rotinas.salvar(id, new Titulo(nome), dias), aoSalvar);
+  public void salvarRotina(
+      Id id, String nome, Recorrencia dias, List<ItemDaRotina> itens, Runnable aoSalvar) {
+    ambiente.fazer(() -> casos.rotinas.salvar(id, new Titulo(nome), dias, itens), aoSalvar);
   }
 
   public void ligarRotina(Id id, LocalDate dia, boolean ligada) {

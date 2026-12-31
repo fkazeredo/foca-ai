@@ -5,11 +5,18 @@ import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;
 
 /** Um item visto em um dia específico. */
 public final class ItemDoDia {
+  /** Empates se resolvem pelo prazo mais próximo e, depois, pelo que toma menos tempo. */
+  static final Comparator<ItemDoDia> POR_RELEVANCIA =
+      Comparator.comparing(ItemDoDia::relevancia)
+          .thenComparing(item -> item.item.plano().detalhes().prazo().orElse(LocalDate.MAX))
+          .thenComparing(item -> item.item.plano().detalhes().minutos());
+
   private final Item item;
   private final LocalDate dia;
 
@@ -61,6 +68,10 @@ public final class ItemDoDia {
 
   public Optional<String> proximoPasso() {
     return item.proximoPasso(dia);
+  }
+
+  public Relevancia relevancia() {
+    return Relevancia.de(item, dia);
   }
 
   public boolean aberto() {

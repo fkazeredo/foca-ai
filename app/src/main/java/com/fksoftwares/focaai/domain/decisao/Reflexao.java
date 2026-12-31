@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.domain.decisao;
 
 import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
+import com.fksoftwares.focaai.domain.shared.Frase;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,7 +24,7 @@ public final class Reflexao {
   }
 
   public Reflexao responder(Resposta resposta) {
-    exigir(!terminou(), "Não há mais perguntas");
+    exigir(!terminou(), Frase.ERRO_SEM_PERGUNTAS);
     var novas = new ArrayList<>(respostas);
     novas.add(resposta);
     return new Reflexao(caminho, novas, false);
@@ -33,12 +34,13 @@ public final class Reflexao {
     return new Reflexao(caminho, respostas, true);
   }
 
-  public Optional<String> perguntaAtual() {
-    return terminou() ? Optional.empty() : Optional.of(caminho.perguntas().get(respostas.size()));
+  /** O número da pergunta, a partir de zero. */
+  public Optional<Integer> perguntaAtual() {
+    return terminou() ? Optional.empty() : Optional.of(respostas.size());
   }
 
   public boolean terminou() {
-    return pulada || respostas.size() == caminho.perguntas().size();
+    return pulada || respostas.size() == caminho.perguntas();
   }
 
   /** Só é verdade quando a própria pessoa disse que esperar não traz problema. */

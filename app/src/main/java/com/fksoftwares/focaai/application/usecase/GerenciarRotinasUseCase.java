@@ -1,12 +1,15 @@
 package com.fksoftwares.focaai.application.usecase;
 
 import com.fksoftwares.focaai.application.port.in.GerenciarRotinasPort;
+import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
 import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.TransacaoPort;
+import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
@@ -15,6 +18,7 @@ import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
   private final RotinaRepositoryPort rotinas;
@@ -47,51 +51,56 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
   }
 
   @Override
-  public Id salvar(Id id, Titulo nome, Recorrencia dias) {
+  public Id salvar(Id id, Titulo nome, Recorrencia dias, List<ItemDaRotina> novos) {
     var rotina =
         id == null ? Rotina.nova(nome, dias, Virada.dia(relogio.agora())) : exigir(id);
     if (id != null) rotina.revisar(nome, dias);
-    return guardar(rotina);
+    transacao.executar(
+        () -> {
+          rotinas.salvar(rotina);
+          excluirItens(rotina.id(), novos);
+          for (var novo : novos) salvar(novo, rotina.id());
+        });
+    avisos.programar();
+    return rotina.id();
   }
 
   @Override
   public void ligarEm(Id id, LocalDate dia, boolean ligada) {
     var rotina = exigir(id);
     rotina.ligarEm(dia, ligada);
-    guardar(rotina);
+    rotinas.salvar(rotina);
+    avisos.programar();
   }
 
   @Override
   public void excluir(Id id) {
     transacao.executar(
         () -> {
-          for (var item : itens.todos())
-            if (item.plano().rotina().equals(Optional.of(id))) desprender(item.id());
+          excluirItens(id, List.of());
           rotinas.excluir(id);
         });
     avisos.programar();
   }
 
-  /** O que valia só em um dia continua; o que se repetia na rotina sai com ela. */
-  private void desprender(Id id) {
-    var item = itens.buscar(id).orElseThrow();
-    if (item.plano().todaVez()) {
-      itens.excluir(id);
-      return;
-    }
-    item.revisar(item.plano().juntoDe(null));
-    itens.salvar(item);
+  private void excluirItens(Id rotina, List<ItemDaRotina> menos) {
+    var ficam =
+        menos.stream().flatMap(item -> item.id().stream()).collect(Collectors.toSet());
+    for (var item : itens.todos())
+      if (item.plano().rotina().equals(Optional.of(rotina)) && !ficam.contains(item.id()))
+        itens.excluir(item.id());
   }
 
-  private Id guardar(Rotina rotina) {
-    rotinas.salvar(rotina);
-    avisos.programar();
-    return rotina.id();
+  private void salvar(ItemDaRotina novo, Id rotina) {
+    var plano = novo.plano().naRotina(rotina);
+    var existente = novo.id().flatMap(itens::buscar);
+    existente.ifPresent(item -> item.revisar(plano));
+    itens.salvar(existente.orElseGet(() -> Item.novo(plano)));
   }
 
   private Rotina exigir(Id id) {
     return rotinas
         .buscar(id)
-        .orElseThrow(() -> new RegraVioladaException("Essa rotina não existe mais"));
+        .orElseThrow(() -> new RegraVioladaException(Frase.ERRO_ROTINA_SUMIU));
   }
 }

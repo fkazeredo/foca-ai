@@ -8,14 +8,21 @@ import java.util.Optional;
 /** O que deu para entender do texto. É uma sugestão: a pessoa muda com um toque. */
 public final class Interpretacao {
   private final TipoDeItem tipo;
+  private final boolean reconheceu;
   private final String titulo;
   private final LocalDate data;
   private final LocalTime hora;
   private final List<String> itens;
 
   Interpretacao(
-      TipoDeItem tipo, String titulo, LocalDate data, LocalTime hora, List<String> itens) {
+      TipoDeItem tipo,
+      boolean reconheceu,
+      String titulo,
+      LocalDate data,
+      LocalTime hora,
+      List<String> itens) {
     this.tipo = tipo;
+    this.reconheceu = reconheceu;
     this.titulo = titulo;
     this.data = data;
     this.hora = hora;
@@ -24,6 +31,11 @@ public final class Interpretacao {
 
   public TipoDeItem tipo() {
     return tipo;
+  }
+
+  /** Falso quando o tipo é só o mais comum, sem nenhuma palavra que o indique. */
+  public boolean reconheceu() {
+    return reconheceu;
   }
 
   public String titulo() {

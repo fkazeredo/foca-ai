@@ -1,8 +1,10 @@
 package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
+import androidx.annotation.StringRes;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
+import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import java.util.concurrent.Executor;
@@ -45,12 +47,12 @@ public final class Ambiente extends ViewModel {
     recado.setValue(null);
   }
 
-  void avisar(String texto) {
-    recado.postValue(new Recado(texto, null));
+  void avisar(@StringRes int texto) {
+    recado.postValue(Recado.de(null, texto));
   }
 
-  void avisar(String texto, Runnable desfazer) {
-    recado.postValue(new Recado(texto, desfazer));
+  void avisar(Runnable desfazer, @StringRes int texto, Object... argumentos) {
+    recado.postValue(Recado.de(desfazer, texto, argumentos));
   }
 
   /** Grava fora da tela. Em caso de recusa, explica e não chama o passo seguinte. */
@@ -60,10 +62,10 @@ public final class Ambiente extends ViewModel {
           try {
             acao.run();
           } catch (RegraVioladaException recusa) {
-            avisar(recusa.getMessage());
+            recado.postValue(Recado.recusa(recusa.motivo()));
             return;
           } catch (RuntimeException falha) {
-            avisar("Não consegui salvar. Tente de novo.");
+            avisar(R.string.nao_consegui_salvar_tente_de_novo);
             return;
           }
           telaPrincipal.execute(aoConseguir);

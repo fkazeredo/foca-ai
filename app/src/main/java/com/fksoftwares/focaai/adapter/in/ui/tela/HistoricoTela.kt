@@ -22,8 +22,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Snooze
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.DropdownMenu
@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
@@ -74,7 +75,7 @@ fun HistoricoTela(
     val panorama = ambiente.historico.panorama().observar() ?: return
     val sugestoes = ambiente.historico.sugestoes().observar().orEmpty()
     PaginaDeAba(
-        "Agenda",
+        t(R.string.agenda),
         acoes = {
             BotaoDestravar(navegador)
             MenuDoHistorico(ambiente, navegador, periodo)
@@ -83,7 +84,11 @@ fun HistoricoTela(
         topo()
         item(key = "modo") {
             Segmentos(
-                listOf(Tamanho.DIA to "Dia", Tamanho.SEMANA to "Semana", Tamanho.MES to "Mês"),
+                listOf(
+                    Tamanho.DIA to t(R.string.dia),
+                    Tamanho.SEMANA to t(R.string.semana),
+                    Tamanho.MES to t(R.string.mes),
+                ),
                 tamanho,
             ) {
                 tamanho = it
@@ -92,7 +97,7 @@ fun HistoricoTela(
         item(key = "periodo") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ dia = periodo.anterior().inicio() }) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Período anterior")
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, t(R.string.periodo_anterior))
                 }
                 Text(
                     nome(periodo),
@@ -104,7 +109,10 @@ fun HistoricoTela(
                     { dia = periodo.seguinte().inicio() },
                     enabled = periodo.fim() < LocalDate.now(),
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Período seguinte")
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        t(R.string.periodo_seguinte),
+                    )
                 }
             }
         }
@@ -121,11 +129,12 @@ fun HistoricoTela(
     }
 }
 
+@Composable
 private fun nome(periodo: Periodo): String =
     when (periodo.tamanho()) {
         Tamanho.DIA -> periodo.inicio().curto()
         Tamanho.SEMANA ->
-            if (periodo.contem(LocalDate.now())) "Esta semana"
+            if (periodo.contem(LocalDate.now())) t(R.string.esta_semana)
             else "${periodo.inicio().curto()} a ${periodo.fim().curto()}"
         else -> periodo.inicio().mes()
     }
@@ -134,7 +143,7 @@ private fun nome(periodo: Periodo): String =
 private fun TempoEmFoco(panorama: Panorama) {
     Cartao(Modifier.alvo("grafico")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Apoio("Tempo em foco", Modifier.weight(1f))
+            Apoio(t(R.string.tempo_em_foco), Modifier.weight(1f))
             Text(
                 duracao(panorama.segundosEmFoco() / 60),
                 style = MaterialTheme.typography.headlineSmall,
@@ -154,16 +163,17 @@ private fun Barras(panorama: Panorama) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         dias.forEachIndexed { indice, dia ->
             val hoje = dia == LocalDate.now()
+            val descricao = t(R.string.foco_do_dia, dia.curto(), duracao(minutos[indice]))
             Column(
                 Modifier.weight(1f).semantics(mergeDescendants = true) {
-                    contentDescription = "${dia.curto()}: ${duracao(minutos[indice])} de foco"
+                    contentDescription = descricao
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (semana)
                     Text(
-                        if (minutos[indice] == 0L) "" else duracao(minutos[indice]).replace(" min", "m"),
+                        if (minutos[indice] == 0L) "" else minutosCurtos(minutos[indice]),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         softWrap = false,
@@ -183,7 +193,7 @@ private fun Barras(panorama: Panorama) {
                 )
                 if (semana)
                     Text(
-                        LetrasDaSemana[dia.dayOfWeek.value - 1],
+                        dia.dayOfWeek.letra(),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (hoje) esquema.onSurface else esquema.onSurfaceVariant,
                     )
@@ -215,11 +225,16 @@ private fun Numero(valor: Long, nome: String, modifier: Modifier) {
 private fun CartaoDeEstimativa(sugestao: SugestaoDeEstimativa, aoUsar: () -> Unit) {
     Destaque {
         Text(
-            "“${sugestao.titulo()}” foi estimada em ${sugestao.minutosEstimados()} min e levou " +
-                "${sugestao.minutosReais()} nas últimas ${sugestao.amostras()} vezes.",
+            t(
+                R.string.estimativa_sugerida,
+                sugestao.titulo(),
+                sugestao.minutosEstimados(),
+                sugestao.minutosReais(),
+                sugestao.amostras(),
+            ),
             style = MaterialTheme.typography.titleSmall,
         )
-        BotaoSuave("Usar ${sugestao.minutosReais()} min", aoTocar = aoUsar)
+        BotaoSuave(t(R.string.usar_x_min, sugestao.minutosReais()), aoTocar = aoUsar)
     }
 }
 
@@ -227,8 +242,8 @@ private fun LazyListScope.registros(panorama: Panorama) {
     if (panorama.registros().isEmpty())
         item(key = "vazio") {
             Vazio(
-                "Nada registrado aqui",
-                "Quando você concluir algo ou usar o Foco, aparece nesta lista com a hora.",
+                t(R.string.nada_registrado_aqui),
+                t(R.string.quando_voce_concluir_algo_ou_usar),
             )
         }
     panorama.registros().groupBy { it.dia() }.forEach { (dia, registros) ->
@@ -251,9 +266,10 @@ private fun LinhaDeRegistro(registro: Registro) {
             PAUSA -> Icons.Rounded.Air to cores.tarefa
             else -> Icons.Rounded.ShoppingBag to cores.compra
         }
+    val detalhe = detalhe(registro)
     Linha(
-        registro.titulo(),
-        detalhe = detalhe(registro),
+        registro.titulo().ifEmpty { detalhe },
+        detalhe = detalhe.takeIf { registro.titulo().isNotEmpty() },
         inicio = {
             Text(
                 registro.quando().hora(),
@@ -266,19 +282,21 @@ private fun LinhaDeRegistro(registro: Registro) {
     )
 }
 
+@Composable
 private fun detalhe(registro: Registro): String =
     when (registro.tipo()) {
-        FEITO -> "Feito"
-        PULADO -> "Pulado"
-        FOCO -> "${duracao(registro.segundos() / 60)} de foco"
-        DESCANSO -> "${duracao(registro.segundos() / 60)} de descanso"
-        ADIAMENTO -> "Adiado"
-        DISTRACAO -> "Anotado para depois"
-        SAIDA -> "Gastou ${registro.valor().texto()}"
-        COMPRA_ADIADA -> "Compra adiada"
-        COMPRA_DESCARTADA -> "Desistiu da compra"
-        COMPRA_FEITA -> if (registro.valor().positivo()) registro.valor().texto() else "Comprado"
-        else -> "Pausa para pensar"
+        FEITO -> t(R.string.feito)
+        PULADO -> t(R.string.pulado)
+        FOCO -> t(R.string.x_de_foco, duracao(registro.segundos() / 60))
+        DESCANSO -> t(R.string.x_de_descanso, duracao(registro.segundos() / 60))
+        ADIAMENTO -> t(R.string.adiado)
+        DISTRACAO -> t(R.string.anotado_para_depois)
+        SAIDA -> t(R.string.saida_gastou_x, registro.valor().texto())
+        COMPRA_ADIADA -> t(R.string.compra_adiada)
+        COMPRA_DESCARTADA -> t(R.string.desistiu_da_compra)
+        COMPRA_FEITA ->
+            if (registro.valor().positivo()) registro.valor().texto() else t(R.string.comprado)
+        else -> t(R.string.pausa_para_pensar)
     }
 
 @Composable
@@ -294,12 +312,12 @@ private fun MenuDoHistorico(ambiente: Ambiente, navegador: Navegador, periodo: P
         }
     val arquivo = "foca_ai_historico_${periodo.inicio()}"
     Box {
-        IconButton({ aberto = true }) { Icon(Icons.Rounded.MoreVert, "Mais opções") }
+        IconButton({ aberto = true }) { Icon(Icons.Rounded.MoreVert, t(R.string.mais_opcoes)) }
         DropdownMenu(aberto, { aberto = false }) {
             listOf(
-                    "Diário e observações" to { navegador.ir("diario") },
-                    "Exportar PDF" to { pdf.launch("$arquivo.pdf") },
-                    "Exportar planilha" to { csv.launch("$arquivo.csv") },
+                    t(R.string.diario_e_observacoes) to { navegador.ir("diario") },
+                    t(R.string.exportar_pdf) to { pdf.launch("$arquivo.pdf") },
+                    t(R.string.exportar_planilha) to { csv.launch("$arquivo.csv") },
                 )
                 .forEach { (nome, acao) ->
                     DropdownMenuItem(
@@ -313,3 +331,11 @@ private fun MenuDoHistorico(ambiente: Ambiente, navegador: Navegador, periodo: P
         }
     }
 }
+
+/** Cabe embaixo de uma coluna do gráfico: 45m, 1h, 1h35. */
+private fun minutosCurtos(minutos: Long) =
+    when {
+        minutos < 60 -> "${minutos}m"
+        minutos % 60 == 0L -> "${minutos / 60}h"
+        else -> "%dh%02d".format(minutos / 60, minutos % 60)
+    }

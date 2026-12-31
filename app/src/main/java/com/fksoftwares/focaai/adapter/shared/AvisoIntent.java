@@ -39,10 +39,9 @@ public final class AvisoIntent {
     if (resposta.acao() == Acao.FOCO) return telaPrincipal(contexto, destinoDoFoco(aviso));
     var intent =
         escrever(para(contexto, RECEPTOR).setAction(RESPONDER), aviso)
-            .putExtra("rotulo", resposta.rotulo())
             .putExtra("resposta", resposta.acao().name())
             .putExtra("proximo", resposta.proximo().map(Passo::name).orElse(null));
-    int codigo = 31 * codigo(aviso) + resposta.rotulo().hashCode();
+    int codigo = 31 * codigo(aviso) + resposta.rotulo().toString().hashCode();
     return PendingIntent.getBroadcast(contexto, codigo, intent, MARCAS);
   }
 
@@ -109,7 +108,6 @@ public final class AvisoIntent {
   public static Resposta lerResposta(Intent intent) {
     var proximo = intent.getStringExtra("proximo");
     return Resposta.reconstituir(
-        intent.getStringExtra("rotulo"),
         Acao.valueOf(intent.getStringExtra("resposta")),
         proximo == null ? null : Passo.valueOf(proximo));
   }

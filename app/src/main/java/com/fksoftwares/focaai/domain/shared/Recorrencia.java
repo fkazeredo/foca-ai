@@ -17,7 +17,8 @@ public final class Recorrencia {
     NENHUMA,
     DIARIA,
     SEMANAL,
-    MENSAL
+    MENSAL,
+    ANUAL
   }
 
   private final Tipo tipo;
@@ -40,8 +41,12 @@ public final class Recorrencia {
     return new Recorrencia(Tipo.MENSAL, Set.of());
   }
 
+  public static Recorrencia anual() {
+    return new Recorrencia(Tipo.ANUAL, Set.of());
+  }
+
   public static Recorrencia nosDias(Set<DayOfWeek> dias) {
-    exigir(!dias.isEmpty(), "Escolha pelo menos um dia da semana");
+    exigir(!dias.isEmpty(), Frase.ERRO_DIA_DA_SEMANA);
     return new Recorrencia(Tipo.SEMANAL, dias);
   }
 
@@ -56,6 +61,8 @@ public final class Recorrencia {
         return diaria();
       case MENSAL:
         return mensal();
+      case ANUAL:
+        return anual();
       case SEMANAL:
         var dias = EnumSet.noneOf(DayOfWeek.class);
         for (char numero : partes[1].toCharArray()) dias.add(DayOfWeek.of(numero - '0'));
@@ -84,6 +91,10 @@ public final class Recorrencia {
     return tipo == Tipo.MENSAL;
   }
 
+  public boolean todoAno() {
+    return tipo == Tipo.ANUAL;
+  }
+
   public Set<DayOfWeek> dias() {
     return dias;
   }
@@ -96,10 +107,17 @@ public final class Recorrencia {
       case SEMANAL:
         return dias.contains(dia.getDayOfWeek());
       case MENSAL:
-        return dia.getDayOfMonth() == Math.min(inicio.getDayOfMonth(), dia.lengthOfMonth());
+        return mesmoDiaDoMes(inicio, dia);
+      case ANUAL:
+        return dia.getMonth() == inicio.getMonth() && mesmoDiaDoMes(inicio, dia);
       default:
         return dia.equals(inicio);
     }
+  }
+
+  /** O dia 31 vira o último dia dos meses mais curtos. */
+  private boolean mesmoDiaDoMes(LocalDate inicio, LocalDate dia) {
+    return dia.getDayOfMonth() == Math.min(inicio.getDayOfMonth(), dia.lengthOfMonth());
   }
 
   public Optional<LocalDate> proxima(LocalDate inicio, LocalDate aPartirDe) {

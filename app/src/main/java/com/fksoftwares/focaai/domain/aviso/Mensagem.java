@@ -2,15 +2,17 @@ package com.fksoftwares.focaai.domain.aviso;
 
 import com.fksoftwares.focaai.domain.item.Conversa;
 import com.fksoftwares.focaai.domain.item.Resposta;
+import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.Texto;
 import java.util.List;
 
 /** O texto que aparece fora do aplicativo, onde outras pessoas podem ler. */
 public final class Mensagem {
-  private final String titulo;
-  private final String texto;
+  private final Texto titulo;
+  private final Texto texto;
   private final List<Resposta> respostas;
 
-  private Mensagem(String titulo, String texto, List<Resposta> respostas) {
+  private Mensagem(Texto titulo, Texto texto, List<Resposta> respostas) {
     this.titulo = titulo;
     this.texto = texto;
     this.respostas = respostas;
@@ -19,37 +21,44 @@ public final class Mensagem {
   public static Mensagem de(Conversa conversa, boolean mostrarTitulos) {
     return mostrarTitulos
         ? new Mensagem(conversa.titulo(), conversa.apoio(), conversa.respostas())
-        : new Mensagem("Foca Aí", "Tem um objetivo esperando você", conversa.respostas());
+        : new Mensagem(
+            Texto.de(Frase.NOME_DO_APP), Texto.de(Frase.OBJETIVO_ESPERANDO), conversa.respostas());
   }
 
   public static Mensagem de(Aviso aviso, boolean mostrarTitulos) {
     switch (aviso.tipo()) {
       case FIM_DO_FOCO:
-        return simples("Bloco terminado", mostrarTitulos ? aviso.titulo() : "Qual o próximo passo?");
+        return new Mensagem(
+            Texto.de(Frase.BLOCO_TERMINADO),
+            mostrarTitulos ? Texto.livre(aviso.titulo()) : Texto.de(Frase.QUAL_O_PROXIMO_PASSO),
+            List.of());
       case FIM_DO_DESCANSO:
-        return simples("Descanso terminado", "Volte quando quiser");
+        return simples(Frase.DESCANSO_TERMINADO, Frase.VOLTE_QUANDO_QUISER);
       case ULTIMA_ETAPA:
-        return simples("Faltam 5 minutos", "Escolha a última etapa");
+        return simples(Frase.FALTAM_5_MINUTOS, Frase.ESCOLHA_A_ULTIMA_ETAPA);
       case VARIOS:
-        return simples(aviso.titulo(), "Uma olhada rápida e o dia fica em ordem");
+        return new Mensagem(
+            Texto.de(Frase.VARIAS_PARA_CONFIRMAR, aviso.titulo()),
+            Texto.de(Frase.UMA_OLHADA_RAPIDA),
+            List.of());
       case RUA_VOLTA:
-        return simples("Confira as horas", "Falta pouco para o horário que você escolheu");
+        return simples(Frase.CONFIRA_AS_HORAS, Frase.FALTA_POUCO);
       case DICA:
-        return simples("Tem um minuto?", "Uma ideia para o próximo passo");
+        return simples(Frase.TEM_UM_MINUTO, Frase.IDEIA_PARA_O_PASSO);
       default:
-        return simples("Foca Aí", "Vale conferir como está o seu plano");
+        return simples(Frase.NOME_DO_APP, Frase.CONFERIR_O_PLANO);
     }
   }
 
-  private static Mensagem simples(String titulo, String texto) {
-    return new Mensagem(titulo, texto, List.of());
+  private static Mensagem simples(Frase titulo, Frase texto) {
+    return new Mensagem(Texto.de(titulo), Texto.de(texto), List.of());
   }
 
-  public String titulo() {
+  public Texto titulo() {
     return titulo;
   }
 
-  public String texto() {
+  public Texto texto() {
     return texto;
   }
 

@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.fksoftwares.focaai.R
 
 @Composable
 fun CampoDeTexto(
@@ -76,6 +77,7 @@ private fun Ditado(aoOuvir: (String) -> Unit) {
                 ?.let(aoOuvir)
         }
     if (!disponivel) return
+    val idioma = t(R.string.idioma)
     IconButton({
         try {
             ouvir.launch(
@@ -84,13 +86,13 @@ private fun Ditado(aoOuvir: (String) -> Unit) {
                         RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                         RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
                     )
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, idioma)
                     .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             )
         } catch (semDitado: ActivityNotFoundException) {
             disponivel = false
         }
     }) {
-        Icon(Icons.Rounded.Mic, "Falar em vez de digitar")
+        Icon(Icons.Rounded.Mic, t(R.string.falar_em_vez_de_digitar))
     }
 }

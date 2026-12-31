@@ -6,6 +6,7 @@ import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.application.port.out.TransacaoPort;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
@@ -14,8 +15,12 @@ import com.fksoftwares.focaai.domain.item.AdiamentoService;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
+import com.fksoftwares.focaai.domain.shared.Texto;
+import com.fksoftwares.focaai.domain.shared.Titulo;
 import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.util.List;
@@ -30,6 +35,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
   private final RelogioPort relogio;
   private final TransacaoPort transacao;
   private final ProgramarAvisosPort avisos;
+  private final TextosPort textos;
   private final AdiamentoService adiamento = new AdiamentoService();
 
   public GerenciarItensUseCase(
@@ -38,13 +44,15 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
       HistoricoRepositoryPort historico,
       RelogioPort relogio,
       TransacaoPort transacao,
-      ProgramarAvisosPort avisos) {
+      ProgramarAvisosPort avisos,
+      TextosPort textos) {
     this.itens = itens;
     this.rotinas = rotinas;
     this.historico = historico;
     this.relogio = relogio;
     this.transacao = transacao;
     this.avisos = avisos;
+    this.textos = textos;
   }
 
   @Override
@@ -123,7 +131,9 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
 
   private void remarcar(Item item, LocalDate dia) {
     var agora = relogio.agora();
-    itens.salvar(item.paraRemarcar(agora.toLocalDate().plusDays(1).atTime(9, 0)));
+    var titulo = textos.ler(Texto.de(Frase.REMARCAR_ITEM, item.titulo()));
+    itens.salvar(
+        Item.paraRemarcar(new Titulo(titulo), agora.toLocalDate().plusDays(1).atTime(9, 0)));
     if (item.plano().repete()) registrar(item.id(), i -> i.pular(dia, agora));
     else soltar(item);
   }
@@ -165,6 +175,21 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     alterar(id, item -> item.ajustarEstimativa(minutos));
   }
 
+  @Override
+  public void escolherMetodo(Id id, MetodoDeFoco metodo) {
+    alterar(id, item -> item.escolherMetodo(metodo));
+  }
+
+  @Override
+  public void porEmPrimeiro(Id id, LocalDate dia, boolean sim) {
+    transacao.executar(
+        () -> {
+          for (var item : itens.todos())
+            if (item.primeiraEm(dia)) alterar(item.id(), era -> era.porEmPrimeiro(dia, false));
+          if (sim) alterar(id, item -> item.porEmPrimeiro(dia, true));
+        });
+  }
+
   private void registrar(Id id, Function<Item, Registro> mudanca) {
     alterar(id, item -> historico.registrar(mudanca.apply(item)));
   }
@@ -176,6 +201,6 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
   }
 
   private Item exigir(Id id) {
-    return itens.buscar(id).orElseThrow(() -> new RegraVioladaException("Isso não existe mais"));
+    return itens.buscar(id).orElseThrow(() -> new RegraVioladaException(Frase.ERRO_ITEM_SUMIU));
   }
 }

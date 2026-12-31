@@ -3,23 +3,27 @@ package com.fksoftwares.focaai.domain.item;
 import static com.fksoftwares.focaai.domain.item.Resposta.leva;
 import static com.fksoftwares.focaai.domain.item.Resposta.que;
 
+import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
  * O que o app diz e oferece em cada passo. Os textos aparecem fora do aplicativo, onde outras
  * pessoas podem ler: falam do objetivo, nunca de dificuldade nem de saúde.
  */
 public final class ConversaService {
-  private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
-  private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM");
   private static final LocalTime LIMITE_PARA_A_NOITE = LocalTime.of(18, 30);
-  private static final Pattern PESSOA =
-      Pattern.compile("(?i:ligar|telefonar) (?:pr[oa]|para(?: [oa])?|ao|à) (\\p{Lu}\\p{L}+)");
+  private static final int POUCOS = 7;
+
+  private final Vocabulario vocabulario;
+
+  public ConversaService(Vocabulario vocabulario) {
+    this.vocabulario = vocabulario;
+  }
 
   public Conversa sobre(Item item, LocalDate dia, Passo passo, LocalDateTime agora) {
     switch (passo) {
@@ -29,58 +33,60 @@ public final class ConversaService {
         return caminho(item);
       case AJUDA_GRANDE:
         return ajuda(
-            "Só o primeiro pedaço",
-            item.proximoPasso(dia).orElse("Escolha a menor parte. O resto espera."),
-            que("Começar por ele", Acao.FOCO));
+            Frase.SO_O_PRIMEIRO_PEDACO,
+            item.proximoPasso(dia).map(Texto::livre).orElse(Texto.de(Frase.A_MENOR_PARTE)),
+            que(Frase.COMECAR_POR_ELE, Acao.FOCO));
       case AJUDA_COMECO:
         return comeco(item);
       case AJUDA_ENERGIA:
         return ajuda(
-            "Cinco minutos bastam",
-            "Depois você decide se continua.",
-            que("Só 5 minutos", Acao.FOCO));
+            Frase.CINCO_MINUTOS_BASTAM,
+            Texto.de(Frase.DEPOIS_VOCE_DECIDE),
+            que(Frase.SO_CINCO_MINUTOS, Acao.FOCO));
       case AJUDA_DESVIO:
         return ajuda(
-            "De volta ao objetivo",
-            item.titulo() + ". Só isso, antes de abrir outra coisa.",
-            que("Vou fazer agora", Acao.VOU_AGORA));
+            Frase.DE_VOLTA_AO_OBJETIVO,
+            Texto.de(Frase.SO_ISSO_ANTES_DO_RESTO, item.titulo()),
+            que(Frase.VOU_FAZER_AGORA, Acao.VOU_AGORA));
       case AJUDA_TEMPO:
         return ajuda(
-            "Faça a versão curta",
-            "O que cabe em dois minutos já conta.",
-            que("Vou fazer agora", Acao.VOU_AGORA));
+            Frase.FACA_A_VERSAO_CURTA,
+            minimo(item, Frase.DOIS_MINUTOS_CONTAM),
+            que(Frase.VOU_FAZER_AGORA, Acao.VOU_AGORA));
       case O_QUE_FALTA:
         return new Conversa(
-            "O que falta para sair?",
-            item.titulo(),
+            Texto.de(Frase.O_QUE_FALTA_PARA_SAIR),
+            Texto.livre(item.titulo()),
             List.of(
-                leva("Achar uma coisa", Passo.SO_O_ESSENCIAL),
-                leva("Terminar algo", Passo.DEIXAR_PISTA),
-                leva("Não vou", Passo.REMARCAR)));
+                leva(Frase.ACHAR_UMA_COISA, Passo.SO_O_ESSENCIAL),
+                leva(Frase.TERMINAR_ALGO, Passo.DEIXAR_PISTA),
+                leva(Frase.NAO_VOU, Passo.REMARCAR)));
       case SO_O_ESSENCIAL:
-        return saindo("Só o essencial", essencial(item));
+        return saindo(Frase.SO_O_ESSENCIAL, essencial(item));
       case DEIXAR_PISTA:
-        return saindo("Pare onde está", "Anote em uma linha por onde continuar na volta.");
+        return saindo(Frase.PARE_ONDE_ESTA, Texto.de(Frase.ANOTE_POR_ONDE_CONTINUAR));
       case AVISAR_ATRASO:
         return new Conversa(
-            "Avise quem está esperando",
-            "“Estou a caminho. Chego uns 10 minutos depois.”",
-            List.of(que("Avisei e saí", Acao.FEITO), leva("Ainda não saí", Passo.O_QUE_FALTA)));
+            Texto.de(Frase.AVISE_QUEM_ESPERA),
+            Texto.de(Frase.RECADO_DE_ATRASO),
+            List.of(
+                que(Frase.AVISEI_E_SAI, Acao.FEITO),
+                leva(Frase.AINDA_NAO_SAI, Passo.O_QUE_FALTA)));
       case REMARCAR:
         return new Conversa(
-            "Quer remarcar?",
-            item.titulo(),
+            Texto.de(Frase.QUER_REMARCAR),
+            Texto.livre(item.titulo()),
             List.of(
-                que("Me lembre amanhã", Acao.REMARCAR),
-                que("Só cancelar", item.plano().repete() ? Acao.PULAR : Acao.SOLTAR)));
+                que(Frase.ME_LEMBRE_AMANHA, Acao.REMARCAR),
+                que(Frase.SO_CANCELAR, soltar(item))));
       case NAO_LEMBRO:
         return new Conversa(
-            "Aqui ainda não está marcado",
-            "Confira antes. Na dúvida, não repita: pergunte a quem orienta você.",
+            Texto.de(Frase.AINDA_NAO_ESTA_MARCADO),
+            Texto.de(Frase.CONFIRA_ANTES),
             List.of(
-                que("Já estava feito", Acao.FEITO),
-                que("Fiz agora", Acao.FEITO),
-                que("Pular hoje", Acao.PULAR)));
+                que(Frase.JA_ESTAVA_FEITO, Acao.FEITO),
+                que(Frase.FIZ_AGORA, Acao.FEITO),
+                que(Frase.PULAR_HOJE, Acao.PULAR)));
       default:
         return chamada(item, dia, passo);
     }
@@ -90,229 +96,329 @@ public final class ConversaService {
     switch (item.tipo()) {
       case TAREFA:
         return tarefa(item, dia, passo);
+      case HABITO:
+        return habito(item, dia, passo);
       case COMPROMISSO:
         return compromisso(item, dia, passo);
       case CONTA:
         return conta(item, dia, passo);
+      case DATA_ESPECIAL:
+        return data(item, passo);
+      case ESPERANDO:
+        return esperando(item);
       case REMEDIO:
         return remedio(item, passo);
+      case CUIDADO:
+        return sobreOTitulo(
+            item,
+            Texto.de(passo == Passo.PERGUNTA ? Frase.JA_CUIDOU_DEPOIS : Frase.JA_CUIDOU),
+            que(Frase.JA_FIZ, Acao.FEITO),
+            que(Frase.EM_30_MIN, Acao.EM_30_MIN),
+            que(Frase.AGORA_NAO, soltar(item)));
+      case SONO:
+        return sono(item, dia, passo);
+      case LAZER:
+        return lazer(item, dia, passo);
       case MARCO:
-        return new Conversa(
-            item.titulo(),
-            passo == Passo.ABERTURA ? "Chegou a hora." : "Já aconteceu?",
-            List.of(que("Feito", Acao.FEITO), que("Em 10 min", Acao.EM_10_MIN)));
+        return sobreOTitulo(
+            item,
+            Texto.de(Frase.CHEGOU_A_HORA),
+            que(Frase.FEITO, Acao.FEITO),
+            que(Frase.EM_10_MIN, Acao.EM_10_MIN));
       case DESEJO:
-        return new Conversa(
-            item.titulo(),
-            "Ainda faz sentido para você?",
-            List.of(
-                que("Não quero mais", Acao.SOLTAR),
-                que("Esperar mais", Acao.EM_3_DIAS),
-                que("Decidi comprar", Acao.FEITO)));
+        return sobreOTitulo(
+            item,
+            Texto.de(Frase.AINDA_FAZ_SENTIDO),
+            que(Frase.NAO_QUERO_MAIS, Acao.SOLTAR),
+            que(Frase.ESPERAR_MAIS, Acao.EM_3_DIAS),
+            que(Frase.DECIDI_COMPRAR, Acao.FEITO));
       default:
-        return lembrete(item, dia, passo);
+        return lembrete(item, dia, passo, Texto.de(Frase.BOM_MOMENTO));
     }
   }
 
+  private Conversa sobreOTitulo(Item item, Texto apoio, Resposta... respostas) {
+    return new Conversa(Texto.livre(item.titulo()), apoio, List.of(respostas));
+  }
+
   private Conversa tarefa(Item item, LocalDate dia, Passo passo) {
-    var comecar = que("Começar", Acao.FOCO);
-    var destravar = leva("Destravar", Passo.O_QUE_PEGOU);
+    var comecar = que(Frase.COMECAR, Acao.FOCO);
+    var destravar = leva(Frase.DESTRAVAR, Passo.O_QUE_PEGOU);
     switch (passo) {
       case PERGUNTA:
       case NA_BARRA:
-        return new Conversa(
-            item.titulo(),
-            passo == Passo.PERGUNTA ? "Já deu o primeiro passo?" : "Fica aqui até você responder.",
-            List.of(comecar, que("Já fiz", Acao.FEITO), destravar));
+        return sobreOTitulo(
+            item,
+            Texto.de(
+                passo == Passo.PERGUNTA
+                    ? Frase.JA_DEU_O_PRIMEIRO_PASSO
+                    : Frase.FICA_AQUI_ATE_RESPONDER),
+            comecar,
+            que(Frase.JA_FIZ, Acao.FEITO),
+            destravar);
       case INSISTENCIA:
         return aindaHoje(item, comecar, destravar);
       case ULTIMA_CHANCE:
         return aindaDaTempo(item, comecar);
       default:
-        return new Conversa(
-            item.titulo(), apoioDaTarefa(item, dia), List.of(comecar, destravar, agoraNao(item, dia)));
+        return sobreOTitulo(
+            item, apoioDaTarefa(item, dia), comecar, destravar, agoraNao(item, dia));
     }
   }
 
-  private Conversa lembrete(Item item, LocalDate dia, Passo passo) {
-    var vou = que("Vou fazer agora", Acao.VOU_AGORA);
-    var destravar = leva("Destravar", Passo.O_QUE_PEGOU);
+  private Conversa habito(Item item, LocalDate dia, Passo passo) {
+    return lembrete(item, dia, passo, minimo(item, Frase.CADA_VEZ_CONTA));
+  }
+
+  private Texto minimo(Item item, Frase semMinimo) {
+    var minimo = item.plano().detalhes().nota();
+    return item.tipo() == TipoDeItem.HABITO && !minimo.isEmpty()
+        ? Texto.de(Frase.SO_O_MINIMO, minimo)
+        : Texto.de(semMinimo);
+  }
+
+  private Conversa lembrete(Item item, LocalDate dia, Passo passo, Texto apoio) {
+    var vou = que(Frase.VOU_FAZER_AGORA, Acao.VOU_AGORA);
     switch (passo) {
       case PERGUNTA:
       case NA_BARRA:
-        return new Conversa(
-            item.titulo(),
-            passo == Passo.PERGUNTA ? "Deu certo?" : "Fica aqui até você responder.",
-            List.of(que("Já fiz", Acao.FEITO), leva("Ainda não", Passo.O_QUE_PEGOU)));
+        return sobreOTitulo(
+            item,
+            Texto.de(
+                passo == Passo.PERGUNTA ? Frase.DEU_CERTO : Frase.FICA_AQUI_ATE_RESPONDER),
+            que(Frase.JA_FIZ, Acao.FEITO),
+            leva(Frase.AINDA_NAO, Passo.O_QUE_PEGOU));
       case INSISTENCIA:
-        return aindaHoje(item, vou, destravar);
+        return aindaHoje(item, vou, leva(Frase.DESTRAVAR, Passo.O_QUE_PEGOU));
       case ULTIMA_CHANCE:
         return aindaDaTempo(item, vou);
       default:
-        return new Conversa(
-            item.titulo(),
-            "Este é um bom momento.",
-            List.of(vou, que("Já fiz", Acao.FEITO), agoraNao(item, dia)));
+        return sobreOTitulo(
+            item, apoio, vou, que(Frase.JA_FIZ, Acao.FEITO), agoraNao(item, dia));
     }
   }
 
   private Conversa aindaHoje(Item item, Resposta seguir, Resposta destravar) {
     var prazo = item.plano().detalhes().prazo();
     return new Conversa(
-        "Ainda é objetivo de hoje?",
-        item.titulo() + prazo.map(data -> ". O prazo é " + data.format(DATA) + ".").orElse(""),
-        List.of(seguir, destravar, leva("Outra hora", Passo.QUANDO), que("Soltar", soltar(item))));
+        Texto.de(Frase.AINDA_E_OBJETIVO_DE_HOJE),
+        prazo
+            .map(data -> Texto.de(Frase.COM_PRAZO, item.titulo(), data))
+            .orElse(Texto.livre(item.titulo())),
+        List.of(
+            seguir,
+            destravar,
+            leva(Frase.OUTRA_HORA, Passo.QUANDO),
+            que(item.plano().repete() ? Frase.PULAR_HOJE : Frase.DEIXAR_PRA_LA, soltar(item))));
   }
 
   private Conversa aindaDaTempo(Item item, Resposta seguir) {
-    return new Conversa(
-        item.titulo(),
-        "Ainda dá tempo hoje.",
-        List.of(seguir, que("Já fiz", Acao.FEITO), que("Amanhã", Acao.AMANHA)));
+    return sobreOTitulo(
+        item,
+        Texto.de(Frase.AINDA_DA_TEMPO),
+        seguir,
+        que(Frase.JA_FIZ, Acao.FEITO),
+        que(Frase.AMANHA, Acao.AMANHA));
   }
 
   /** Quem já adiou antes encontra ajuda no lugar de mais um adiamento. */
   private Resposta agoraNao(Item item, LocalDate dia) {
-    return leva("Agora não", item.adiamentos(dia) > 0 ? Passo.O_QUE_PEGOU : Passo.QUANDO);
+    return leva(Frase.AGORA_NAO, item.adiamentos(dia) > 0 ? Passo.O_QUE_PEGOU : Passo.QUANDO);
   }
 
   private Acao soltar(Item item) {
     return item.plano().repete() ? Acao.PULAR : Acao.SOLTAR;
   }
 
-  private String apoioDaTarefa(Item item, LocalDate dia) {
+  private Texto apoioDaTarefa(Item item, LocalDate dia) {
     var passo = item.proximoPasso(dia);
-    if (passo.isPresent()) return "Próximo passo: " + passo.get();
+    if (passo.isPresent()) return Texto.de(Frase.PROXIMO_PASSO, passo.get());
     int minutos = item.plano().detalhes().minutos();
-    return minutos == 0 ? "Comece por uma parte pequena." : "Leva uns " + minutos + " minutos.";
+    return minutos == 0
+        ? Texto.de(Frase.COMECE_POR_UMA_PARTE)
+        : Texto.de(Frase.LEVA_UNS_MINUTOS, minutos);
   }
 
   private Conversa compromisso(Item item, LocalDate dia, Passo passo) {
-    var hora = item.momento(dia).orElseThrow().format(HORA);
+    var hora = item.momento(dia).orElseThrow().toLocalTime();
     switch (passo) {
       case PREPARAR:
+        var partes = new ArrayList<Texto>();
+        partes.add(Texto.de(Frase.HORA_DE_SE_ARRUMAR));
+        item.saiEm(dia).ifPresent(sai -> partes.add(Texto.de(Frase.SAIA_AS, sai.toLocalTime())));
         return new Conversa(
-            item.titulo() + ", " + hora,
-            "Hora de se arrumar."
-                + item.saiEm(dia).map(sai -> " Saia às " + sai.format(HORA) + ".").orElse("")
-                + levar(item),
-            List.of(que("Já vou", Acao.NENHUMA), leva("Não vou", Passo.REMARCAR)));
+            Texto.de(Frase.TITULO_E_HORA, item.titulo(), hora),
+            comOQueLevar(item, partes),
+            List.of(que(Frase.JA_VOU, Acao.NENHUMA), leva(Frase.NAO_VOU, Passo.REMARCAR)));
       case SAIR:
       case PERGUNTA:
       case INSISTENCIA:
       case NA_BARRA:
         return new Conversa(
-            passo == Passo.SAIR ? "Hora de sair" : "Já saiu?",
-            item.titulo() + ", " + hora + "." + levar(item),
+            Texto.de(passo == Passo.SAIR ? Frase.HORA_DE_SAIR : Frase.JA_SAIU),
+            comOQueLevar(
+                item, List.of(Texto.de(Frase.TITULO_E_HORA_COM_PONTO, item.titulo(), hora))),
             List.of(
-                que("Saí", Acao.FEITO),
-                leva("Ainda não", Passo.O_QUE_FALTA),
-                leva("Vou atrasar", Passo.AVISAR_ATRASO)));
+                que(Frase.SAI, Acao.FEITO),
+                leva(Frase.AINDA_NAO, Passo.O_QUE_FALTA),
+                leva(Frase.VOU_ATRASAR, Passo.AVISAR_ATRASO)));
       default:
-        return new Conversa(
-            item.titulo(),
-            "Começa às " + hora + "." + levar(item),
-            List.of(que("Estou indo", Acao.FEITO), leva("Não vou", Passo.REMARCAR)));
+        return sobreOTitulo(
+            item,
+            comOQueLevar(item, List.of(Texto.de(Frase.COMECA_AS, hora))),
+            que(Frase.ESTOU_INDO, Acao.FEITO),
+            leva(Frase.NAO_VOU, Passo.REMARCAR));
     }
   }
 
-  private String levar(Item item) {
-    var levar = item.plano().detalhes().levar();
-    return levar.isEmpty() ? "" : " Leve: " + levar + ".";
+  private Texto comOQueLevar(Item item, List<Texto> partes) {
+    var levar = item.plano().detalhes().nota();
+    var todas = new ArrayList<>(partes);
+    if (!levar.isEmpty()) todas.add(Texto.de(Frase.LEVE, levar));
+    return Texto.junto(todas);
   }
 
-  private String essencial(Item item) {
-    var levar = item.plano().detalhes().levar();
-    return "Carteira, chave e celular" + (levar.isEmpty() ? "" : ", mais: " + levar) + ".";
+  private Texto essencial(Item item) {
+    var levar = item.plano().detalhes().nota();
+    return levar.isEmpty()
+        ? Texto.de(Frase.CARTEIRA_CHAVE_E_CELULAR)
+        : Texto.de(Frase.CARTEIRA_E_MAIS, levar);
   }
 
-  private Conversa saindo(String titulo, String apoio) {
+  private Conversa saindo(Frase titulo, Texto apoio) {
     return new Conversa(
-        titulo,
+        Texto.de(titulo),
         apoio,
-        List.of(que("Saí", Acao.FEITO), leva("Vou atrasar", Passo.AVISAR_ATRASO)));
+        List.of(que(Frase.SAI, Acao.FEITO), leva(Frase.VOU_ATRASAR, Passo.AVISAR_ATRASO)));
   }
 
   private Conversa conta(Item item, LocalDate dia, Passo passo) {
-    var vencimento = item.plano().detalhes().prazo().orElse(dia);
-    var apoio =
-        passo == Passo.VESPERA
-            ? "Vence amanhã."
-            : passo == Passo.PERGUNTA ? "Já resolveu?" : "Vence em " + vencimento.format(DATA) + ".";
-    return new Conversa(
-        item.titulo(),
-        apoio,
-        passo == Passo.VESPERA
-            ? List.of(que("Já paguei", Acao.FEITO), que("Combinado", Acao.NENHUMA))
-            : List.of(que("Já paguei", Acao.FEITO), leva("Mais tarde", Passo.QUANDO)));
+    if (passo == Passo.VESPERA)
+      return sobreOTitulo(
+          item,
+          Texto.de(Frase.VENCE_AMANHA),
+          que(Frase.JA_PAGUEI, Acao.FEITO),
+          que(Frase.COMBINADO, Acao.NENHUMA));
+    return sobreOTitulo(
+        item,
+        passo == Passo.PERGUNTA
+            ? Texto.de(Frase.JA_RESOLVEU)
+            : Texto.de(Frase.VENCE_EM, item.plano().detalhes().prazo().orElse(dia)),
+        que(Frase.JA_PAGUEI, Acao.FEITO),
+        leva(Frase.MAIS_TARDE, Passo.QUANDO));
+  }
+
+  private Conversa data(Item item, Passo passo) {
+    if (passo == Passo.VESPERA)
+      return sobreOTitulo(
+          item, Texto.de(Frase.E_AMANHA), que(Frase.COMBINADO, Acao.NENHUMA));
+    return sobreOTitulo(
+        item,
+        Texto.de(Frase.E_HOJE),
+        que(Frase.JA_LEMBREI, Acao.FEITO),
+        leva(Frase.MAIS_TARDE, Passo.QUANDO));
+  }
+
+  private Conversa esperando(Item item) {
+    var quem = item.plano().detalhes().nota();
+    return sobreOTitulo(
+        item,
+        quem.isEmpty() ? Texto.de(Frase.JA_CHEGOU) : Texto.de(Frase.JA_CHEGOU_DE, quem),
+        que(Frase.JA_TIVE_RESPOSTA, Acao.FEITO),
+        que(Frase.JA_COBREI, Acao.EM_3_DIAS),
+        que(Frase.ESPERAR_MAIS, Acao.AMANHA));
   }
 
   private Conversa remedio(Item item, Passo passo) {
     int resta = item.plano().detalhes().quantidade();
-    switch (passo) {
-      case ABERTURA:
-        return new Conversa(
-            item.titulo(),
-            resta > 0 && resta <= 7 ? "Restam " + resta + ". Vale repor." : "Está na hora.",
-            List.of(
-                que("Confirmar", Acao.FEITO),
-                que("Em 10 min", Acao.EM_10_MIN),
-                que("Pular hoje", Acao.PULAR)));
-      default:
-        return new Conversa(
-            item.titulo(),
-            "Confirma para mim?",
-            List.of(
-                que("Confirmado", Acao.FEITO),
-                que("Ainda não", Acao.EM_10_MIN),
-                leva("Não lembro", Passo.NAO_LEMBRO)));
-    }
+    if (passo == Passo.ABERTURA)
+      return sobreOTitulo(
+          item,
+          resta > 0 && resta <= POUCOS
+              ? Texto.de(Frase.RESTAM_POUCOS, resta)
+              : Texto.de(Frase.ESTA_NA_HORA),
+          que(Frase.CONFIRMAR, Acao.FEITO),
+          que(Frase.EM_10_MIN, Acao.EM_10_MIN),
+          que(Frase.PULAR_HOJE, Acao.PULAR));
+    return sobreOTitulo(
+        item,
+        Texto.de(Frase.CONFIRMA_PARA_MIM),
+        que(Frase.CONFIRMADO, Acao.FEITO),
+        que(Frase.AINDA_NAO, Acao.EM_10_MIN),
+        leva(Frase.NAO_LEMBRO, Passo.NAO_LEMBRO));
+  }
+
+  private Conversa sono(Item item, LocalDate dia, Passo passo) {
+    if (passo == Passo.PREPARAR)
+      return sobreOTitulo(
+          item,
+          Texto.de(Frase.HORA_DE_DESACELERAR, item.momento(dia).orElseThrow().toLocalTime()),
+          que(Frase.COMBINADO, Acao.NENHUMA));
+    return sobreOTitulo(
+        item,
+        Texto.de(passo == Passo.PERGUNTA ? Frase.JA_DEITOU : Frase.HORA_DE_DORMIR),
+        que(Frase.JA_DEITEI, Acao.FEITO),
+        que(Frase.MAIS_10_MIN, Acao.EM_10_MIN));
+  }
+
+  private Conversa lazer(Item item, LocalDate dia, Passo passo) {
+    if (passo == Passo.PREPARAR)
+      return sobreOTitulo(
+          item,
+          Texto.de(Frase.FALTA_POUCO_PARA_PARAR, item.momento(dia).orElseThrow().toLocalTime()),
+          que(Frase.COMBINADO, Acao.NENHUMA));
+    return sobreOTitulo(
+        item,
+        Texto.de(passo == Passo.PERGUNTA ? Frase.CONSEGUIU_PARAR : Frase.HORA_DE_PARAR),
+        que(Frase.JA_PAREI, Acao.FEITO),
+        que(Frase.MAIS_10_MIN, Acao.EM_10_MIN));
   }
 
   private Conversa quando(Item item, LocalDateTime agora) {
+    boolean repete = item.plano().repete();
     var maisTarde =
-        agora.toLocalTime().isBefore(LIMITE_PARA_A_NOITE) ? "Às 19:00" : "Em 1 hora";
+        agora.toLocalTime().isBefore(LIMITE_PARA_A_NOITE) ? Frase.AS_19 : Frase.EM_1_HORA;
     return new Conversa(
-        "Combinado. Quando eu volto?",
-        item.titulo(),
+        Texto.de(Frase.QUANDO_EU_VOLTO),
+        Texto.livre(item.titulo()),
         List.of(
-            que("Em 10 min", Acao.EM_10_MIN),
-            item.plano().repete()
-                ? que("Em 30 min", Acao.EM_30_MIN)
-                : que(maisTarde, Acao.MAIS_TARDE),
-            item.plano().repete() ? que("Pular hoje", Acao.PULAR) : que("Amanhã", Acao.AMANHA)));
+            que(Frase.EM_10_MIN, Acao.EM_10_MIN),
+            repete ? que(Frase.EM_30_MIN, Acao.EM_30_MIN) : que(maisTarde, Acao.MAIS_TARDE),
+            repete ? que(Frase.PULAR_HOJE, Acao.PULAR) : que(Frase.AMANHA, Acao.AMANHA)));
   }
 
   private Conversa caminho(Item item) {
     return new Conversa(
-        "O que está no caminho?",
-        item.titulo(),
+        Texto.de(Frase.O_QUE_ESTA_NO_CAMINHO),
+        Texto.livre(item.titulo()),
         item.tipo().aceitaFoco()
             ? List.of(
-                leva("É grande demais", Passo.AJUDA_GRANDE),
-                leva("Por onde começar", Passo.AJUDA_COMECO),
-                leva("Falta energia", Passo.AJUDA_ENERGIA))
+                leva(Frase.E_GRANDE_DEMAIS, Passo.AJUDA_GRANDE),
+                leva(Frase.POR_ONDE_COMECAR, Passo.AJUDA_COMECO),
+                leva(Frase.FALTA_ENERGIA, Passo.AJUDA_ENERGIA))
             : List.of(
-                leva("Por onde começar", Passo.AJUDA_COMECO),
-                leva("Me desviei", Passo.AJUDA_DESVIO),
-                leva("Falta tempo", Passo.AJUDA_TEMPO)));
+                leva(Frase.POR_ONDE_COMECAR, Passo.AJUDA_COMECO),
+                leva(Frase.ME_DESVIEI, Passo.AJUDA_DESVIO),
+                leva(Frase.FALTA_TEMPO, Passo.AJUDA_TEMPO)));
   }
 
   private Conversa comeco(Item item) {
     if (item.tipo().aceitaFoco())
       return ajuda(
-          "Um passo bem pequeno",
-          "Abra só o que você vai usar.",
-          que("Abrir e começar", Acao.FOCO));
-    var pessoa = PESSOA.matcher(item.titulo());
-    var apoio =
-        pessoa.find()
-            ? "“Oi, " + pessoa.group(1) + "! Liguei rapidinho.” Dois minutos já contam."
-            : "Faça só o primeiro gesto. O resto vem depois.";
-    return ajuda("Comece simples", apoio, que("Vou fazer agora", Acao.VOU_AGORA));
+          Frase.PASSO_BEM_PEQUENO,
+          Texto.de(Frase.ABRA_SO_O_QUE_VAI_USAR),
+          que(Frase.ABRIR_E_COMECAR, Acao.FOCO));
+    return ajuda(
+        Frase.COMECE_SIMPLES,
+        vocabulario
+            .quemLigar(item.titulo())
+            .map(pessoa -> Texto.de(Frase.FRASE_PARA_LIGAR, pessoa))
+            .orElse(Texto.de(Frase.SO_O_PRIMEIRO_GESTO)),
+        que(Frase.VOU_FAZER_AGORA, Acao.VOU_AGORA));
   }
 
-  private Conversa ajuda(String titulo, String apoio, Resposta seguir) {
-    return new Conversa(titulo, apoio, List.of(seguir, leva("Outra hora", Passo.QUANDO)));
+  private Conversa ajuda(Frase titulo, Texto apoio, Resposta seguir) {
+    return new Conversa(
+        Texto.de(titulo), apoio, List.of(seguir, leva(Frase.OUTRA_HORA, Passo.QUANDO)));
   }
 }

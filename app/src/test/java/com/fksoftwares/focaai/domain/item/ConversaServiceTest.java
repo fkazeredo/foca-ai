@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.domain.item;
 
 import static org.junit.Assert.*;
 
+import com.fksoftwares.focaai.Leitura;
 import com.fksoftwares.focaai.domain.shared.*;
 import java.time.*;
 import java.util.EnumSet;
@@ -12,18 +13,22 @@ import org.junit.Test;
 public class ConversaServiceTest {
   private static final LocalDate DIA = LocalDate.of(2027, 1, 4);
   private static final LocalDateTime AGORA = DIA.atTime(17, 5);
-  private final ConversaService conversas = new ConversaService();
+  private final ConversaService conversas = new ConversaService(Vocabulario.portugues());
 
   private Item item(TipoDeItem tipo, String titulo) {
     return Item.novo(
-        PlanoDeItem.de(tipo, new Titulo(titulo)).quando(Quando.em(DIA, LocalTime.of(17, 5))));
+        PlanoDeItem.de(tipo, new Titulo(titulo))
+            .quando(
+                Quando.em(DIA, LocalTime.of(17, 5))
+                    .repetindo(
+                        tipo == TipoDeItem.HABITO ? Recorrencia.diaria() : Recorrencia.nenhuma())));
   }
 
   /** Qualquer caminho precisa terminar em uma ação, sem pergunta vazia. */
   @Test
   public void todoCaminhoLevaAUmaResposta() {
     for (var tipo : TipoDeItem.values()) {
-      if (tipo == TipoDeItem.LISTA) continue;
+      if (tipo.ficaGuardado()) continue;
       var item = item(tipo, "Assunto");
       var vistos = EnumSet.noneOf(Passo.class);
       var fila = new java.util.ArrayDeque<>(item.chamadas(DIA).stream().map(Chamada::passo).toList());
@@ -44,10 +49,10 @@ public class ConversaServiceTest {
     var proibidas = List.of("remédio", "dose", "tomou", "travad", "impuls", "esquec", "foco ruim");
     for (var tipo : TipoDeItem.values())
       for (var passo : Passo.values()) {
-        if (tipo == TipoDeItem.LISTA) continue;
+        if (tipo.ficaGuardado()) continue;
         var conversa = conversas.sobre(item(tipo, "Assunto"), DIA, passo, AGORA);
-        var tudo = new StringBuilder(conversa.titulo()).append(conversa.apoio());
-        conversa.respostas().forEach(resposta -> tudo.append(resposta.rotulo()));
+        var tudo = new StringBuilder(Leitura.ler(conversa.titulo())).append(Leitura.ler(conversa.apoio()));
+        conversa.respostas().forEach(resposta -> tudo.append(Leitura.ler(resposta.rotulo())));
         var texto = tudo.toString().toLowerCase(Locale.ROOT);
         for (var palavra : proibidas) assertFalse(texto, texto.contains(palavra));
       }
@@ -61,7 +66,7 @@ public class ConversaServiceTest {
             DIA,
             Passo.AJUDA_COMECO,
             AGORA);
-    assertTrue(conversa.apoio().contains("Oi, Caio!"));
+    assertTrue(Leitura.ler(conversa.apoio()).contains("Oi, Caio!"));
   }
 
   @Test
@@ -74,7 +79,7 @@ public class ConversaServiceTest {
 
   private Passo agoraNao(Item item) {
     return conversas.sobre(item, DIA, Passo.ABERTURA, AGORA).respostas().stream()
-        .filter(resposta -> resposta.rotulo().equals("Agora não"))
+        .filter(resposta -> Leitura.ler(resposta.rotulo()).equals("Agora não"))
         .findFirst()
         .flatMap(Resposta::proximo)
         .orElseThrow();

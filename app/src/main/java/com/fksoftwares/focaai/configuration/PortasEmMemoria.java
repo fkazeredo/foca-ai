@@ -4,6 +4,8 @@ import com.fksoftwares.focaai.adapter.out.memoria.*;
 import com.fksoftwares.focaai.application.port.out.AgendadorDeAvisosPort;
 import com.fksoftwares.focaai.application.port.out.NotificadorPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
+import com.fksoftwares.focaai.domain.item.Vocabulario;
+import com.fksoftwares.focaai.domain.shared.Texto;
 
 /** Ambiente sem banco nem avisos, usado pelo tour e pelos testes. */
 public final class PortasEmMemoria {
@@ -27,6 +29,8 @@ public final class PortasEmMemoria {
     portas.preferencias = new PreferenciasMemoriaAdapter();
     portas.arquivo = new ArquivoMemoriaAdapter();
     portas.transacao = Runnable::run;
+    portas.textos = Texto::toString;
+    portas.vocabulario = Vocabulario.portugues();
     portas.relogio = relogio;
     portas.agendador = agendador;
     portas.notificador = notificador;

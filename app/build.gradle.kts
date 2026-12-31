@@ -4,7 +4,7 @@ plugins {
     id("com.android.application") version "9.2.0"
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
 }
-val versao = "1.2.0"
+val versao = "1.3.0"
 val chave: String? = System.getenv("FOCA_CHAVE")
 val sufixo: String = System.getenv("FOCA_SUFIXO").orEmpty()
 
@@ -35,6 +35,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    androidResources { generateLocaleConfig = true }
 }
 androidComponents {
     onVariants(selector().withBuildType("release")) { variante ->

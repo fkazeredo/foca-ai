@@ -1,6 +1,7 @@
 package com.fksoftwares.focaai.configuration;
 
 import android.os.SystemClock;
+import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.domain.foco.Instante;
 import com.fksoftwares.focaai.domain.historico.Registro;
@@ -34,7 +35,7 @@ public final class Demonstracao {
         null,
         plano(TipoDeItem.TAREFA, "Revisar proposta")
             .quando(Quando.noDia(hoje))
-            .com(Detalhes.nenhum().durando(30).com(Prioridade.ESSENCIAL))
+            .com(Detalhes.nenhum().durando(30).com(Prioridade.ALTA))
             .comEtapas(List.of("Abrir o arquivo", "Conferir a seção 3")));
     casos.itens.salvar(
         null,
@@ -46,12 +47,15 @@ public final class Demonstracao {
         plano(TipoDeItem.COMPROMISSO, "Ensaio")
             .quando(Quando.em(hoje, LocalTime.of(19, 30)))
             .com(Detalhes.nenhum().durando(150).saindo(0, 40)));
-    var trabalho = casos.rotinas.salvar(null, new Titulo("Trabalho"), Recorrencia.diaria());
-    casos.itens.salvar(
+    casos.rotinas.salvar(
         null,
-        plano(TipoDeItem.MARCO, "Fim do expediente")
-            .quando(Quando.em(hoje, LocalTime.of(18, 0)))
-            .sempreEm(trabalho));
+        new Titulo("Trabalho"),
+        Recorrencia.diaria(),
+        List.of(
+            new ItemDaRotina(
+                null,
+                plano(TipoDeItem.MARCO, "Fim do expediente")
+                    .quando(Quando.em(hoje, LocalTime.of(18, 0))))));
     int[] minutosPorDia = {95, 40, 70, 55, 25, 50};
     for (int i = 0; i < minutosPorDia.length; i++)
       portas.historico.registrar(
@@ -64,7 +68,7 @@ public final class Demonstracao {
   }
 
   private static PlanoDeItem plano(TipoDeItem tipo, String titulo) {
-    return PlanoDeItem.de(tipo, new Titulo(titulo)).avisando(ModoDeAviso.SILENCIO, false);
+    return PlanoDeItem.de(tipo, new Titulo(titulo)).avisando(ModoDeAviso.SILENCIO);
   }
 
   private static final class RelogioDeExemplo implements RelogioPort {

@@ -56,12 +56,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Estrutura
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoDeTexto
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoPrincipal
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoSuave
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.LocalDemonstracao
+import com.fksoftwares.focaai.adapter.`in`.ui.componente.t
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.configuration.Demonstracao
@@ -81,7 +83,8 @@ fun TourTela(aoSair: () -> Unit) {
     val palco = remember { Palco(sozinho = !comLeitorDeTela(contexto)) }
     val alvos = remember { mutableStateMapOf<String, Rect>() }
     BackHandler(onBack = aoSair)
-    LaunchedEffect(Unit) { encenar(palco, ambiente, navegador) }
+    val exemplo = t(R.string.comprar_cordas)
+    LaunchedEffect(Unit) { encenar(palco, ambiente, navegador, exemplo) }
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalAlvos provides alvos, LocalDemonstracao provides true) {
             Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
@@ -108,7 +111,11 @@ private fun Cortina(alvo: Rect?, tocando: Boolean) {
     Canvas(
         Modifier.fillMaxSize()
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                }
+            }
     ) {
         drawRect(Color(0xFF0E1833).copy(alpha = 0.62f))
         if (alvo == null) return@Canvas
@@ -153,19 +160,26 @@ private fun Legenda(palco: Palco, alvo: Rect?, aoSair: () -> Unit) {
             ) {
                 Progresso(palco.cena)
                 Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                    Text(palco.titulo, style = MaterialTheme.typography.titleLarge)
-                    Text(palco.texto, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        palco.titulo?.let { t(it) }.orEmpty(),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        palco.texto?.let { t(it) }.orEmpty(),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BotaoDeTexto("Sair do tour", aoTocar = aoSair)
+                    BotaoDeTexto(t(R.string.sair_do_tour), aoTocar = aoSair)
                     Box(Modifier.weight(1f))
                     IconButton({ palco.pausado = !palco.pausado }) {
                         Icon(
                             if (palco.pausado) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                            if (palco.pausado) "Continuar o tour" else "Pausar o tour",
+                            if (palco.pausado) t(R.string.continuar_o_tour)
+                            else t(R.string.pausar_o_tour),
                         )
                     }
-                    BotaoSuave("Avançar", aoTocar = palco::avancar)
+                    BotaoSuave(t(R.string.avancar), aoTocar = palco::avancar)
                 }
             }
         }
@@ -174,8 +188,9 @@ private fun Legenda(palco: Palco, alvo: Rect?, aoSair: () -> Unit) {
 
 @Composable
 private fun Progresso(cena: Int) {
+    val descricao = t(R.string.cena_x_de_x, cena + 1, CENAS)
     Row(
-        Modifier.fillMaxWidth().semantics { contentDescription = "Cena ${cena + 1} de $CENAS" },
+        Modifier.fillMaxWidth().semantics { contentDescription = descricao },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         repeat(CENAS) {
@@ -201,17 +216,21 @@ private fun Fim(aoSair: () -> Unit) {
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
         ) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Agora é com você", style = MaterialTheme.typography.headlineMedium)
+                Text(t(R.string.agora_e_com_voce), style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Nada do exemplo ficou salvo. Seu app começa vazio.",
+                    t(R.string.nada_do_exemplo_ficou_salvo_seu),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
-                    "Você pode rever o tour em Ajustes.",
+                    t(R.string.voce_pode_rever_o_tour_em),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                BotaoPrincipal("Começar a usar", Modifier.fillMaxWidth(), aoTocar = aoSair)
+                BotaoPrincipal(
+                    t(R.string.comecar_a_usar),
+                    Modifier.fillMaxWidth(),
+                    aoTocar = aoSair,
+                )
             }
         }
     }

@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.ModoDeAviso
 import com.fksoftwares.focaai.domain.shared.Recorrencia
@@ -91,7 +92,7 @@ fun LinhaDeEscolha(
                 style = MaterialTheme.typography.labelLarge,
             )
             if (aoLimpar != null)
-                IconButton(aoLimpar) { Icon(Icons.Rounded.Close, "Tirar $rotulo") }
+                IconButton(aoLimpar) { Icon(Icons.Rounded.Close, t(R.string.tirar_x, rotulo)) }
         }
     }
 }
@@ -99,7 +100,7 @@ fun LinhaDeEscolha(
 @Composable
 fun EscolhaDeDia(
     dia: LocalDate?,
-    rotulo: String = "Dia",
+    rotulo: String = t(R.string.dia),
     opcional: Boolean = false,
     aoEscolher: (LocalDate?) -> Unit,
 ) {
@@ -107,7 +108,7 @@ fun EscolhaDeDia(
     LinhaDeEscolha(
         Icons.Rounded.CalendarMonth,
         rotulo,
-        dia?.curto() ?: "Sem dia",
+        dia?.curto() ?: t(R.string.sem_dia),
         aoLimpar = if (opcional && dia != null) ({ aoEscolher(null) }) else null,
     ) {
         aberto = true
@@ -124,10 +125,10 @@ fun EscolhaDeDia(
                     }
                     aberto = false
                 }) {
-                    Text("Pronto")
+                    Text(t(R.string.pronto))
                 }
             },
-            dismissButton = { TextButton({ aberto = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton({ aberto = false }) { Text(t(R.string.cancelar)) } },
         ) {
             DatePicker(estado)
         }
@@ -139,7 +140,7 @@ fun EscolhaDeHora(
     rotulo: String,
     hora: LocalTime?,
     opcional: Boolean = false,
-    vazio: String = "Sem hora",
+    vazio: String = t(R.string.sem_hora),
     sugestao: LocalTime = proximaHoraCheia(),
     aoEscolher: (LocalTime?) -> Unit,
 ) {
@@ -159,7 +160,8 @@ fun EscolhaDeHora(
         }
 }
 
-fun proximaHoraCheia(): LocalTime = LocalTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0)
+fun proximaHoraCheia(): LocalTime =
+    LocalTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0)
 
 @Composable
 fun DialogoDeHora(
@@ -181,9 +183,11 @@ fun DialogoDeHora(
             }
         },
         confirmButton = {
-            TextButton({ aoEscolher(LocalTime.of(estado.hour, estado.minute)) }) { Text("Pronto") }
+            TextButton({ aoEscolher(LocalTime.of(estado.hour, estado.minute)) }) {
+                Text(t(R.string.pronto))
+            }
         },
-        dismissButton = { TextButton(aoFechar) { Text("Cancelar") } },
+        dismissButton = { TextButton(aoFechar) { Text(t(R.string.cancelar)) } },
     )
 }
 
@@ -193,7 +197,7 @@ fun EscolhaDeDuracao(
     minutos: Int,
     opcoes: List<Int>,
     icone: ImageVector = Icons.Rounded.Timelapse,
-    vazio: String = "Não sei",
+    vazio: String = t(R.string.nao_sei),
     aoEscolher: (Int) -> Unit,
 ) {
     var aberto by remember { mutableStateOf(false) }
@@ -235,21 +239,21 @@ fun DialogoDeMinutos(
                         { valor = maxOf(1, if (valor <= 5) valor - 1 else valor - 5) },
                         Modifier.size(56.dp),
                     ) {
-                        Icon(Icons.Rounded.Remove, "Menos")
+                        Icon(Icons.Rounded.Remove, t(R.string.menos))
                     }
                     Text(duracao(valor.toLong()), style = MaterialTheme.typography.headlineMedium)
                     FilledTonalIconButton(
                         { valor = minOf(720, if (valor < 5) valor + 1 else valor + 5) },
                         Modifier.size(56.dp),
                     ) {
-                        Icon(Icons.Rounded.Add, "Mais")
+                        Icon(Icons.Rounded.Add, t(R.string.mais))
                     }
                 }
                 Opcoes(opcoes.map { it to duracao(it.toLong()) }, valor) { valor = it }
             }
         },
-        confirmButton = { TextButton({ aoEscolher(valor) }) { Text("Pronto") } },
-        dismissButton = { TextButton(aoFechar) { Text("Cancelar") } },
+        confirmButton = { TextButton({ aoEscolher(valor) }) { Text(t(R.string.pronto)) } },
+        dismissButton = { TextButton(aoFechar) { Text(t(R.string.cancelar)) } },
     )
 }
 
@@ -286,16 +290,18 @@ fun DialogoDeValor(titulo: String, aoFechar: () -> Unit, aoEscolher: (Long) -> U
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.AutoMirrored.Rounded.Backspace, "Apagar")
+                            Icon(Icons.AutoMirrored.Rounded.Backspace, t(R.string.apagar))
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton({ aoEscolher(centavos) }, enabled = centavos > 0) { Text("Pronto") }
+            TextButton({ aoEscolher(centavos) }, enabled = centavos > 0) {
+                Text(t(R.string.pronto))
+            }
         },
-        dismissButton = { TextButton(aoFechar) { Text("Cancelar") } },
+        dismissButton = { TextButton(aoFechar) { Text(t(R.string.cancelar)) } },
     )
 }
 
@@ -331,10 +337,10 @@ fun EscolhaDeRepeticao(
     val semanal = atual.dias().isNotEmpty()
     val opcoes =
         listOfNotNull(
-            if (podeNaoRepetir) "NENHUMA" to "Não repete" else null,
-            "DIARIA" to "Todo dia",
-            "SEMANAL" to "Dias da semana",
-            "MENSAL" to "Todo mês",
+            if (podeNaoRepetir) "NENHUMA" to t(R.string.nao_repete) else null,
+            "DIARIA" to t(R.string.todo_dia),
+            "SEMANAL" to t(R.string.dias_da_semana),
+            "MENSAL" to t(R.string.todo_mes),
         )
     Surface(
         Modifier.fillMaxWidth(),
@@ -347,7 +353,7 @@ fun EscolhaDeRepeticao(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Icon(Icons.Rounded.Repeat, null, tint = MaterialTheme.colorScheme.primary)
-                Text("Repetir", style = MaterialTheme.typography.bodyLarge)
+                Text(t(R.string.repetir), style = MaterialTheme.typography.bodyLarge)
             }
             Opcoes(opcoes, if (semanal) "SEMANAL" else codigo, Modifier.padding(top = 6.dp)) {
                 aoEscolher(
@@ -369,13 +375,14 @@ fun DiasDaSemana(escolhidos: Set<DayOfWeek>, aoMudar: (Set<DayOfWeek>) -> Unit) 
     Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         DayOfWeek.entries.forEach { dia ->
             val marcado = dia in escolhidos
+            val nome = dia.nome()
             Box(
                 Modifier.weight(1f)
                     .heightIn(min = 48.dp)
                     .clip(CircleShape)
                     .clickable { aoMudar(if (marcado) escolhidos - dia else escolhidos + dia) }
                     .semantics {
-                        contentDescription = NomesDaSemana[dia.value - 1]
+                        contentDescription = nome
                         selected = marcado
                     },
                 contentAlignment = Alignment.Center,
@@ -389,7 +396,7 @@ fun DiasDaSemana(escolhidos: Set<DayOfWeek>, aoMudar: (Set<DayOfWeek>) -> Unit) 
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            LetrasDaSemana[dia.value - 1],
+                            dia.letra(),
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
@@ -402,13 +409,13 @@ fun DiasDaSemana(escolhidos: Set<DayOfWeek>, aoMudar: (Set<DayOfWeek>) -> Unit) 
 @Composable
 fun EscolhaDeAviso(modo: ModoDeAviso, aoEscolher: (ModoDeAviso) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Me chamar com", style = MaterialTheme.typography.titleSmall)
+        Text(t(R.string.como_avisar), style = MaterialTheme.typography.titleSmall)
         Opcoes(
             listOf(
-                ModoDeAviso.PUSH to "Push",
-                ModoDeAviso.ALARME to "Alarme",
-                ModoDeAviso.OS_DOIS to "Os dois",
-                ModoDeAviso.SILENCIO to "Nada",
+                ModoDeAviso.PUSH to t(R.string.notificacao),
+                ModoDeAviso.ALARME to t(R.string.alarme),
+                ModoDeAviso.OS_DOIS to t(R.string.os_dois),
+                ModoDeAviso.SILENCIO to t(R.string.nao_avisar),
             ),
             modo,
             aoEscolher = aoEscolher,
@@ -420,7 +427,7 @@ fun EscolhaDeAviso(modo: ModoDeAviso, aoEscolher: (ModoDeAviso) -> Unit) {
 fun EscolhaDeValor(
     rotulo: String,
     centavos: Long,
-    vazio: String = "Não sei",
+    vazio: String = t(R.string.nao_sei),
     aoEscolher: (Long) -> Unit,
 ) {
     var aberto by remember { mutableStateOf(false) }

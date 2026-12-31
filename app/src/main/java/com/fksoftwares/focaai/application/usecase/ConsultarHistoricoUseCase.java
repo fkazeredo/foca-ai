@@ -4,6 +4,7 @@ import com.fksoftwares.focaai.application.port.in.ConsultarHistoricoPort;
 import com.fksoftwares.focaai.application.port.out.ArquivoPort;
 import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.domain.historico.Panorama;
 import com.fksoftwares.focaai.domain.historico.PercepcaoDeTempoService;
 import com.fksoftwares.focaai.domain.historico.Periodo;
@@ -18,13 +19,16 @@ public final class ConsultarHistoricoUseCase implements ConsultarHistoricoPort {
   private final ItemRepositoryPort itens;
   private final ArquivoPort arquivo;
   private final PercepcaoDeTempoService percepcao = new PercepcaoDeTempoService();
-  private final RelatorioDoHistorico relatorio = new RelatorioDoHistorico();
+  private final RelatorioDoHistorico relatorio;
 
   public ConsultarHistoricoUseCase(
-      HistoricoRepositoryPort historico, ItemRepositoryPort itens, ArquivoPort arquivo) {
+      HistoricoRepositoryPort historico, ItemRepositoryPort itens,
+      ArquivoPort arquivo,
+      TextosPort textos) {
     this.historico = historico;
     this.itens = itens;
     this.arquivo = arquivo;
+    this.relatorio = new RelatorioDoHistorico(textos);
   }
 
   @Override

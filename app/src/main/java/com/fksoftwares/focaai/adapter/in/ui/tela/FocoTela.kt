@@ -42,13 +42,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.EstadoDoFoco
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco
 import kotlinx.coroutines.delay
 
@@ -61,7 +61,10 @@ fun FocoTela(ambiente: Ambiente, navegador: Navegador) {
     }
     val estado = ambiente.foco.estado().observar() ?: return
     val sessao = estado.sessao
-    PaginaInterna(if (sessao?.descanso() == true) "Descanso" else "Foco", navegador::voltar) {
+    PaginaInterna(
+        if (sessao?.descanso() == true) t(R.string.descanso) else t(R.string.foco),
+        navegador::voltar,
+    ) {
         if (sessao == null) SemSessao(navegador)
         else EmFoco(ambiente, navegador, estado, sessao)
     }
@@ -69,12 +72,12 @@ fun FocoTela(ambiente: Ambiente, navegador: Navegador) {
 
 @Composable
 private fun SemSessao(navegador: Navegador) {
-    Text("Nada em andamento", style = MaterialTheme.typography.headlineSmall)
-    Apoio("O foco começa quando você toca em Começar em uma tarefa.")
-    BotaoPrincipal("Ver minhas tarefas", Modifier.fillMaxWidth()) { navegador.aba("tudo") }
+    Text(t(R.string.nada_em_andamento), style = MaterialTheme.typography.headlineSmall)
+    Apoio(t(R.string.o_foco_comeca_quando_voce_toca))
+    BotaoPrincipal(t(R.string.ver_minhas_tarefas), Modifier.fillMaxWidth()) {
+        navegador.aba("tudo")
+    }
 }
-
-private const val MEU = "MEU"
 
 @Composable
 private fun EmFoco(
@@ -103,7 +106,7 @@ private fun EmFoco(
     Apoio(resumo(sessao))
     if (!sessao.descanso() && item != null) {
         val pista = item.item().pista(item.dia())
-        if (pista.isNotEmpty()) Apoio("Você parou em: $pista")
+        if (pista.isNotEmpty()) Apoio(t(R.string.voce_parou_em_x, pista))
     }
     Mostrador(sessao, sessao.decorrido(agora), sessao.restante(agora))
     if (sessao.acabou(agora)) FimDoBloco(ambiente, sessao) { encerrando = true }
@@ -112,53 +115,36 @@ private fun EmFoco(
         ConviteParaAnotar { anotando = true }
         if (item != null) {
             Etapas(item) { ambiente.foco.alternarEtapa(item, it) }
-            BotaoSuave("Terminei", Modifier.fillMaxWidth()) {
+            BotaoSuave(t(R.string.terminei), Modifier.fillMaxWidth()) {
                 ambiente.foco.terminar(item) { navegador.aba("hoje") }
             }
         }
-        BotaoDeTexto("Ajustar o tempo") { ajustando = !ajustando }
+        BotaoDeTexto(t(R.string.mudar_a_tecnica)) { ajustando = !ajustando }
         if (ajustando)
-            Metodos(sessao.metodo()) {
+            ListaDeMetodos(sessao.metodo()) {
                 ajustando = false
                 ambiente.foco.trocarMetodo(it)
             }
-        estado.proximo?.let { Apoio("Depois: ${it.titulo()}, às ${it.comeca().get().hora()}.") }
+        estado.proximo?.let { Apoio(t(R.string.depois_vem, it.titulo(), it.comeca().get().hora())) }
     }
     if (anotando) DialogoDeAnotar(ambiente) { anotando = false }
     if (encerrando) DialogoDeEncerrar(ambiente, navegador, sessao) { encerrando = false }
 }
 
 @Composable
-private fun Metodos(atual: MetodoDeFoco, aoEscolher: (MetodoDeFoco) -> Unit) {
-    var meu by rememberSaveable { mutableStateOf(false) }
-    Opcoes(
-        MetodoDeFoco.PRONTOS.map { it.codigo() to it.nome() } + (MEU to "Meu tempo"),
-        if (meu || atual.codigo().startsWith(MEU)) MEU else atual.codigo(),
-    ) {
-        if (it == MEU) meu = true else aoEscolher(MetodoDeFoco.de(it))
-    }
-    Apoio(descricao(atual))
-    if (meu)
-        DialogoDeMinutos("Quanto tempo de foco?", 30, listOf(10, 20, 30, 40, 60), { meu = false }) {
-            meu = false
-            aoEscolher(MetodoDeFoco.personalizado(it.coerceIn(1, 240), 5))
-        }
-}
-
-private fun descricao(metodo: MetodoDeFoco): String =
-    when (metodo.codigo()) {
-        "FLOWTIME" -> "Pare quando sentir que precisa. A pausa acompanha o tempo que você fez."
-        "LIVRE" -> "Só conta o tempo, sem limite."
-        "POMODORO" -> "25 min de foco e 5 de pausa. A cada quatro blocos, a pausa é de 15."
-        else -> "${metodo.minutos()} min de foco e ${metodo.pausa()} de pausa."
-    }
-
 private fun resumo(sessao: SessaoDeFoco): String {
+    val metodo = sessao.metodo()
+    val nome = metodo.nome()
     val bloco =
-        if (sessao.metodo().temCiclos()) "Bloco ${(sessao.bloco() - 1) % 4 + 1} de 4"
-        else sessao.metodo().nome()
-    val fim = sessao.terminaEm().map { ", termina às ${it.hora()}" }.orElse("")
-    return bloco + fim
+        if (metodo.blocos() == 0) nome
+        else t(
+            R.string.metodo_e_bloco,
+            nome,
+            (sessao.bloco() - 1) % metodo.blocos() + 1,
+            metodo.blocos(),
+        )
+    val fim = sessao.terminaEm().orElse(null) ?: return bloco
+    return t(R.string.bloco_termina_as, bloco, fim.hora())
 }
 
 @Composable
@@ -193,7 +179,7 @@ private fun Mostrador(sessao: SessaoDeFoco, decorrido: Long, restante: Long) {
                     when {
                         sessao.pausada() -> "pausado"
                         sessao.temLimite() -> "restantes"
-                        else -> "de foco"
+                        else -> t(R.string.de_foco)
                     }
                 )
             }
@@ -218,7 +204,7 @@ private fun Controles(ambiente: Ambiente, sessao: SessaoDeFoco, aoEncerrar: () -
                         cores.rotina.texto,
                     ),
             ) {
-                Icon(Icons.Rounded.Check, "Terminar o bloco e descansar")
+                Icon(Icons.Rounded.Check, t(R.string.terminar_o_bloco_e_descansar))
             }
         Button(
             { if (sessao.pausada()) ambiente.foco.continuar() else ambiente.foco.pausar() },
@@ -230,12 +216,12 @@ private fun Controles(ambiente: Ambiente, sessao: SessaoDeFoco, aoEncerrar: () -
                 Modifier.padding(end = 8.dp),
             )
             Text(
-                if (sessao.pausada()) "Continuar" else "Pausar",
+                if (sessao.pausada()) t(R.string.continuar) else t(R.string.pausar),
                 style = MaterialTheme.typography.titleMedium,
             )
         }
         FilledTonalIconButton(aoEncerrar, Modifier.size(64.dp)) {
-            Icon(Icons.Rounded.Stop, "Encerrar")
+            Icon(Icons.Rounded.Stop, t(R.string.encerrar))
         }
     }
 }
@@ -244,14 +230,19 @@ private fun Controles(ambiente: Ambiente, sessao: SessaoDeFoco, aoEncerrar: () -
 private fun FimDoBloco(ambiente: Ambiente, sessao: SessaoDeFoco, aoEncerrar: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (sessao.descanso())
-            BotaoPrincipal("Começar outro bloco", Modifier.fillMaxWidth()) {
+            BotaoPrincipal(t(R.string.comecar_outro_bloco), Modifier.fillMaxWidth()) {
                 ambiente.foco.proximoBloco()
             }
-        else
-            BotaoPrincipal("Descansar", Modifier.fillMaxWidth()) { ambiente.foco.descansar() }
+        else {
+            if (sessao.metodo().completa(sessao.bloco()))
+                Apoio(t(R.string.voce_completou_os_blocos_que_planejou))
+            BotaoPrincipal(t(R.string.descansar), Modifier.fillMaxWidth()) {
+                ambiente.foco.descansar()
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BotaoSuave("Mais 5 min", Modifier.weight(1f)) { ambiente.foco.estender(5) }
-            BotaoSuave("Parar por aqui", Modifier.weight(1f), aoTocar = aoEncerrar)
+            BotaoSuave(t(R.string.mais_5_min), Modifier.weight(1f)) { ambiente.foco.estender(5) }
+            BotaoSuave(t(R.string.parar_por_aqui), Modifier.weight(1f), aoTocar = aoEncerrar)
         }
     }
 }
@@ -261,8 +252,14 @@ private fun ConviteParaAnotar(aoTocar: () -> Unit) {
     Destaque(Modifier.alvo("anotar-no-foco")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Lembrou de outra coisa?", style = MaterialTheme.typography.titleMedium)
-                Text("Anote e volte. O relógio não para.", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    t(R.string.lembrou_de_outra_coisa),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    t(R.string.anote_e_volte_o_relogio_nao),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             FilledIconButton(
                 aoTocar,
@@ -273,7 +270,7 @@ private fun ConviteParaAnotar(aoTocar: () -> Unit) {
                         cores.destaque.fundo,
                     ),
             ) {
-                Icon(Icons.Rounded.Edit, "Anotar")
+                Icon(Icons.Rounded.Edit, t(R.string.anotar))
             }
         }
     }
@@ -282,20 +279,25 @@ private fun ConviteParaAnotar(aoTocar: () -> Unit) {
 @Composable
 private fun DialogoDeAnotar(ambiente: Ambiente, aoFechar: () -> Unit) {
     var texto by rememberSaveable { mutableStateOf("") }
-    fun guardar() {
+    fun salvar() {
         if (texto.isNotBlank()) ambiente.foco.anotar(texto)
         aoFechar()
     }
     AlertDialog(
         onDismissRequest = aoFechar,
-        title = { Text("Anotar para depois") },
+        title = { Text(t(R.string.anotar_para_depois)) },
         text = {
-            CampoDeTexto(texto, "O que você lembrou?", ditado = true, aoTerminar = ::guardar) {
+            CampoDeTexto(
+                texto,
+                t(R.string.o_que_voce_lembrou),
+                ditado = true,
+                aoTerminar = ::salvar,
+            ) {
                 texto = it
             }
         },
-        confirmButton = { BotaoDeTexto("Guardar e voltar", aoTocar = ::guardar) },
-        dismissButton = { BotaoDeTexto("Cancelar", aoTocar = aoFechar) },
+        confirmButton = { BotaoDeTexto(t(R.string.salvar_e_voltar), aoTocar = ::salvar) },
+        dismissButton = { BotaoDeTexto(t(R.string.cancelar), aoTocar = aoFechar) },
     )
 }
 
@@ -310,27 +312,29 @@ private fun DialogoDeEncerrar(
     val temItem = sessao.alvo().item().isPresent && !sessao.descanso()
     AlertDialog(
         onDismissRequest = aoFechar,
-        title = { Text("Parar por aqui?") },
+        title = { Text(t(R.string.parar_por_aqui_pergunta)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Apoio("O tempo entra no histórico.")
+                Apoio(t(R.string.o_tempo_entra_no_historico))
                 if (temItem)
-                    CampoDeTexto(pista, "Onde você parou? (opcional)", ditado = true) { pista = it }
+                    CampoDeTexto(pista, t(R.string.onde_voce_parou_opcional), ditado = true) {
+                        pista = it
+                    }
             }
         },
         confirmButton = {
-            BotaoDeTexto("Parar e guardar") {
+            BotaoDeTexto(t(R.string.parar_e_salvar)) {
                 aoFechar()
                 ambiente.foco.encerrar(pista) { navegador.aba("hoje") }
             }
         },
         dismissButton = {
             Row {
-                BotaoDeTexto("Descartar", perigo = true) {
+                BotaoDeTexto(t(R.string.descartar), perigo = true) {
                     aoFechar()
                     ambiente.foco.descartar()
                 }
-                BotaoDeTexto("Continuar", aoTocar = aoFechar)
+                BotaoDeTexto(t(R.string.continuar), aoTocar = aoFechar)
             }
         },
     )

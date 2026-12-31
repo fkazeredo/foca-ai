@@ -33,7 +33,7 @@ class TourTest {
     fun oTourAndaSozinhoAteOFimMostrandoAsTelas() {
         abrir()
         val esperados = CenasDoTour.toMutableList()
-        repeat(1300) {
+        repeat(1900) {
             tela.mainClock.advanceTimeBy(100)
             val proximo = esperados.firstOrNull() ?: return@repeat
             if (apareceu(proximo)) {
@@ -66,17 +66,18 @@ private val CenasDoTour =
         "Tudo começa neste botão",
         "Escreva do seu jeito",
         "O tipo aparece sozinho",
-        "Pronto para guardar",
+        "Pronto para salvar",
         "Já está no seu dia",
         "O cartão azul responde “e agora?”",
         "Um toque para começar",
+        "Cinco minutos já bastam",
         "O tempo está correndo",
         "Lembrou de outra coisa?",
         "Agora a Agenda",
-        "Seu dia em escala",
+        "Seu dia hora a hora",
         "E o que você já fez?",
-        "Sua semana de relance",
-        "O que se repete mora aqui",
+        "Um resumo da sua semana",
+        "O que se repete fica aqui",
         "Cada rotina tem seus dias",
         "Precisa de um empurrão?",
         "Agora é com você",

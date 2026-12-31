@@ -6,7 +6,9 @@ import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.shared.Etapas;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
@@ -28,17 +30,21 @@ public final class Item {
 
   private final Id id;
   private PlanoDeItem plano;
+  private LocalDate primeiraEm;
   private final Map<LocalDate, Andamento> andamentos = new TreeMap<>();
 
-  public Item(Id id, PlanoDeItem plano, Collection<Andamento> andamentos) {
+  /** @param primeiraEm o dia em que a pessoa pediu para vir antes de tudo, ou nulo */
+  public Item(
+      Id id, PlanoDeItem plano, LocalDate primeiraEm, Collection<Andamento> andamentos) {
     plano.validar();
     this.id = Objects.requireNonNull(id);
     this.plano = plano;
+    this.primeiraEm = primeiraEm;
     for (var andamento : andamentos) this.andamentos.put(andamento.dia(), andamento);
   }
 
   public static Item novo(PlanoDeItem plano) {
-    return new Item(Id.novo(), plano, List.of());
+    return new Item(Id.novo(), plano, null, List.of());
   }
 
   /** Um item já respondido fica no dia da resposta, mesmo que o plano mude depois. */
@@ -46,8 +52,8 @@ public final class Item {
     var andamento = andamentos.get(chave(dia));
     if (andamento != null && andamento.estado() != Andamento.Estado.ABERTO)
       return plano.repete() || diaDaResposta(andamento).equals(dia);
-    if (plano.todaVez())
-      return !dia.isBefore(inicio()) && rotinas.vale(plano.rotina().orElseThrow(), dia);
+    if (plano.rotina().isPresent())
+      return !dia.isBefore(inicio()) && rotinas.vale(plano.rotina().get(), dia);
     return plano.quando().dia().isPresent() && plano.quando().recorrencia().ocorre(inicio(), dia);
   }
 
@@ -95,7 +101,7 @@ public final class Item {
   }
 
   public void reabrir(LocalDate dia) {
-    exigir(!aberto(dia), "Isso já está aberto");
+    exigir(!aberto(dia), Frase.ERRO_JA_ABERTO);
     if (plano.tipo() == TipoDeItem.REMEDIO
         && noDia(dia).estado() == Andamento.Estado.FEITO
         && plano.detalhes().quantidade() > 0)
@@ -120,9 +126,9 @@ public final class Item {
   }
 
   /** O que fica no lugar de um compromisso que não vai acontecer. */
-  public Item paraRemarcar(LocalDateTime quando) {
+  public static Item paraRemarcar(Titulo titulo, LocalDateTime quando) {
     return novo(
-        PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo("Remarcar: " + titulo()))
+        PlanoDeItem.de(TipoDeItem.LEMBRETE, titulo)
             .quando(Quando.em(quando.toLocalDate(), quando.toLocalTime())));
   }
 
@@ -134,14 +140,14 @@ public final class Item {
 
   public Registro adiar(LocalDate dia, LocalDateTime para, LocalDateTime agora) {
     exigirAberto(dia);
-    exigir(para.isAfter(agora), "Escolha uma hora que ainda não passou");
+    exigir(para.isAfter(agora), Frase.ERRO_HORA_PASSOU);
     if (!plano.repete()) levarPara(Virada.dia(para));
     guardar(noDia(dia).adiado(cheio(para)));
     return registro(TipoDeRegistro.ADIAMENTO, agora);
   }
 
   public void mudarDeDia(LocalDate novo) {
-    exigir(!plano.repete(), "O que se repete não muda de dia");
+    exigir(!plano.repete(), Frase.ERRO_REPETIDO_NAO_MUDA);
     exigirAberto(novo);
     levarPara(novo);
     guardar(noDia(novo).marcado(null));
@@ -171,6 +177,32 @@ public final class Item {
 
   public void guardarPista(LocalDate dia, String texto) {
     guardar(noDia(dia).comPista(texto));
+  }
+
+  /** Pode haver uma por dia: quem coordena é o caso de uso. */
+  public void porEmPrimeiro(LocalDate dia, boolean sim) {
+    if (sim) primeiraEm = dia;
+    else if (primeiraEm(dia)) primeiraEm = null;
+  }
+
+  public boolean primeiraEm(LocalDate dia) {
+    return dia.equals(primeiraEm);
+  }
+
+  public Optional<LocalDate> primeiraEm() {
+    return Optional.ofNullable(primeiraEm);
+  }
+
+  public void escolherMetodo(MetodoDeFoco metodo) {
+    plano = plano.com(plano.detalhes().focando(metodo));
+  }
+
+  /** Quantos dias tiveram um "feito", para um hábito mostrar o que já aconteceu. */
+  public long feitosEntre(LocalDate de, LocalDate ate) {
+    return andamentos.values().stream()
+        .filter(andamento -> andamento.estado() == Andamento.Estado.FEITO)
+        .filter(andamento -> !andamento.dia().isBefore(de) && !andamento.dia().isAfter(ate))
+        .count();
   }
 
   public void ajustarEstimativa(int minutos) {
@@ -245,7 +277,7 @@ public final class Item {
   }
 
   private void exigirAberto(LocalDate dia) {
-    exigir(aberto(dia), "Isso já foi respondido");
+    exigir(aberto(dia), Frase.ERRO_JA_RESPONDIDO);
   }
 
   public boolean feito(LocalDate dia) {

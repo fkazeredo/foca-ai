@@ -37,6 +37,6 @@ public final class DecidirComCalmaUseCase implements DecidirComCalmaPort {
 
   @Override
   public void registrarPausa() {
-    historico.registrar(Registro.de(TipoDeRegistro.PAUSA, "Um minuto", relogio.agora()));
+    historico.registrar(Registro.de(TipoDeRegistro.PAUSA, "", relogio.agora()));
   }
 }

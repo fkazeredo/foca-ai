@@ -13,12 +13,12 @@ public interface GerenciarRotinasPort {
 
   Optional<Rotina> buscar(Id id);
 
-  /** Sem identificador, cria uma rotina nova. */
-  Id salvar(Id id, Titulo nome, Recorrencia dias);
+  /** Grava a rotina e tudo o que está nela. Sem identificador, cria uma nova. */
+  Id salvar(Id id, Titulo nome, Recorrencia dias, List<ItemDaRotina> itens);
 
   /** Liga ou desliga a rotina em um dia só. */
   void ligarEm(Id id, LocalDate dia, boolean ligada);
 
-  /** Leva junto o que se repetia nela. O histórico fica. */
+  /** Leva junto o que está nela. O histórico fica. */
   void excluir(Id id);
 }

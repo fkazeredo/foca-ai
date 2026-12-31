@@ -84,6 +84,15 @@ public class SessaoDeFocoTest {
   }
 
   @Test
+  public void oPersonalizadoTerminaNosBlocosPlanejados() {
+    var metodo = MetodoDeFoco.personalizado(40, 10, 2);
+    assertEquals(metodo, MetodoDeFoco.de(metodo.codigo()));
+    assertFalse(metodo.completa(1));
+    assertTrue(metodo.completa(2));
+    assertFalse(MetodoDeFoco.POMODORO.completa(8));
+  }
+
+  @Test
   public void maisTempoEstendeOBloco() {
     var sessao = pomodoro();
     sessao.estender(5, em(25));

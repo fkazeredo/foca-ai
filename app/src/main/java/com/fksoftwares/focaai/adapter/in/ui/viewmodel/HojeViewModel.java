@@ -1,7 +1,9 @@
 package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
+import androidx.annotation.StringRes;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.application.port.in.Hoje;
 import com.fksoftwares.focaai.application.port.in.Replanejamento;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
@@ -39,7 +41,7 @@ public final class HojeViewModel {
     ambiente.item.concluir(item, this::carregar);
   }
 
-  public void adiar(ItemDoDia item, Acao acao, String recado) {
+  public void adiar(ItemDoDia item, Acao acao, @StringRes int recado) {
     ambiente.item.adiar(item, acao, recado, this::carregar);
   }
 
@@ -53,8 +55,8 @@ public final class HojeViewModel {
         () -> {
           carregar();
           ambiente.avisar(
-              "Dia alterado",
-              () -> ambiente.fazer(() -> casos.replanejar.mover(tarefa, anterior), this::carregar));
+              () -> ambiente.fazer(() -> casos.replanejar.mover(tarefa, anterior), this::carregar),
+              R.string.dia_alterado);
         });
   }
 

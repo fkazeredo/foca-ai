@@ -3,7 +3,7 @@ package com.fksoftwares.focaai.application.port.in;
 import com.fksoftwares.focaai.domain.foco.Alvo;
 import com.fksoftwares.focaai.domain.foco.Distracao;
 import com.fksoftwares.focaai.domain.foco.Instante;
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Titulo;

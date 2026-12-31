@@ -31,7 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.hora
+import com.fksoftwares.focaai.adapter.`in`.ui.componente.ler
+import com.fksoftwares.focaai.adapter.`in`.ui.componente.t
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.TemaFoca
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent
@@ -126,26 +129,30 @@ class AlarmeActivity : ComponentActivity() {
                 ) {
                     Text(LocalDateTime.now().hora(), style = MaterialTheme.typography.displayLarge)
                     Text(
-                        mensagem.titulo(),
+                        mensagem.titulo().ler(),
                         Modifier.padding(top = 16.dp),
                         style = MaterialTheme.typography.headlineMedium,
                         textAlign = TextAlign.Center,
                     )
-                    Text(mensagem.texto(), color = cores.agoraSuave, textAlign = TextAlign.Center)
+                    Text(
+                        mensagem.texto().ler(),
+                        color = cores.agoraSuave,
+                        textAlign = TextAlign.Center,
+                    )
                 }
                 mensagem.respostas().forEachIndexed { indice, resposta ->
                     if (indice == 0)
-                        Principal(resposta.rotulo()) { responder(aviso, resposta) }
-                    else Secundaria(resposta.rotulo()) { responder(aviso, resposta) }
+                        Principal(resposta.rotulo().ler()) { responder(aviso, resposta) }
+                    else Secundaria(resposta.rotulo().ler()) { responder(aviso, resposta) }
                 }
                 when {
                     mensagem.respostas().isEmpty() ->
-                        Principal("Parar") {
+                        Principal(t(R.string.parar)) {
                             pararSom(aviso)
                             seguir()
                         }
-                    comSom -> Secundaria("Parar o som") { pararSom(aviso) }
-                    else -> Secundaria("Fechar") { seguir() }
+                    comSom -> Secundaria(t(R.string.parar_o_som)) { pararSom(aviso) }
+                    else -> Secundaria(t(R.string.fechar)) { seguir() }
                 }
             }
         }

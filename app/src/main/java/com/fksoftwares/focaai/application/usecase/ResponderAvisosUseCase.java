@@ -17,6 +17,7 @@ import com.fksoftwares.focaai.domain.item.ConversaService;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.Passo;
 import com.fksoftwares.focaai.domain.item.Resposta;
+import com.fksoftwares.focaai.domain.item.Vocabulario;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDateTime;
@@ -34,7 +35,7 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
   private final PreferenciasPort preferencias;
   private final NotificadorPort notificador;
   private final RelogioPort relogio;
-  private final ConversaService conversas = new ConversaService();
+  private final ConversaService conversas;
 
   public ResponderAvisosUseCase(
       ProgramarAvisosUseCase programacao,
@@ -42,13 +43,15 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
       RotinaRepositoryPort rotinas,
       PreferenciasPort preferencias,
       NotificadorPort notificador,
-      RelogioPort relogio) {
+      RelogioPort relogio,
+      Vocabulario vocabulario) {
     this.programacao = programacao;
     this.itens = itens;
     this.rotinas = rotinas;
     this.preferencias = preferencias;
     this.notificador = notificador;
     this.relogio = relogio;
+    this.conversas = new ConversaService(vocabulario);
   }
 
   @Override
@@ -71,7 +74,7 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
     mostrar(
         Aviso.geral(
             TipoDeAviso.VARIOS,
-            esperando.size() + " coisas para confirmar",
+            String.valueOf(esperando.size()),
             relogio.agora(),
             Intensidade.LEMBRETE));
     return true;

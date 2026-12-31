@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 
@@ -82,7 +83,7 @@ fun PaginaInterna(
             Modifier.fillMaxWidth().padding(start = 8.dp, end = Margem, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
+            IconButton(aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t(R.string.voltar)) }
             Text(
                 titulo,
                 Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
@@ -117,7 +118,7 @@ fun Formulario(
             Modifier.fillMaxWidth().padding(start = 8.dp, end = Margem, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(aoFechar) { Icon(Icons.Rounded.Close, "Fechar") }
+            IconButton(aoFechar) { Icon(Icons.Rounded.Close, t(R.string.fechar)) }
             Text(
                 titulo,
                 Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
@@ -128,7 +129,7 @@ fun Formulario(
                 Modifier.heightIn(min = 48.dp).alvo("salvar"),
                 enabled = podeSalvar,
             ) {
-                Text("Salvar")
+                Text(t(R.string.salvar))
             }
         }
         Column(
@@ -144,4 +145,4 @@ fun Formulario(
 /** Fica no topo de todas as abas, sempre no mesmo lugar. */
 @Composable
 fun BotaoDestravar(navegador: Navegador) =
-    BotaoSuave("Destravar", Modifier.alvo("destravar")) { navegador.destravando = true }
+    BotaoSuave(t(R.string.destravar), Modifier.alvo("destravar")) { navegador.destravando = true }

@@ -2,14 +2,13 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.foco.Alvo;
 import com.fksoftwares.focaai.domain.foco.Instante;
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco;
-import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import java.time.LocalDate;
 
 public final class FocoViewModel {
   private final Ambiente ambiente;
@@ -56,27 +55,25 @@ public final class FocoViewModel {
         .orElse(null);
   }
 
-  /** Começar uma tarefa já é entrar em foco. O tempo se ajusta na própria tela. */
   public void comecar(ItemDoDia item, MetodoDeFoco metodo, Runnable aoIniciar) {
     abrir(new Titulo(item.titulo()), Alvo.item(item.id(), item.dia()), metodo, aoIniciar);
   }
 
-  /** Chegou pela notificação, que só conhece o item. */
-  public void comecar(Id id, LocalDate dia, Runnable aoIniciar) {
-    ambiente.ler(
-        () -> casos.itens.buscar(id).filter(item -> item.aberto(dia)),
-        achado ->
-            achado.ifPresent(
-                item -> comecar(new ItemDoDia(item, dia), MetodoDeFoco.INICIO, aoIniciar)));
+  /** A técnica escolhida antes de começar passa a ser a da tarefa. */
+  public void comecarCom(ItemDoDia item, MetodoDeFoco metodo, Runnable aoIniciar) {
+    ambiente.fazer(
+        () -> casos.itens.escolherMetodo(item.id(), metodo),
+        () -> comecar(item, metodo, aoIniciar));
   }
 
-  /** Troca o método no meio: o tempo já feito entra no histórico. */
+  /** Troca a técnica no meio: o tempo já feito entra no histórico. */
   public void trocarMetodo(MetodoDeFoco metodo) {
     ambiente.fazer(
         () -> {
           var atual = casos.foco.atual().orElseThrow();
           casos.foco.encerrar("");
           casos.foco.iniciar(new Titulo(atual.titulo()), atual.alvo(), metodo);
+          atual.alvo().item().ifPresent(id -> casos.itens.escolherMetodo(id, metodo));
         },
         this::carregar);
   }
@@ -146,7 +143,7 @@ public final class FocoViewModel {
         () -> casos.foco.anotar(texto),
         () -> {
           carregar();
-          ambiente.avisar("Anotado. Está em Tudo, na parte Fazer.");
+          ambiente.avisar(R.string.anotado_esta_em_tudo_na_parte);
         });
   }
 

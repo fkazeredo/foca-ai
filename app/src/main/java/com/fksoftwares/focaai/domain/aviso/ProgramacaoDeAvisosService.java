@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.domain.aviso;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
+import com.fksoftwares.focaai.domain.item.Chamada;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.Passo;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
@@ -11,6 +12,7 @@ import com.fksoftwares.focaai.domain.saida.Lembrete;
 import com.fksoftwares.focaai.domain.saida.Saida;
 import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Virada;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -51,14 +53,10 @@ public final class ProgramacaoDeAvisosService {
     for (var dia : dias(item, agora)) {
       if (!item.pendente(dia, rotinas)) continue;
       var futuras =
-          item.chamadas(dia).stream()
+          semInterromper(item, item.chamadas(dia), reservados).stream()
               .filter(chamada -> chamada.quando().isAfter(agora))
               .collect(Collectors.toList());
-      LocalDateTime anterior = null;
-      for (var chamada : futuras) {
-        var quando = livre(item, chamada.quando(), reservados);
-        if (quando.equals(anterior)) continue;
-        anterior = quando;
+      for (var chamada : futuras)
         avisos.add(
             new Aviso(
                 TipoDeAviso.ITEM,
@@ -66,11 +64,28 @@ public final class ProgramacaoDeAvisosService {
                 dia,
                 chamada.passo(),
                 item.titulo(),
-                quando,
+                chamada.quando(),
                 intensidade(chamada.passo(), item.plano().aviso())));
-      }
       if (!futuras.isEmpty() && ++encontrados == OCORRENCIAS) return;
     }
+  }
+
+  /** O que cairia dentro de um compromisso espera ele acabar, e as perguntas seguintes vão junto. */
+  private List<Chamada> semInterromper(
+      Item item, List<Chamada> chamadas, List<ItemDoDia> reservados) {
+    var ajustadas = new ArrayList<Chamada>();
+    var atraso = Duration.ZERO;
+    for (var chamada : chamadas) {
+      var previsto =
+          chamada.passo() == Passo.ULTIMA_CHANCE
+              ? chamada.quando()
+              : chamada.quando().plus(atraso);
+      var quando = livre(item, previsto, reservados);
+      if (chamada.passo() != Passo.VESPERA)
+        atraso = atraso.plus(Duration.between(previsto, quando));
+      ajustadas.add(chamada.em(quando));
+    }
+    return ajustadas;
   }
 
   private List<LocalDate> dias(Item item, LocalDateTime agora) {
@@ -81,7 +96,7 @@ public final class ProgramacaoDeAvisosService {
         .collect(Collectors.toList());
   }
 
-  /** Compromissos com duração, de ontem até amanhã: durante eles, só passa o que não pode faltar. */
+  /** Compromissos com duração, de ontem até amanhã: durante eles, o resto espera. */
   private List<ItemDoDia> reservados(Fontes fontes, LocalDateTime agora) {
     var hoje = Virada.dia(agora);
     return Stream.of(hoje.minusDays(1), hoje, hoje.plusDays(1))
@@ -91,7 +106,7 @@ public final class ProgramacaoDeAvisosService {
   }
 
   private LocalDateTime livre(Item item, LocalDateTime quando, List<ItemDoDia> reservados) {
-    if (item.plano().naoPodeFaltar() || item.tipo().ocupaTempo()) return quando;
+    if (item.tipo().naoEspera()) return quando;
     return reservados.stream()
         .filter(ocupado -> !quando.isBefore(ocupado.comeca().orElseThrow()))
         .map(ocupado -> ocupado.termina().orElseThrow())

@@ -1,8 +1,9 @@
 package com.fksoftwares.focaai.configuration;
 
 import com.fksoftwares.focaai.application.port.out.*;
+import com.fksoftwares.focaai.domain.item.Vocabulario;
 
-/** As portas de saída já ligadas aos adaptadores de um ambiente. */
+/** As portas de saída já ligadas aos adaptadores de um ambiente, e o idioma dele. */
 public final class Portas {
   public ItemRepositoryPort itens;
   public RotinaRepositoryPort rotinas;
@@ -17,4 +18,6 @@ public final class Portas {
   public AgendadorDeAvisosPort agendador;
   public NotificadorPort notificador;
   public ArquivoPort arquivo;
+  public TextosPort textos;
+  public Vocabulario vocabulario;
 }

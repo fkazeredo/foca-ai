@@ -19,10 +19,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.Apoio
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoDeTexto
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoPrincipal
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoSuave
+import com.fksoftwares.focaai.adapter.`in`.ui.componente.ler
+import com.fksoftwares.focaai.adapter.`in`.ui.componente.t
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.TemaFoca
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent
 import com.fksoftwares.focaai.configuration.FocaAiApplication
@@ -75,9 +78,9 @@ class PopUpActivity : ComponentActivity() {
                 Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Apoio("Foca Aí")
-                Text(mensagem.titulo(), style = MaterialTheme.typography.headlineSmall)
-                if (mensagem.texto().isNotEmpty()) Apoio(mensagem.texto())
+                Apoio(t(R.string.nome))
+                Text(mensagem.titulo().ler(), style = MaterialTheme.typography.headlineSmall)
+                if (mensagem.texto().ler().isNotEmpty()) Apoio(mensagem.texto().ler())
                 mensagem.respostas().forEachIndexed { indice, resposta ->
                     val responder = {
                         val proximo = conversa.responder(aviso, resposta)
@@ -85,18 +88,18 @@ class PopUpActivity : ComponentActivity() {
                     }
                     if (indice == 0)
                         BotaoPrincipal(
-                            resposta.rotulo(),
+                            resposta.rotulo().ler(),
                             Modifier.fillMaxWidth(),
                             aoTocar = responder,
                         )
                     else
                         BotaoSuave(
-                            resposta.rotulo(),
+                            resposta.rotulo().ler(),
                             Modifier.fillMaxWidth(),
                             aoTocar = responder,
                         )
                 }
-                BotaoDeTexto("Fechar", Modifier.fillMaxWidth(), aoTocar = { finish() })
+                BotaoDeTexto(t(R.string.fechar), Modifier.fillMaxWidth(), aoTocar = { finish() })
             }
         }
     }

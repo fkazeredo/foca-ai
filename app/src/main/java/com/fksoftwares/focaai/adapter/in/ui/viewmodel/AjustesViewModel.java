@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
@@ -42,27 +43,27 @@ public final class AjustesViewModel {
   public void criarCopia(String destino, String senha) {
     ambiente.fazer(
         () -> casos.copia.criar(destino, senha.toCharArray()),
-        () -> ambiente.avisar("Cópia salva"));
+        () -> ambiente.avisar(R.string.backup_salvo));
   }
 
   public void restaurarCopia(String origem, String senha) {
     ambiente.fazer(
         () -> casos.copia.restaurar(origem, senha.toCharArray()),
-        () -> ambiente.avisar("Dados restaurados"));
+        () -> ambiente.avisar(R.string.dados_restaurados));
   }
 
   /** Um lembrete de verdade no próximo minuto, com todos os jeitos de chamar. */
-  public void testarAviso() {
+  public void testarAviso(String titulo) {
     var hora = LocalDateTime.now().plusMinutes(1);
     ambiente.fazer(
         () ->
             casos.itens.salvar(
                 null,
-                PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo("Teste de aviso"))
+                PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo(titulo))
                     .quando(
                         Quando.em(
                             hora.toLocalDate(), hora.toLocalTime().withSecond(0).withNano(0)))
-                    .avisando(ModoDeAviso.OS_DOIS, true)),
-        () -> ambiente.avisar("Bloqueie a tela. O aviso toca no próximo minuto."));
+                    .avisando(ModoDeAviso.OS_DOIS)),
+        () -> ambiente.avisar(R.string.bloqueie_a_tela_o_aviso_toca));
   }
 }

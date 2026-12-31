@@ -55,7 +55,7 @@ public final class Hoje {
   /** Só o que foi marcado para amanhã; o que a rotina repete fica de fora. */
   public List<ItemDoDia> amanha() {
     return amanha.itens().stream()
-        .filter(item -> item.aberto() && !item.item().plano().todaVez())
+        .filter(item -> item.aberto() && item.item().plano().rotina().isEmpty())
         .collect(Collectors.toList());
   }
 

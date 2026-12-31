@@ -19,9 +19,11 @@ import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
 import com.fksoftwares.focaai.domain.item.TipoDeItem
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Titulo
 import com.fksoftwares.focaai.domain.shared.Virada
 import java.time.LocalDateTime
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -78,7 +80,7 @@ class FluxoTest {
     }
 
     private fun mostrar(aviso: Aviso) =
-        NotificadorAndroidAdapter(app.activity)
+        NotificadorAndroidAdapter(app.activity) { "" }
             .mostrar(aviso, casos().responderAvisos.conversar(aviso).get())
 
     private fun aberto(aviso: Aviso) =
@@ -109,11 +111,11 @@ class FluxoTest {
         esperar("Pronto")
         fotografar("fluxo-calendario")
         app.onNodeWithText("Cancelar").performClick()
-        app.onNodeWithText("Hoje, quando der").performScrollTo().performClick()
-        app.onNodeWithText("Guardar").performClick()
-        esperar("Fiz")
+        app.onNodeWithText("Hoje, sem hora").performScrollTo().performClick()
+        app.onNodeWithText("Salvar").performClick()
+        esperar("Já fiz")
         app.onAllNodesWithText("Separar material").onFirst().assertExists()
-        app.onNodeWithText("Fiz").performClick()
+        app.onNodeWithText("Já fiz").performClick()
         esperar("Desfazer")
         app.onNodeWithText("Agenda").performClick()
         esperar("Já foi")
@@ -123,6 +125,53 @@ class FluxoTest {
         app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Separar material"))
         app.onAllNodesWithText("Separar material").onFirst().assertExists()
         fotografar("fluxo-ja-foi")
+    }
+
+    @Test
+    fun aRotinaJaNasceComOsItens() {
+        sairDoTour()
+        app.onNodeWithText("Rotinas").performClick()
+        esperar("Criar rotina")
+        app.onNodeWithText("Criar rotina").performClick()
+        esperar("Nome da rotina")
+        app.onNodeWithText("Nome da rotina").performTextInput("Trabalho")
+        app.onNodeWithText("Adicionar item e hora")
+            .performScrollTo()
+            .performTextInput("Almoço às 12h")
+        app.onNodeWithContentDescription("Adicionar").performClick()
+        esperar("12:00")
+        fotografar("fluxo-rotina-com-item")
+        app.onNodeWithText("Adicionar item e hora").performTextInput("Reunião da equipe")
+        app.onNodeWithContentDescription("Adicionar").performClick()
+        esperar("O que acontece nessa hora?")
+        fotografar("fluxo-rotina-item")
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperar("Escolha a hora de Reunião da equipe para salvar.")
+        app.onNodeWithText("Salvar rotina").assertIsNotEnabled()
+        app.onNodeWithContentDescription("Tirar Reunião da equipe").performScrollTo().performClick()
+        app.onNodeWithText("Salvar rotina").performClick()
+        esperar("Editar rotina")
+        app.onNodeWithText("Almoço").assertExists()
+    }
+
+    @Test
+    fun aTecnicaSeEscolheAntesDeComecar() {
+        sairDoTour()
+        casos()
+            .itens
+            .salvar(null, PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Montar a planilha")))
+        app.onNodeWithText("Tudo").performClick()
+        esperar("Montar a planilha")
+        app.onNodeWithText("Montar a planilha").performClick()
+        esperar("Começar")
+        app.onNodeWithText("Começar").performScrollTo().performClick()
+        esperar("Como você quer trabalhar?")
+        app.onNodeWithText("Pomodoro").performScrollTo().performClick()
+        app.onNodeWithText("Começar agora").performClick()
+        esperar("Mudar a técnica")
+        assertEquals(MetodoDeFoco.POMODORO, casos().foco.atual().get().metodo())
+        fotografar("fluxo-foco")
+        casos().foco.descartar()
     }
 
     @Test
@@ -199,7 +248,7 @@ class FluxoTest {
         mostrar(aviso)
         esperar("Ainda é objetivo de hoje?")
         fotografar("fluxo-cartao")
-        app.onNodeWithText("Soltar").performClick()
+        app.onNodeWithText("Deixar pra lá").performClick()
         app.waitUntil(20_000) { !aberto(aviso) }
     }
 

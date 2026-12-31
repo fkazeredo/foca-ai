@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
@@ -25,10 +27,9 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.Hoje
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
 import com.fksoftwares.focaai.domain.dia.ProximaAcao
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco
+import com.fksoftwares.focaai.domain.dia.Relevancia
 import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.TipoDeItem
-import com.fksoftwares.focaai.domain.shared.Prioridade
 
 private const val MAXIMO_QUANDO_DER = 5
 
@@ -42,11 +43,13 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
     var adiando by remember { mutableStateOf<ItemDoDia?>(null) }
     val hoje = ambiente.hoje.estado().observar() ?: return
     PaginaDeAba(
-        "Hoje",
+        t(R.string.hoje),
         sobre = hoje.dia().data().longo(),
         acoes = {
             BotaoDestravar(navegador)
-            IconButton({ navegador.ir("ajustes") }) { Icon(Icons.Rounded.Settings, "Ajustes") }
+            IconButton({ navegador.ir("ajustes") }) {
+                Icon(Icons.Rounded.Settings, t(R.string.ajustes))
+            }
         },
     ) {
         if (hoje.naRua()) item(key = "rua") { FaixaDaRua(navegador) }
@@ -54,28 +57,33 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
         hoje.desligadas().forEach { rotina ->
             item(key = "desligada-${rotina.id()}") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Apoio("${rotina.nome().texto()} está desligada hoje", Modifier.weight(1f))
-                    BotaoDeTexto("Religar") {
+                    Apoio(
+                        t(R.string.x_esta_desligada_hoje, rotina.nome().texto()),
+                        Modifier.weight(1f),
+                    )
+                    BotaoDeTexto(t(R.string.religar)) {
                         ambiente.hoje.religar(rotina, hoje.dia().data())
                     }
                 }
             }
         }
-        lista("Falta confirmar", hoje.faltaConfirmar(), ambiente, navegador)
-        lista("Daqui para frente", hoje.daquiParaFrente(), ambiente, navegador, "daqui")
+        lista(R.string.falta_confirmar, hoje.faltaConfirmar(), ambiente, navegador)
+        lista(R.string.mais_tarde, hoje.daquiParaFrente(), ambiente, navegador, "daqui")
         quandoDer(hoje, ambiente, navegador)
         if (hoje.essencial())
             item(key = "essencial") {
-                BotaoDeTexto("Modo Essencial ligado. Mostrar tudo") { ambiente.hoje.mostrarTudo() }
+                BotaoDeTexto(t(R.string.modo_essencial_ligado_mostrar_tudo)) {
+                    ambiente.hoje.mostrarTudo()
+                }
             }
         else {
-            lista("Amanhã", hoje.amanha(), ambiente, navegador)
+            lista(R.string.amanha, hoje.amanha(), ambiente, navegador)
             if (hoje.deAntes().isNotEmpty())
                 item(key = "de-antes") {
                     GrupoDeLinhas(listOf(hoje.deAntes().size)) { quantos ->
                         Linha(
-                            "Ficou de antes",
-                            detalhe = "$quantos para decidir com calma",
+                            t(R.string.de_outros_dias),
+                            detalhe = t(R.string.x_para_decidir_com_calma, quantos),
                             aoTocar = { navegador.ir("reorganizar") },
                             inicio = { Selo(Icons.Rounded.History, cores.alarme) },
                             fim = { Seta() },
@@ -99,11 +107,11 @@ private fun FaixaDaRua(navegador: Navegador) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.AutoMirrored.Rounded.DirectionsWalk, null)
             Text(
-                "Modo Rua ligado",
+                t(R.string.modo_rua_ligado),
                 Modifier.weight(1f).padding(horizontal = 12.dp),
                 style = MaterialTheme.typography.titleSmall,
             )
-            BotaoSuave("Abrir") { navegador.ir("rua") }
+            BotaoSuave(t(R.string.abrir)) { navegador.ir("rua") }
         }
     }
 }
@@ -130,29 +138,38 @@ private fun Agora(
                 color = cores.agoraSuave,
             )
             Text(
-                sessao?.titulo() ?: proxima?.item()?.titulo() ?: "Qual seu próximo objetivo?",
+                sessao?.titulo()
+                    ?: proxima?.item()?.titulo()
+                    ?: t(R.string.qual_seu_proximo_objetivo),
                 style = MaterialTheme.typography.headlineSmall,
             )
             when {
                 sessao != null ->
-                    BotaoDoCartao("Voltar ao foco", Modifier.fillMaxWidth()) {
+                    BotaoDoCartao(t(R.string.voltar_ao_foco), Modifier.fillMaxWidth()) {
                         navegador.ir("foco")
                     }
                 proxima == null ->
-                    BotaoDoCartao("Anotar", Modifier.fillMaxWidth()) { navegador.ir("anotar") }
+                    BotaoDoCartao(t(R.string.anotar), Modifier.fillMaxWidth()) {
+                        navegador.ir("anotar")
+                    }
                 else -> Acoes(proxima, ambiente, navegador, aoAdiar)
             }
         }
     }
 }
 
+@Composable
 private fun situacao(hoje: Hoje, proxima: ProximaAcao?, emFoco: Boolean): String {
-    val livre = hoje.livreAte().map { "Livre até ${it.hora()}" }.orElse("O resto do dia é seu")
+    val livre =
+        hoje.livreAte().orElse(null)?.let { t(R.string.livre_ate_x, it.hora()) }
+            ?: t(R.string.o_resto_do_dia_e_seu)
     return when {
-        emFoco -> "Em foco"
+        emFoco -> t(R.string.em_foco)
         proxima == null -> livre
-        proxima.motivo() == ProximaAcao.Motivo.CHEGOU -> "Agora"
-        else -> "$livre. Cabe agora:"
+        proxima.motivo() == ProximaAcao.Motivo.CHEGOU -> t(R.string.agora)
+        else ->
+            listOf(livre, proxima.item().relevancia().motivo() ?: t(R.string.cabe_agora))
+                .joinToString(". ")
     }
 }
 
@@ -164,24 +181,22 @@ private fun Acoes(
     aoAdiar: (ItemDoDia) -> Unit,
 ) {
     val item = proxima.item()
-    val pedirNotificacao = pedidoDeNotificacao()
     val apoio =
-        item.proximoPasso().map { "Próximo passo: $it" }.orElse(null)
+        item.proximoPasso().orElse(null)?.let { t(R.string.proximo_passo_x, it) }
             ?: item.detalhes().joinToString(", ").ifEmpty { null }
     if (apoio != null) Text(apoio, color = cores.agoraSuave)
     when (item.tipo()) {
         TipoDeItem.TAREFA ->
             BotaoDoCartao(
-                "Começar",
+                t(R.string.comecar),
                 Modifier.fillMaxWidth().alvo("comecar"),
                 Icons.Rounded.PlayArrow,
             ) {
-                pedirNotificacao()
-                ambiente.foco.comecar(item, MetodoDeFoco.INICIO) { navegador.ir("foco") }
+                navegador.ir("comecar/${item.id()}/${item.dia()}")
             }
         TipoDeItem.LEMBRETE ->
-            BotaoDoCartao("Vou fazer agora", Modifier.fillMaxWidth()) {
-                ambiente.hoje.adiar(item, Acao.VOU_AGORA, "Combinado. Volto em 10 minutos.")
+            BotaoDoCartao(t(R.string.vou_fazer_agora), Modifier.fillMaxWidth()) {
+                ambiente.hoje.adiar(item, Acao.VOU_AGORA, R.string.combinado_volto_em_10_minutos)
             }
         else ->
             BotaoDoCartao(item.tipo().verbo(), Modifier.fillMaxWidth()) {
@@ -194,9 +209,9 @@ private fun Acoes(
                 ambiente.hoje.concluir(item)
             }
         if (proxima.motivo() == ProximaAcao.Motivo.CHEGOU)
-            ContornoDoCartao("Agora não", Modifier.weight(1f)) { aoAdiar(item) }
+            ContornoDoCartao(t(R.string.agora_nao), Modifier.weight(1f)) { aoAdiar(item) }
         else
-            ContornoDoCartao("Destravar", Modifier.weight(1f)) {
+            ContornoDoCartao(t(R.string.destravar), Modifier.weight(1f)) {
                 navegador.ir("travado/${item.id()}/${item.dia()}")
             }
     }
@@ -237,25 +252,34 @@ private fun ContornoDoCartao(texto: String, modifier: Modifier, aoTocar: () -> U
 }
 
 private fun LazyListScope.lista(
-    titulo: String,
+    @StringRes titulo: Int,
     itens: List<ItemDoDia>,
     ambiente: Ambiente,
     navegador: Navegador,
-    alvo: String = titulo,
+    alvo: String? = null,
 ) {
     if (itens.isEmpty()) return
-    item(key = "titulo-$titulo") { Secao(titulo) }
+    item(key = "titulo-$titulo") { Secao(t(titulo)) }
     item(key = "lista-$titulo") {
-        GrupoDeLinhas(itens, Modifier.alvo(alvo)) { LinhaDoDia(it, ambiente, navegador) }
+        GrupoDeLinhas(itens, if (alvo == null) Modifier else Modifier.alvo(alvo)) {
+            LinhaDoDia(it, ambiente, navegador)
+        }
     }
 }
+
+/** Só o que não aparece de outro jeito: o prazo já está nos detalhes. */
+@Composable
+private fun prioridade(item: ItemDoDia): String? =
+    item.relevancia()
+        .takeIf { it == Relevancia.ESCOLHIDA || it == Relevancia.TEM_CONSEQUENCIA }
+        ?.motivo()
 
 /** Concluir fica à esquerda, longe do botão de anotar. */
 @Composable
 private fun LinhaDoDia(item: ItemDoDia, ambiente: Ambiente, navegador: Navegador) {
     Linha(
         item.titulo(),
-        detalhe = item.detalhes().joinToString(", "),
+        detalhe = (listOfNotNull(prioridade(item)) + item.detalhes()).joinToString(", "),
         riscado = !item.aberto(),
         aoTocar = { navegador.ir(item.rota()) },
         inicio = {
@@ -282,12 +306,11 @@ private fun LazyListScope.quandoDer(hoje: Hoje, ambiente: Ambiente, navegador: N
     val itens =
         hoje.dia().quandoDer().filter {
             it.id() != emAgora &&
-                (!hoje.essencial() ||
-                    it.item().plano().detalhes().prioridade() == Prioridade.ESSENCIAL)
+                (!hoje.essencial() || it.relevancia().importa())
         }
-    lista("Quando der", itens.take(MAXIMO_QUANDO_DER), ambiente, navegador, "quando-der")
+    lista(R.string.sem_hora, itens.take(MAXIMO_QUANDO_DER), ambiente, navegador, "quando-der")
     if (itens.size > MAXIMO_QUANDO_DER)
-        item(key = "ver-todas") { BotaoDeTexto("Ver todas") { navegador.aba("tudo") } }
+        item(key = "ver-todas") { BotaoDeTexto(t(R.string.ver_todas)) { navegador.aba("tudo") } }
 }
 
 private fun LazyListScope.feitos(
@@ -301,10 +324,13 @@ private fun LazyListScope.feitos(
     item(key = "feitos") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Apoio(
-                if (feitos.size == 1) "1 resolvido hoje" else "${feitos.size} resolvidos hoje",
+                contar(R.plurals.resolvidos_hoje, feitos.size),
                 Modifier.weight(1f),
             )
-            BotaoDeTexto(if (aberto) "Esconder" else "Ver", aoTocar = aoAlternar)
+            BotaoDeTexto(
+                if (aberto) t(R.string.esconder) else t(R.string.ver),
+                aoTocar = aoAlternar,
+            )
         }
     }
     if (aberto)
@@ -313,8 +339,9 @@ private fun LazyListScope.feitos(
                 Linha(
                     item.titulo(),
                     detalhe =
-                        (if (item.feito()) "" else "Pulado, ") +
-                            item.respondidoEm().map { it.hora() }.orElse(""),
+                        item.respondidoEm().orElse(null)?.hora().orEmpty().let {
+                            if (item.feito()) it else t(R.string.pulado_as_x, it)
+                        },
                     riscado = true,
                     inicio = {
                         CirculoDeConcluir(true, item.titulo()) {
@@ -330,19 +357,21 @@ private fun LazyListScope.feitos(
 fun DialogoDeAdiar(
     item: ItemDoDia,
     aoFechar: () -> Unit,
-    aoEscolher: (Acao, String) -> Unit,
+    aoEscolher: (Acao, Int) -> Unit,
 ) {
+    val repete = item.item().plano().repete()
     val opcoes =
         listOf(
-            Triple("Em 10 minutos", Acao.EM_10_MIN, "Volto em 10 minutos"),
-            if (item.item().plano().repete()) Triple("Em 30 minutos", Acao.EM_30_MIN, "Volto em 30 minutos")
-            else Triple("Mais tarde", Acao.MAIS_TARDE, "Volto mais tarde"),
-            if (item.item().plano().repete()) Triple("Pular só hoje", Acao.PULAR, "Pulado só hoje")
-            else Triple("Amanhã", Acao.AMANHA, "Fica para amanhã"),
+            Triple(t(R.string.em_10_minutos), Acao.EM_10_MIN, R.string.volto_em_10_minutos),
+            if (repete)
+                Triple(t(R.string.em_30_minutos), Acao.EM_30_MIN, R.string.volto_em_30_minutos)
+            else Triple(t(R.string.mais_tarde), Acao.MAIS_TARDE, R.string.volto_mais_tarde),
+            if (repete) Triple(t(R.string.pular_so_hoje), Acao.PULAR, R.string.pulado_so_hoje)
+            else Triple(t(R.string.amanha), Acao.AMANHA, R.string.fica_para_amanha),
         )
     AlertDialog(
         onDismissRequest = aoFechar,
-        title = { Text("Quando eu volto?") },
+        title = { Text(t(R.string.quando_eu_volto)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 opcoes.forEach { (nome, acao, recado) ->
@@ -350,6 +379,6 @@ fun DialogoDeAdiar(
                 }
             }
         },
-        confirmButton = { BotaoDeTexto("Cancelar", aoTocar = aoFechar) },
+        confirmButton = { BotaoDeTexto(t(R.string.cancelar), aoTocar = aoFechar) },
     )
 }

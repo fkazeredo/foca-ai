@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.application.usecase;
 import com.fksoftwares.focaai.application.port.in.GuardarCopiaPort;
 import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
 import com.fksoftwares.focaai.application.port.out.ArquivoPort;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 
 public final class GuardarCopiaUseCase implements GuardarCopiaPort {
@@ -30,6 +31,6 @@ public final class GuardarCopiaUseCase implements GuardarCopiaPort {
 
   private void exigirSenha(char[] senha) {
     RegraVioladaException.exigir(
-        senha.length >= TAMANHO_DA_SENHA, "Use uma senha de pelo menos 10 letras ou números");
+        senha.length >= TAMANHO_DA_SENHA, Frase.ERRO_SENHA_CURTA);
   }
 }

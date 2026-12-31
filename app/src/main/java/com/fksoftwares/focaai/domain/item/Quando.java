@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.domain.item;
 
 import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Virada;
@@ -21,9 +22,9 @@ public final class Quando {
   private final Recorrencia recorrencia;
 
   private Quando(LocalDate dia, LocalTime hora, Id depoisDe, Recorrencia recorrencia) {
-    exigir(hora == null || dia != null, "Escolha o dia antes da hora");
-    exigir(!recorrencia.repete() || dia != null, "Escolha quando começa a repetir");
-    exigir(depoisDe == null || hora != null, "Escolha uma hora prevista");
+    exigir(hora == null || dia != null, Frase.ERRO_DIA_ANTES_DA_HORA);
+    exigir(!recorrencia.repete() || dia != null, Frase.ERRO_INICIO_DA_REPETICAO);
+    exigir(depoisDe == null || hora != null, Frase.ERRO_HORA_PREVISTA);
     this.dia = dia;
     this.hora = hora;
     this.depoisDe = depoisDe;

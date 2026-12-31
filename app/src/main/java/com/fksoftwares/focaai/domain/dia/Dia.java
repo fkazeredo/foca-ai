@@ -1,7 +1,6 @@
 package com.fksoftwares.focaai.domain.dia;
 
 import com.fksoftwares.focaai.domain.item.Item;
-import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -29,7 +28,7 @@ public final class Dia {
             .sorted(
                 Comparator.comparing(
                         (ItemDoDia item) -> item.comeca().orElse(data.plusDays(2).atStartOfDay()))
-                    .thenComparing(item -> item.item().plano().detalhes().prioridade()))
+                    .thenComparing(ItemDoDia.POR_RELEVANCIA))
             .collect(Collectors.toUnmodifiableList());
   }
 
@@ -74,7 +73,7 @@ public final class Dia {
   /** Até quando dá para fazer outra coisa. Vazio quando não há mais nada marcado. */
   public Optional<LocalDateTime> livreAte(LocalDateTime agora) {
     return daquiParaFrente(agora).stream()
-        .filter(item -> item.tipo() != TipoDeItem.CONTA && item.tipo() != TipoDeItem.DESEJO)
+        .filter(item -> item.tipo().interrompeOTempoLivre())
         .filter(item -> item.tipo().ocupaTempo() || item.comeca().orElseThrow().isAfter(agora))
         .map(item -> item.interrompe().orElseThrow())
         .map(hora -> hora.isBefore(agora) ? agora : hora)

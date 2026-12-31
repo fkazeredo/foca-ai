@@ -4,6 +4,7 @@ import com.fksoftwares.focaai.domain.item.Acao;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -34,4 +35,10 @@ public interface GerenciarItensPort {
   void guardarPista(Id id, LocalDate dia, String pista);
 
   void ajustarEstimativa(Id id, int minutos);
+
+  /** Como a pessoa prefere dividir o tempo nessa tarefa. */
+  void escolherMetodo(Id id, MetodoDeFoco metodo);
+
+  /** Só uma tarefa vem antes de tudo em cada dia. */
+  void porEmPrimeiro(Id id, LocalDate dia, boolean sim);
 }

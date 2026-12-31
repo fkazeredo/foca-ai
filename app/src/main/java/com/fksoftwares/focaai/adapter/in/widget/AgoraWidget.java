@@ -16,15 +16,18 @@ public final class AgoraWidget extends AppWidgetProvider {
     var app = FocaAiApplication.de(contexto);
     var pendente = goAsync();
     app.executar(
-        () -> gerente.updateAppWidget(ids, desenhar(contexto, titulo(app.casos()))),
+        () -> gerente.updateAppWidget(ids, desenhar(contexto, titulo(contexto, app.casos()))),
         pendente::finish);
   }
 
-  private String titulo(CasosDeUso casos) {
-    if (!casos.preferencias.ler().titulosNosAvisos()) return "Abrir o Foca Aí";
+  private String titulo(Context contexto, CasosDeUso casos) {
+    if (!casos.preferencias.ler().titulosNosAvisos())
+      return contexto.getString(R.string.abrir_o_foca_ai);
     var hoje = casos.hoje.consultar();
     if (hoje.sessao().isPresent()) return hoje.sessao().get().titulo();
-    return hoje.proximaAcao().map(acao -> acao.item().titulo()).orElse("Qual seu próximo objetivo?");
+    return hoje.proximaAcao()
+        .map(acao -> acao.item().titulo())
+        .orElseGet(() -> contexto.getString(R.string.qual_seu_proximo_objetivo));
   }
 
   private RemoteViews desenhar(Context contexto, String titulo) {

@@ -25,8 +25,6 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent
 import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.preferencia.Preferencias
-import com.fksoftwares.focaai.domain.shared.Id
-import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     private val ambiente: Ambiente by viewModels {
@@ -63,7 +61,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(escuro) { pintarBarras(escuro) }
         LaunchedEffect(preferencias.telaProtegida()) { proteger(preferencias.telaProtegida()) }
         LaunchedEffect(destino) {
-            destino?.let { chegar(it, navegador) }
+            destino?.let { navegador.chegarEm(it) }
             destino = null
         }
         TemaFoca(preferencias) {
@@ -73,16 +71,6 @@ class MainActivity : ComponentActivity() {
                     navegador.aba("hoje")
                 }
             else AppFoca(ambiente, navegador)
-        }
-    }
-
-    /** Tocar em Começar na notificação já inicia o foco. */
-    private fun chegar(rota: String, navegador: Navegador) {
-        val partes = rota.split('/')
-        if (partes[0] != "comecar") return navegador.chegarEm(rota)
-        navegador.chegarEm("hoje")
-        ambiente.foco.comecar(Id.de(partes[1]), LocalDate.parse(partes[2])) {
-            navegador.chegarEm("foco")
         }
     }
 

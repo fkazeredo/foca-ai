@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
@@ -22,18 +23,18 @@ fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador) {
         onPauseOrDispose {}
     }
     val plano = ambiente.hoje.replanejamento().observar()
-    PaginaInterna("Recomeçar daqui", navegador::voltar) {
+    PaginaInterna(t(R.string.reorganizar_o_dia), navegador::voltar) {
         if (plano == null) return@PaginaInterna
         Text(
-            plano.livreAte().map { "Você tem até ${it.hora()} livre." }
-                .orElse("O resto do dia está livre."),
+            plano.livreAte().orElse(null)?.let { t(R.string.voce_tem_ate_x_livre, it.hora()) }
+                ?: t(R.string.o_resto_do_dia_esta_livre),
             style = MaterialTheme.typography.headlineSmall,
         )
         if (plano.itens().isEmpty()) {
-            Apoio("Nada para reorganizar. Seu dia está em ordem.")
+            Apoio(t(R.string.nada_para_reorganizar_seu_dia_esta))
             return@PaginaInterna
         }
-        Apoio("O que se repete e o que ainda vai acontecer fica como está.")
+        Apoio(t(R.string.o_que_se_repete_e_o))
         plano.itens().forEach { Sugestao(it, plano.cabeAgora(it), ambiente, navegador) }
     }
 }
@@ -50,18 +51,22 @@ private fun Sugestao(
     Cartao {
         Text(item.titulo(), style = MaterialTheme.typography.titleMedium)
         Apoio(
-            (if (cabeAgora) "Cabe agora" else "Precisa de mais tempo livre") +
-                if (era < hoje) ", era de ${era.curto().lowercase()}" else ""
+            listOfNotNull(
+                    if (cabeAgora) t(R.string.cabe_agora)
+                    else t(R.string.precisa_de_mais_tempo_livre),
+                    if (era < hoje) t(R.string.era_de_x, era.curto().lowercase()) else null,
+                )
+                .joinToString(", ")
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (era != hoje)
-                BotaoSuave("Hoje", Modifier.weight(1f)) {
+                BotaoSuave(t(R.string.hoje), Modifier.weight(1f)) {
                     ambiente.hoje.mover(item.id(), hoje, era)
                 }
-            BotaoSuave("Amanhã", Modifier.weight(1f)) {
+            BotaoSuave(t(R.string.amanha), Modifier.weight(1f)) {
                 ambiente.hoje.mover(item.id(), hoje.plusDays(1), era)
             }
         }
-        BotaoDeTexto("Abrir", Modifier.fillMaxWidth()) { navegador.ir(item.rota()) }
+        BotaoDeTexto(t(R.string.abrir), Modifier.fillMaxWidth()) { navegador.ir(item.rota()) }
     }
 }

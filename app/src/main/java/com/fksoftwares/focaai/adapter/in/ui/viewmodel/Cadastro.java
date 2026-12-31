@@ -5,6 +5,7 @@ import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -20,7 +21,11 @@ public final class Cadastro {
   /** Os próximos pontos fixos de hoje, para dizer "depois de". */
   public final List<ItemDoDia> marcos;
 
-  Cadastro(Item item, List<Rotina> rotinas, Hoje hoje) {
+  /** A técnica que vale para a tarefa sem uma própria. */
+  public final MetodoDeFoco metodoPadrao;
+
+  Cadastro(Item item, List<Rotina> rotinas, Hoje hoje, MetodoDeFoco metodoPadrao) {
+    this.metodoPadrao = metodoPadrao;
     this.item = item;
     this.rotinas = rotinas;
     this.marcos =

@@ -19,4 +19,9 @@ public final class Chamada {
   public LocalDateTime quando() {
     return quando;
   }
+
+  /** A mesma pergunta em outra hora. */
+  public Chamada em(LocalDateTime nova) {
+    return new Chamada(passo, nova);
+  }
 }

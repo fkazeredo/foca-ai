@@ -6,21 +6,11 @@ import java.util.stream.Collectors;
 
 /** As divisões usadas para achar e anotar qualquer coisa. */
 public enum Grupo {
-  FAZER("Fazer"),
-  IR("Ir"),
-  LEMBRAR("Lembrar"),
-  CUIDAR("Cuidar de mim"),
-  GUARDAR("Guardar");
-
-  private final String nome;
-
-  Grupo(String nome) {
-    this.nome = nome;
-  }
-
-  public String nome() {
-    return nome;
-  }
+  FAZER,
+  AGENDA,
+  LEMBRAR,
+  CUIDAR,
+  PARA_DEPOIS;
 
   public List<TipoDeItem> tipos() {
     return Arrays.stream(TipoDeItem.values())

@@ -17,7 +17,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.configuration.CasosDeUso
 import com.fksoftwares.focaai.configuration.Demonstracao
 import com.fksoftwares.focaai.domain.foco.Alvo
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.item.Detalhes
 import com.fksoftwares.focaai.domain.item.Grupo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
@@ -90,7 +90,7 @@ class LayoutTest {
                 "foco-vazio" to "foco",
                 "anotar" to "anotar",
                 "anotar-editar" to "anotar/editar/$tarefa",
-                "anotar-rotina" to "anotar/rotina/$rotina",
+                "comecar" to "comecar/$tarefa/$hoje",
                 "rua-combinar" to "rua",
                 "minuto" to "minuto",
                 "travado" to "travado/$tarefa/$hoje",

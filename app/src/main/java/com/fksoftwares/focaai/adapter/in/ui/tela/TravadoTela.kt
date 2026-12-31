@@ -15,20 +15,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.orientacao.BibliotecaDeDicas
 import com.fksoftwares.focaai.domain.orientacao.Situacao
 import com.fksoftwares.focaai.domain.shared.Id
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import java.time.LocalDate
-
-private val Movimentos =
-    listOf("Abrir o arquivo", "Separar o material", "Ler o começo", "Escrever uma linha")
 
 /** Termina em uma ação: escolher um passo menor e começar por cinco minutos. */
 @Composable
@@ -46,7 +44,7 @@ fun TravadoTela(ambiente: Ambiente, navegador: Navegador, id: String?, dia: Loca
             hoje?.dia()?.itens()?.firstOrNull {
                 it.tipo() == TipoDeItem.TAREFA && it.aberto()
             }
-    PaginaInterna("Destravar", navegador::voltar) {
+    PaginaInterna(t(R.string.destravar), navegador::voltar) {
         val escolhida = situacao
         when {
             escolhida == null ->
@@ -57,7 +55,7 @@ fun TravadoTela(ambiente: Ambiente, navegador: Navegador, id: String?, dia: Loca
                 PrimeiroPasso(tarefa, ambiente, navegador)
             else -> Orientacao(escolhida, navegador)
         }
-        if (escolhida != null) BotaoDeTexto("Outras ideias") { situacao = null }
+        if (escolhida != null) BotaoDeTexto(t(R.string.outras_ideias)) { situacao = null }
     }
 }
 
@@ -65,17 +63,26 @@ fun TravadoTela(ambiente: Ambiente, navegador: Navegador, id: String?, dia: Loca
 private fun PrimeiroPasso(tarefa: ItemDoDia, ambiente: Ambiente, navegador: Navegador) {
     var passo by rememberSaveable { mutableStateOf("") }
     Text(tarefa.titulo(), style = MaterialTheme.typography.headlineSmall)
-    Apoio("Escolha um movimento bem pequeno. Só ele, por cinco minutos.")
-    CampoDeTexto(passo, "Qual o primeiro movimento?", ditado = true) { passo = it }
-    Opcoes(Movimentos.map { it to it }, passo) { passo = it }
+    Apoio(t(R.string.escolha_um_passo_bem_pequeno_so))
+    CampoDeTexto(passo, t(R.string.qual_o_primeiro_passo), ditado = true) { passo = it }
+    Opcoes(
+        listOf(
+            t(R.string.abrir_o_arquivo),
+            t(R.string.separar_o_material),
+            t(R.string.ler_o_comeco),
+            t(R.string.escrever_uma_linha),
+        )
+            .map { it to it },
+        passo,
+    ) { passo = it }
     BotaoPrincipal(
-        "Começar por 5 minutos",
+        t(R.string.comecar_por_5_minutos),
         Modifier.fillMaxWidth(),
         Icons.Rounded.PlayArrow,
         ativo = passo.isNotBlank(),
     ) {
         ambiente.item.comecarPor(tarefa, passo) {
-            ambiente.foco.comecar(tarefa, MetodoDeFoco.INICIO) { navegador.trocar("foco") }
+            ambiente.foco.comecar(tarefa, MetodoDeFoco.INICIO_CURTO) { navegador.trocar("foco") }
         }
     }
 }
@@ -88,12 +95,12 @@ private fun Orientacao(situacao: Situacao, navegador: Navegador) {
     val (acao, rota) =
         when (situacao) {
             Situacao.PRIORIDADES,
-            Situacao.ROTINA -> "Reorganizar o dia" to "reorganizar"
-            Situacao.IMPULSO -> "Fazer uma pausa" to "minuto"
-            Situacao.NOITE -> "Anotar o de amanhã" to "anotar"
+            Situacao.ROTINA -> t(R.string.reorganizar_o_dia) to "reorganizar"
+            Situacao.IMPULSO -> t(R.string.fazer_uma_pausa) to "minuto"
+            Situacao.NOITE -> t(R.string.anotar_o_de_amanha) to "anotar"
             Situacao.COMECAR,
-            Situacao.RETOMADA -> "Ver minhas tarefas" to "tudo"
-            else -> "Voltar ao meu dia" to "hoje"
+            Situacao.RETOMADA -> t(R.string.ver_minhas_tarefas) to "tudo"
+            else -> t(R.string.voltar_ao_meu_dia) to "hoje"
         }
     Destaque(Modifier.alvo("dica")) {
         Text(situacao.nome(), style = MaterialTheme.typography.labelMedium)
@@ -103,7 +110,7 @@ private fun Orientacao(situacao: Situacao, navegador: Navegador) {
         if (rota == "tudo" || rota == "hoje") navegador.aba(rota) else navegador.trocar(rota)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        BotaoSuave("Outra", Modifier.weight(1f), Icons.Rounded.Refresh) { indice++ }
+        BotaoSuave(t(R.string.outra), Modifier.weight(1f), Icons.Rounded.Refresh) { indice++ }
         Ouvir(texto, Modifier.weight(1f))
     }
 }
@@ -111,13 +118,14 @@ private fun Orientacao(situacao: Situacao, navegador: Navegador) {
 @Composable
 private fun Ouvir(texto: String, modifier: Modifier) {
     val contexto = LocalContext.current
+    val idioma = idioma()
     var pronta by remember { mutableStateOf(false) }
     val voz =
         remember(contexto) { TextToSpeech(contexto) { pronta = it == TextToSpeech.SUCCESS } }
     DisposableEffect(voz) { onDispose { voz.shutdown() } }
     if (!pronta) return
-    BotaoSuave("Ouvir", modifier, Icons.AutoMirrored.Rounded.VolumeUp) {
-        voz.language = Portugues
+    BotaoSuave(t(R.string.ouvir), modifier, Icons.AutoMirrored.Rounded.VolumeUp) {
+        voz.language = idioma
         voz.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "dica")
     }
 }

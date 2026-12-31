@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.application.usecase;
 
+import com.fksoftwares.focaai.Leitura;
 import com.fksoftwares.focaai.adapter.out.memoria.*;
 import com.fksoftwares.focaai.application.port.out.*;
 import com.fksoftwares.focaai.configuration.*;
@@ -17,7 +18,13 @@ final class Cenario implements RelogioPort, AgendadorDeAvisosPort, NotificadorPo
   final List<Aviso> programados = new ArrayList<>();
   final List<Mensagem> mostrados = new ArrayList<>();
   final List<Aviso> naTela = new ArrayList<>();
-  final CasosDeUso app = new CasosDeUso(PortasEmMemoria.com(this, this, this));
+  final CasosDeUso app = new CasosDeUso(portas());
+
+  private Portas portas() {
+    var portas = PortasEmMemoria.com(this, this, this);
+    portas.textos = Leitura::ler;
+    return portas;
+  }
 
   void avancar(long minutos) {
     agora = agora.plusMinutes(minutos);
@@ -53,13 +60,21 @@ final class Cenario implements RelogioPort, AgendadorDeAvisosPort, NotificadorPo
     return mostrados.get(mostrados.size() - 1);
   }
 
+  String titulo() {
+    return Leitura.ler(ultima().titulo());
+  }
+
+  String texto() {
+    return Leitura.ler(ultima().texto());
+  }
+
   void tocar(String rotulo) {
     var aviso = naTela.get(naTela.size() - 1);
     var resposta =
         ultima().respostas().stream()
-            .filter(opcao -> opcao.rotulo().equals(rotulo))
+            .filter(opcao -> Leitura.ler(opcao.rotulo()).equals(rotulo))
             .findFirst()
-            .orElseThrow(() -> new AssertionError(rotulo + " não está em " + ultima().titulo()));
+            .orElseThrow(() -> new AssertionError(rotulo + " não está em " + titulo()));
     app.responderAvisos.responder(aviso, resposta);
   }
 

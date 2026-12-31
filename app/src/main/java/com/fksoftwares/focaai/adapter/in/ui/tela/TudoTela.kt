@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
@@ -25,14 +26,14 @@ import java.time.LocalTime
 @Composable
 fun TudoTela(ambiente: Ambiente, navegador: Navegador, grupoInicial: String?) {
     var grupo by rememberSaveable {
-        mutableStateOf(grupoInicial?.let(Grupo::valueOf) ?: Grupo.FAZER)
+        mutableStateOf(grupoInicial?.let { Grupo.valueOf(it) } ?: Grupo.FAZER)
     }
     LifecycleResumeEffect(ambiente) {
         ambiente.tudo.carregar()
         onPauseOrDispose {}
     }
     val tudo = ambiente.tudo.estado().observar() ?: return
-    PaginaDeAba("Tudo", acoes = { BotaoDestravar(navegador) }) {
+    PaginaDeAba(t(R.string.tudo), acoes = { BotaoDestravar(navegador) }) {
         item(key = "grupos") {
             Opcoes(Grupo.entries.map { it to it.nome() }, grupo, Modifier.alvo("grupos")) {
                 grupo = it
@@ -45,15 +46,17 @@ fun TudoTela(ambiente: Ambiente, navegador: Navegador, grupoInicial: String?) {
 
 private fun LazyListScope.anotadas(tudo: Tudo, ambiente: Ambiente) {
     if (tudo.distracoes.isEmpty()) return
-    item(key = "titulo-anotadas") { Secao("Anotado durante o foco") }
+    item(key = "titulo-anotadas") { Secao(t(R.string.anotado_durante_o_foco)) }
     item(key = "anotadas") {
         GrupoDeLinhas(tudo.distracoes) { anotacao ->
             Linha(
                 anotacao.texto().texto(),
                 fim = {
-                    BotaoDeTexto("Virar tarefa") { ambiente.tudo.virarTarefa(anotacao.id()) }
+                    BotaoDeTexto(t(R.string.virar_tarefa)) {
+                        ambiente.tudo.virarTarefa(anotacao.id())
+                    }
                     IconButton({ ambiente.tudo.descartarDistracao(anotacao.id()) }) {
-                        Icon(Icons.Rounded.Close, "Descartar ${anotacao.texto().texto()}")
+                        Icon(Icons.Rounded.Close, t(R.string.descartar_x, anotacao.texto().texto()))
                     }
                 },
             )
@@ -67,7 +70,7 @@ private fun LazyListScope.doTipo(tipo: TipoDeItem, tudo: Tudo, navegador: Navega
             .filter { it.tipo() == tipo && (it.plano().repete() || it.aberto(tudo.hoje)) }
             .sortedWith(
                 compareBy(
-                    { it.plano().todaVez() },
+                    { it.plano().rotina().isPresent },
                     { it.plano().quando().dia().orElse(LocalDate.MAX) },
                     { it.plano().quando().hora().orElse(LocalTime.MAX) },
                 )
@@ -76,7 +79,7 @@ private fun LazyListScope.doTipo(tipo: TipoDeItem, tudo: Tudo, navegador: Navega
     item(key = "tipo-$tipo") {
         if (itens.isEmpty())
             Linha(
-                "Nada aqui ainda",
+                t(R.string.nada_aqui_ainda),
                 detalhe = tipo.explicacao(),
                 aoTocar = { navegador.ir("anotar/tipo/$tipo") },
                 inicio = { Selo(tipo.icone(), tipo.par()) },
@@ -97,14 +100,15 @@ private fun LazyListScope.doTipo(tipo: TipoDeItem, tudo: Tudo, navegador: Navega
 private fun diaParaAbrir(item: Item, tudo: Tudo): LocalDate =
     if (item.plano().repete()) tudo.hoje else item.plano().quando().dia().orElse(tudo.hoje)
 
+@Composable
 private fun quando(item: Item, tudo: Tudo): String {
     val quando = item.plano().quando()
-    val hora = quando.hora().map { it.texto() }.orElse(null)
+    val hora = quando.hora().orElse(null)?.texto()
     val dia =
         when {
-            item.plano().todaVez() -> tudo.nomeDaRotina(item) ?: "Rotina"
+            item.plano().rotina().isPresent -> tudo.nomeDaRotina(item) ?: t(R.string.rotina)
             quando.recorrencia().repete() -> quando.recorrencia().texto()
-            else -> quando.data().map { it.curto() }.orElse("Sem data")
+            else -> quando.data().orElse(null)?.curto() ?: t(R.string.sem_data)
         }
     return listOfNotNull(dia, hora).joinToString(", ")
 }
