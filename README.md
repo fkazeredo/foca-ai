@@ -30,4 +30,4 @@ Requer JDK 17, Android SDK Platform 37.0 e Build Tools 36.0.0.
 
 O segundo comando precisa de um emulador ou aparelho. No Windows, use `gradlew.bat`. A versão é definida em `app/build.gradle.kts`.
 
-Leia [a arquitetura](docs/arquitetura.md) antes de mudar a estrutura. A fonte Figtree é distribuída sob a licença em `licencas/`.
+O [manual](docs/manual.md) descreve o comportamento de cada parte do app. Leia [a arquitetura](docs/arquitetura.md) antes de mudar a estrutura. A fonte Figtree é distribuída sob a licença em `licencas/`.
