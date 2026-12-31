@@ -11,21 +11,17 @@ import java.util.List;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 1;
+  private static final int FORMATO = 2;
   private static final List<String> TABELAS =
       List.of(
-          "tarefa",
+          "item",
+          "andamento",
           "etapa",
           "rotina",
-          "execucao",
-          "compromisso",
-          "cancelamento",
-          "alarme",
+          "excecao",
           "distracao",
           "saida",
           "gasto",
-          "desejo",
-          "compra",
           "registro",
           "diario",
           "observacao");

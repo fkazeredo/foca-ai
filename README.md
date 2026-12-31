@@ -1,21 +1,22 @@
 # Foca Aí
 
-Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, alarmes, foco e histórico em um app só. Funciona sem cadastro e sem internet.
+Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lembretes, foco e histórico em um app só. Funciona sem cadastro e sem internet.
 
 ## O que ele faz
 
-- **Hoje** mostra uma coisa para fazer agora, o próximo passo e quanto tempo há até o próximo compromisso.
-- **Agenda** tem dia, semana e mês. O trajeto e o preparo entram na conta.
-- **Listas** reúne tarefas, rotinas, alarmes e compras.
-- **Foco** conta o tempo com Pomodoro, Flowtime ou o seu próprio ritmo, e guarda o que surgir no meio.
-- **Histórico** mostra o que foi feito, com hora, tempo de foco e estimativa comparada ao real.
-- **Modo Rua** ajuda a manter o orçamento e a hora de voltar. **Um minuto** abre uma pausa antes de decidir.
+- **Hoje** mostra uma coisa para fazer agora, o que vem depois e o que falta confirmar.
+- **Agenda** tem dia, semana e mês, e guarda o que já foi feito, com hora e tempo de foco.
+- **Tudo** reúne tarefas, compromissos, lembretes, contas, listas e o resto, cada tipo com seus campos.
+- **Rotinas** são conjuntos com dias próprios. Várias podem valer no mesmo dia.
+- **Anotar** aceita texto livre e sugere o tipo. **Destravar** ajuda a dar o próximo passo.
+- **Foco** abre quando uma tarefa começa e guarda o que surgir no meio.
+- Os avisos têm resposta na própria notificação e voltam para saber se deu certo.
 
 A agenda e os alarmes são do próprio app. Ele não lê o calendário nem o relógio do aparelho.
 
 ## Instalar
 
-O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_1_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
+O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_2_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
 
 Os dados ficam no aparelho. Em Ajustes, a cópia de segurança gera um arquivo protegido por senha.
 

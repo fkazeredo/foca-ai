@@ -35,6 +35,8 @@ import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.domain.dia.ItemDoDia
+import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.saida.Saida
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import java.time.LocalTime
@@ -46,6 +48,7 @@ private val ValoresRapidos = listOf(10L, 20L, 30L, 50L)
 fun RuaTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
         ambiente.rua.carregar()
+        ambiente.tudo.carregar()
         onPauseOrDispose {}
     }
     val estado = ambiente.rua.estado().observar()
@@ -138,6 +141,7 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
             fim = { Text(valor, style = MaterialTheme.typography.labelLarge) },
         )
     }
+    ListasAbertas(ambiente, navegador)
     BotaoPrincipal("Um minuto antes de decidir", Modifier.fillMaxWidth()) {
         navegador.ir("minuto")
     }
@@ -146,6 +150,26 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
             gastar(it)
             outroValor = false
         }
+}
+
+/** O que a pessoa saiu para comprar, a um toque. */
+@Composable
+private fun ListasAbertas(ambiente: Ambiente, navegador: Navegador) {
+    val tudo = ambiente.tudo.estado().observar() ?: return
+    val listas =
+        tudo.itens
+            .filter { it.tipo() == TipoDeItem.LISTA && it.aberto(tudo.hoje) }
+            .map { ItemDoDia(it, tudo.hoje) }
+    if (listas.isEmpty()) return
+    Secao("Suas listas")
+    GrupoDeLinhas(listas) { lista ->
+        Linha(
+            lista.titulo(),
+            detalhe = lista.detalhes().joinToString(", "),
+            aoTocar = { navegador.ir(lista.rota()) },
+            fim = { Seta() },
+        )
+    }
 }
 
 @Composable

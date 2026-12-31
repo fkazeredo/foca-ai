@@ -1,0 +1,59 @@
+package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.configuration.CasosDeUso;
+import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.Recorrencia;
+import com.fksoftwares.focaai.domain.shared.Titulo;
+import java.time.LocalDate;
+
+public final class TudoViewModel {
+  private final Ambiente ambiente;
+  private final CasosDeUso casos;
+  private final MutableLiveData<Tudo> estado = new MutableLiveData<>();
+
+  TudoViewModel(Ambiente ambiente, CasosDeUso casos) {
+    this.ambiente = ambiente;
+    this.casos = casos;
+  }
+
+  public LiveData<Tudo> estado() {
+    return estado;
+  }
+
+  public void carregar() {
+    ambiente.ler(
+        () ->
+            new Tudo(
+                casos.hoje.consultar().dia().data(),
+                casos.itens.listar(),
+                casos.rotinas.listar(),
+                casos.foco.distracoes()),
+        estado::postValue);
+  }
+
+  public void salvarRotina(Id id, String nome, Recorrencia dias, Runnable aoSalvar) {
+    ambiente.fazer(() -> casos.rotinas.salvar(id, new Titulo(nome), dias), aoSalvar);
+  }
+
+  public void ligarRotina(Id id, LocalDate dia, boolean ligada) {
+    mudar(() -> casos.rotinas.ligarEm(id, dia, ligada));
+  }
+
+  public void excluirRotina(Id id, Runnable aoConseguir) {
+    ambiente.fazer(() -> casos.rotinas.excluir(id), aoConseguir);
+  }
+
+  public void virarTarefa(Id distracao) {
+    mudar(() -> casos.foco.virarTarefa(distracao));
+  }
+
+  public void descartarDistracao(Id distracao) {
+    mudar(() -> casos.foco.descartarDistracao(distracao));
+  }
+
+  private void mudar(Runnable acao) {
+    ambiente.fazer(acao, this::carregar);
+  }
+}

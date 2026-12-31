@@ -33,7 +33,7 @@ fun MinutoTela(ambiente: Ambiente, navegador: Navegador) {
     var reflexao by remember { mutableStateOf<Reflexao?>(null) }
     var fimDaPausa by rememberSaveable { mutableLongStateOf(0) }
     var combinado by remember { mutableStateOf("") }
-    LaunchedEffect(ambiente) { ambiente.listas.registrarPausa() }
+    LaunchedEffect(ambiente) { ambiente.item.registrarPausa() }
     LifecycleResumeEffect(ambiente) {
         ambiente.rua.carregar()
         onPauseOrDispose {}
@@ -105,14 +105,14 @@ private fun Decidir(
         style = MaterialTheme.typography.headlineSmall,
     )
     if (reflexao.caminho() == Caminho.COMPRAR) {
-        Apoio("Guarde a compra e o app pergunta de novo depois.")
-        CampoDeTexto(nome, "O que você quer comprar?", ditado = true) { nome = it }
+        Apoio("Guarde aqui e o app volta a perguntar depois.")
+        CampoDeTexto(nome, "O que você quer?", ditado = true) { nome = it }
         EscolhaDeValor("Preço", preco) { preco = it }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(24 to "1 dia", 48 to "2 dias").forEach { (horas, texto) ->
                 BotaoSuave("Rever em $texto", Modifier.weight(1f)) {
-                    ambiente.listas.guardarDesejo(
-                        nome.ifBlank { "Compra para pensar" },
+                    ambiente.item.guardarDesejo(
+                        nome.ifBlank { "Decidir com calma" },
                         Dinheiro.centavos(preco),
                         horas,
                         navegador::voltar,
@@ -142,7 +142,7 @@ private fun Pausa(fim: Long, aoVoltar: () -> Unit, aoEncerrar: () -> Unit, aoEsp
     )
     if (faltam > 0) {
         Text(
-            "Onde você sente essa vontade no corpo?",
+            "Onde você sente isso no corpo?",
             style = MaterialTheme.typography.headlineSmall,
         )
         Apoio("Respire normalmente e só observe. Veja se ela muda enquanto o tempo passa.")

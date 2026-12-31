@@ -62,26 +62,10 @@ import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoDeTexto
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoPrincipal
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoSuave
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.LocalDemonstracao
-import com.fksoftwares.focaai.adapter.`in`.ui.tela.OpcoesDeCriar
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.configuration.Demonstracao
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso
-import com.fksoftwares.focaai.domain.shared.Prioridade
-import com.fksoftwares.focaai.domain.shared.Titulo
-import com.fksoftwares.focaai.domain.tarefa.PlanoDeTarefa
 import java.time.LocalDate
-
-fun planoDeExemplo() =
-    PlanoDeTarefa(
-        Titulo("Comprar cordas"),
-        LocalDate.now(),
-        null,
-        0,
-        Prioridade.NORMAL,
-        emptyList(),
-        ModoDeAviso.SILENCIO,
-    )
 
 /**
  * O app se demonstra: as telas são as reais, ligadas a dados de exemplo em memória. Com leitor de
@@ -102,7 +86,6 @@ fun TourTela(aoSair: () -> Unit) {
         CompositionLocalProvider(LocalAlvos provides alvos, LocalDemonstracao provides true) {
             Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
                 Estrutura(ambiente, navegador, palco.digitado)
-                if (navegador.criando) FolhaNoCorpo()
             }
         }
         Cortina(palco.alvo?.let { alvos[it] }, palco.tocando)
@@ -114,20 +97,6 @@ private fun comLeitorDeTela(contexto: Context): Boolean {
     val acessibilidade =
         contexto.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
     return acessibilidade.isEnabled && acessibilidade.isTouchExplorationEnabled
-}
-
-/** A folha de criar desenhada na própria página, para o tour conseguir apontar para ela. */
-@Composable
-private fun FolhaNoCorpo() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Surface(
-            Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ) {
-            Box(Modifier.padding(top = 24.dp)) { OpcoesDeCriar {} }
-        }
-    }
 }
 
 /** Escurece tudo menos a peça apontada e mostra a mão tocando nela. */

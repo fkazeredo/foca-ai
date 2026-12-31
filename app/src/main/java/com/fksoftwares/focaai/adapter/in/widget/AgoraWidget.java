@@ -24,7 +24,7 @@ public final class AgoraWidget extends AppWidgetProvider {
     if (!casos.preferencias.ler().titulosNosAvisos()) return "Abrir o Foca Aí";
     var hoje = casos.hoje.consultar();
     if (hoje.sessao().isPresent()) return hoje.sessao().get().titulo();
-    return hoje.proximaAcao().map(item -> item.titulo()).orElse("Nada para agora");
+    return hoje.proximaAcao().map(acao -> acao.item().titulo()).orElse("Qual seu próximo objetivo?");
   }
 
   private RemoteViews desenhar(Context contexto, String titulo) {
@@ -32,7 +32,7 @@ public final class AgoraWidget extends AppWidgetProvider {
     tela.setTextViewText(R.id.widget_titulo, titulo);
     tela.setOnClickPendingIntent(
         R.id.widget_agora, AvisoIntent.telaPrincipal(contexto, "hoje"));
-    tela.setOnClickPendingIntent(R.id.widget_criar, AvisoIntent.telaPrincipal(contexto, "criar"));
+    tela.setOnClickPendingIntent(R.id.widget_criar, AvisoIntent.telaPrincipal(contexto, "anotar"));
     tela.setOnClickPendingIntent(
         R.id.widget_minuto, AvisoIntent.telaPrincipal(contexto, "minuto"));
     return tela;

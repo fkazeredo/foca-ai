@@ -7,12 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
+import com.fksoftwares.focaai.adapter.`in`.ui.tela.Rascunho
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.domain.foco.MetodoDeFoco
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 const val CENAS = 5
+private const val EXEMPLO = "Comprar cordas"
 
 /** O que o tour mostra neste instante. */
 @Stable
@@ -98,24 +101,24 @@ suspend fun encenar(palco: Palco, ambiente: Ambiente, navegador: Navegador) {
     delay(500)
     with(palco) {
         abrirCena(0)
-        mostrar("Tudo começa neste botão", "Veja: vou criar uma tarefa de exemplo.", "criar")
-        tocar { navegador.criando = true }
-        mostrar("Cada tipo tem o seu cadastro", "Tarefa só precisa de um título.", "criar-tarefa")
+        mostrar("Tudo começa neste botão", "Veja: vou anotar uma coisa de exemplo.", "anotar")
+        tocar { navegador.ir("anotar") }
+        mostrar("Escreva do seu jeito", "Ou toque no microfone e fale.", "texto")
+        digitar(EXEMPLO)
+        mostrar(
+            "O tipo aparece sozinho",
+            "Cada tipo só pede o que precisa. Um toque aqui troca.",
+            "tipo",
+        )
+        mostrar("Pronto para guardar", "Dia e hora você escolhe tocando, sem digitar.", "guardar")
         tocar {
-            navegador.criando = false
-            navegador.ir("tarefa-form")
-        }
-        digitar("Comprar cordas")
-        mostrar("Pronto para salvar", "Dia e hora você escolhe tocando, sem digitar.", "salvar")
-        tocar {
-            ambiente.tarefa.salvar(null, planoDeExemplo()) {
-                navegador.aba("hoje")
-                ambiente.hoje.carregar()
-            }
+            val cadastro = ambiente.item.cadastro().value ?: return@tocar
+            val planos = Rascunho().apply { texto = EXEMPLO }.planos(cadastro)
+            ambiente.item.salvar(null, planos, "Guardado", navegador::voltar)
         }
 
         abrirCena(1)
-        mostrar("Ela já está no seu dia", "Toque no círculo quando terminar.", "quando-der")
+        mostrar("Já está no seu dia", "Toque no círculo quando terminar.", "daqui")
         mostrar(
             "O cartão azul responde “e agora?”",
             "Ele mostra uma coisa por vez e o próximo passo.",
@@ -123,17 +126,21 @@ suspend fun encenar(palco: Palco, ambiente: Ambiente, navegador: Navegador) {
         )
 
         abrirCena(2)
-        mostrar("Um toque para começar", "Vou iniciar um bloco de foco.", "comecar")
+        mostrar("Um toque para começar", "Começar uma tarefa já abre o foco.", "comecar")
         tocar {
             ambiente.hoje.estado().value?.proximaAcao()?.ifPresent {
-                ambiente.foco.comecar(it) { navegador.aba("foco") }
+                ambiente.foco.comecar(it.item(), MetodoDeFoco.INICIO) { navegador.ir("foco") }
             }
         }
-        mostrar("O tempo está correndo", "Ele continua mesmo com a tela apagada.", "cronometro")
+        mostrar(
+            "O tempo está correndo",
+            "Cinco minutos para começar. Dá para mudar aqui mesmo.",
+            "cronometro",
+        )
         mostrar(
             "Lembrou de outra coisa?",
-            "Anote aqui e continue. Depois ela espera por você em Listas.",
-            "anotar",
+            "Anote aqui e continue. Depois ela espera por você em Tudo.",
+            "anotar-no-foco",
         )
 
         abrirCena(3)
@@ -141,17 +148,25 @@ suspend fun encenar(palco: Palco, ambiente: Ambiente, navegador: Navegador) {
         tocar { navegador.aba("agenda") }
         mostrar(
             "Seu dia em escala",
-            "Compromissos, tarefas e rotinas juntos. O trajeto já entra na conta.",
+            "Tudo junto, com a duração de cada coisa.",
             "agenda-dia",
         )
+        mostrar("E o que você já fez?", "Fica do outro lado, em Já foi.", "ja-foi")
+        tocar { navegador.ir("agenda/passado") }
+        mostrar("Sua semana de relance", "Tempo de foco, o que foi feito e o que foi adiado.", "grafico")
 
         abrirCena(4)
-        mostrar("E o que você já fez?", "Fica tudo no Histórico.", "aba-historico")
-        tocar { navegador.aba("historico") }
+        mostrar("O que se repete mora aqui", "Vou abrir as Rotinas.", "aba-rotinas")
+        tocar { navegador.aba("rotinas") }
         mostrar(
-            "Sua semana de relance",
-            "Tempo de foco, tarefas feitas e o que foi adiado, com hora.",
-            "grafico",
+            "Cada rotina tem seus dias",
+            "No mesmo dia cabem várias, e dá para desligar uma só hoje.",
+            "rotina",
+        )
+        mostrar(
+            "Precisa de um empurrão?",
+            "Destravar está no alto de todas as abas.",
+            "destravar",
         )
         encerrar()
     }

@@ -18,8 +18,6 @@ import java.util.List;
 /** Programa no relógio do Android. Os mais próximos bastam: cada entrega refaz a programação. */
 public final class AgendadorAndroidAdapter implements AgendadorDeAvisosPort {
   private static final int VAGAS = 40;
-  private static final int PRIMEIRA_SONECA = 1000;
-  private static final int VAGAS_DE_SONECA = 1000;
   private final Context contexto;
   private final AlarmManager relogio;
 
@@ -37,12 +35,6 @@ public final class AgendadorAndroidAdapter implements AgendadorDeAvisosPort {
     atualizarWidget();
   }
 
-  @Override
-  public void adiar(Aviso aviso) {
-    int vaga = PRIMEIRA_SONECA + Math.floorMod(AvisoIntent.codigo(aviso), VAGAS_DE_SONECA);
-    marcar(aviso, pendente(AvisoIntent.SONECA, aviso, vaga));
-  }
-
   private void marcar(Aviso aviso, PendingIntent alvo) {
     long quando = aviso.quando().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
     if (aviso.intensidade() == Intensidade.ALARME) {
@@ -58,7 +50,7 @@ public final class AgendadorAndroidAdapter implements AgendadorDeAvisosPort {
   }
 
   private Aviso vazio() {
-    return new Aviso(TipoDeAviso.DICA, null, "", LocalDateTime.MIN, Intensidade.DISCRETO);
+    return Aviso.geral(TipoDeAviso.DICA, "", LocalDateTime.MIN, Intensidade.DISCRETO);
   }
 
   private void atualizarWidget() {

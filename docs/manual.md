@@ -1,254 +1,223 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 1.2.0, em construção nesta branch. Rotina, Avisos, Hoje e Agenda já trazem o comportamento novo.
+Este manual descreve a versão 1.2.0.
 
-O Foca Aí organiza um dia por vez. A **rotina** desenha o que se repete, **compromissos** e **tarefas** ocupam os espaços, e os **avisos** chamam você na hora de cada parte. Tudo fica no aparelho, sem cadastro e sem internet.
+O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
-## Onde colocar cada coisa
+## Onde está cada coisa
 
-| O que é | Onde colocar | Exemplo |
-| --- | --- | --- |
-| Repete igual em certos dias | Atividade de uma rotina | Almoço às 12:30, de segunda a sexta |
-| Tem data, trajeto ou outras pessoas | Compromisso | Dentista na quinta, às 15:00 |
-| Acaba quando você faz | Tarefa | Enviar o orçamento |
-| Só precisa chamar você em uma hora | Aviso avulso | Tirar o bolo do forno às 18:20 |
-| Pode esperar uns dias | Compra para pensar | Um fone novo |
-
-## Rotina
-
-A rotina é o modelo de um dia. Ela tem um nome, os dias da semana em que vale e uma lista de **atividades**, cada uma com a própria hora e os próprios avisos.
-
-### Montar uma rotina
-
-1. Abra **Listas**, depois **Rotinas**, e toque em **Nova rotina**.
-2. Escolha um modelo pronto, como **Dia de trabalho**, ou comece em branco.
-3. Marque os dias da semana.
-4. Toque em um horário livre e preencha a atividade. **Salvar e criar outra** já abre a próxima.
-5. Toque em **Pronto**. Os avisos passam a valer na hora.
-
-### O que uma atividade tem
-
-Só o nome é obrigatório.
-
-| Campo | Para que serve |
+| Aba | O que mostra |
 | --- | --- |
-| Nome | O que você vai fazer |
-| Hora | Quando acontece. Sem hora, aparece em **Quando der** e não avisa |
-| Duração | Vazia para algo rápido. Preenchida, ocupa espaço na agenda |
-| Avisos | Quantos você quiser, cada um como push, alarme ou os dois |
-| Não pode faltar | Insiste até você responder e continua valendo no Modo Essencial |
-| Acompanhar | Anda junto com outra atividade quando ela atrasa |
-| Etapas | Uma lista curta para marcar, como chaves, carteira e celular |
-| Ao tocar, abrir | Leva direto ao Foco, às Compras, ao Modo Rua ou ao Diário |
-| Mostrar o nome no aviso | Desligado, a tela bloqueada mostra só a hora |
+| Hoje | O que fazer agora, o que vem depois e o que falta confirmar |
+| Agenda | **Vem aí**, com dia, semana e mês, e **Já foi**, com o histórico |
+| Tudo | O que está em aberto, dividido por grupo e por tipo |
+| Rotinas | O que se repete, com os dias em que vale |
 
-### Atividades que acompanham outra
+Dois botões estão em todas as abas:
 
-Uma atividade pode acompanhar outra e manter a distância entre as duas. Se **Acordar** é às 6:40 e **Café da manhã** às 7:10, marcar Acordar às 7:00 leva o café para 7:30. Se você não marcar nada, vale a hora planejada.
+- **Anotar**, amarelo, no canto de baixo. Serve para qualquer coisa nova.
+- **Destravar**, no alto. Serve para quando você quer seguir e não sabe como.
 
-### Rotinas que se somam
+O foco não tem aba. Ele abre quando você começa uma tarefa.
 
-Um dia pode ter mais de uma rotina. O dia final é a soma de todas as que valem naquele dia da semana.
+## Anotar
 
-Separe o que acontece sempre do que depende do trabalho. Em um feriado, você desliga só a rotina **Trabalho** naquele dia, e a rotina **Todo dia** continua avisando.
+1. Toque em **Anotar**.
+2. Escreva, ou fale, do seu jeito em **Qual seu próximo objetivo?**
+3. Confira o tipo que apareceu. Se não for esse, toque nele e escolha outro.
+4. Preencha só o que fizer diferença e toque em **Guardar**.
 
-### Mudar um dia sem mudar a rotina
+A seta no alto volta um passo por vez.
 
-Na **Agenda**, abra o dia.
+O app reconhece dia, hora e tipo pelas palavras que você usa. Isso acontece no aparelho, por uma lista fixa de palavras.
 
-- Toque em uma atividade para **Pular hoje** ou **Mudar a hora só hoje**.
-- Toque no nome de uma rotina, no topo do dia, para desligá-la só naquele dia.
-- Toque em um espaço livre para colocar uma tarefa ou um compromisso.
-
-Editar a atividade dentro da rotina muda todos os dias a partir de hoje. O que já passou fica como foi.
-
-### Madrugada
-
-O dia vira às 4:00, e não à meia-noite. Uma atividade à 0:30 em uma rotina de segunda a sexta acontece na madrugada seguinte e ainda pertence ao dia que começou de manhã. A de sexta toca na madrugada de sábado. A hora da virada pode ser mudada em **Ajustes**.
-
-### Um dia completo
-
-Rotina **Todo dia**:
-
-| Hora | Atividade | Avisos |
-| --- | --- | --- |
-| 19:30 | Dar comida ao gato | Os dois, não pode faltar |
-| 0:30 | Dormir | Push à 0:30 e alarme à 1:00, se ainda não marcou |
-
-Rotina **Trabalho**, de segunda a sexta:
-
-| Hora | Atividade | Avisos |
-| --- | --- | --- |
-| 6:40 | Acordar | Alarme |
-| 7:10 | Café da manhã, 30 min | Push, acompanha Acordar |
-| 8:30 | Começar a trabalhar | Push |
-| 10:15 | Reunião da equipe, 30 min | Push 5 min antes |
-| 12:30 | Almoço, 1 h | Push |
-| 18:00 | Encerrar o trabalho | Push |
-
-Entre a reunião e o almoço sobra 1 h 45 min. É em espaços assim que o app sugere tarefas.
-
-## Avisos
-
-Rotina, tarefa, compromisso e aviso avulso usam o mesmo sistema de avisos.
-
-### Push, alarme ou os dois
-
-| Tipo | O que acontece |
+| Você escreve | O app entende |
 | --- | --- |
-| Push | Toca uma vez e fica na barra de notificações até você responder |
-| Alarme | Abre em tela cheia e toca até você responder |
-| Os dois | Toca como alarme. Se você só parar o som, a push continua na barra |
+| Dentista quinta às 15h | Compromisso, na próxima quinta, às 15:00 |
+| Mandar foto para a escola | Lembrete |
+| Pagar internet | Conta |
+| Mercado: café, pão e leite | Lista com três itens |
+| Quero um fone novo | Desejo |
+| Enviar o orçamento | Tarefa |
 
-Cada item aceita quantos avisos você quiser: antes, na hora ou depois. Um aviso marcado para depois só toca se o item ainda não foi feito.
+## Os tipos
 
-### Responder a um aviso
+| Grupo | Tipo | Para que serve | O que ele pede |
+| --- | --- | --- | --- |
+| Fazer | Tarefa | Algo que tem começo e fim | Quando, duração, etapas, prazo e se é o mais importante |
+| Ir | Compromisso | Tem hora marcada | Dia, hora, duração, tempo para se arrumar, tempo até lá e o que levar |
+| Ir | Marco do dia | Um ponto fixo, como o fim do expediente | Hora e duração |
+| Lembrar | Lembrete | Algo rápido | Quando |
+| Lembrar | Conta | Tem vencimento | Valor, vencimento e se repete todo mês |
+| Cuidar de mim | Remédio | Precisa de confirmação | Um ou mais horários e quantos restam na caixa |
+| Guardar | Lista | Itens para conferir | Os itens |
+| Guardar | Desejo | Algo que pode esperar | Quanto custa e quando perguntar de novo |
 
-| Resposta | O que acontece |
-| --- | --- |
-| Feito | Registra a hora no histórico e cancela os avisos que faltavam |
-| Adiar 10 min | Chama de novo em 10 minutos |
-| Parar o som | Silencia. O item continua sem confirmação |
-| Pular hoje | Sai do dia sem contar como feito |
+Alguns detalhes:
+
+- **Tarefa** e **Lembrete** podem ficar para **depois de** um marco. O app chama cinco minutos depois da hora dele e, se você marcar o marco como feito, conta a partir dali.
+- **Compromisso** com tempo para se arrumar ou para chegar mostra a hora de cada passo antes de você guardar.
+- **Remédio** com mais de um horário vira um item para cada um. Quando restam sete ou menos, o aviso lembra de repor.
+- **Desejo** guarda a vontade de comprar e pergunta de novo no prazo que você escolher.
+
+## Como o app chama você
+
+Cada item aceita **Push**, **Alarme**, **Os dois** ou **Nada**. O alarme abre em tela cheia e toca até você responder ou parar o som. Parar o som não é responder: com **Os dois**, a notificação continua.
+
+Só o que tem hora chama. O que ficou para **quando der** espera em Hoje.
+
+### As perguntas
+
+As respostas estão na própria notificação. Quase sempre dá para resolver sem abrir o app.
+
+| Tipo | Na hora | Depois |
+| --- | --- | --- |
+| Tarefa | Começar, Destravar ou Agora não | 10 minutos depois, pergunta se você deu o primeiro passo |
+| Lembrete | Vou fazer agora, Já fiz ou Agora não | 10 minutos depois, pergunta se deu certo |
+| Compromisso | Avisa a hora de se arrumar e a de sair | 5 minutos depois da saída, pergunta se você já saiu |
+| Conta | Avisa na véspera e às 9:00 do vencimento | Pergunta às 19:00 |
+| Remédio | Confirmar, Em 10 min ou Pular hoje | Pede a confirmação, sem mandar repetir |
+| Marco | Avisa que chegou | Não insiste, a menos que você peça |
+| Desejo | Pergunta se ainda faz sentido | Não insiste |
+
+**Agora não** pergunta quando voltar. Se você já adiou antes, o app pergunta o que está no caminho e sugere um passo menor.
+
+Em **Remédio**, **Não lembro** não manda tomar. A tela diz para conferir antes e, na dúvida, não repetir.
 
 ### Não pode faltar
 
-Um item marcado como **Não pode faltar** insiste. Sem resposta, ele chama de novo depois de 10, 20 e 30 minutos. O intervalo e o número de vezes podem ser mudados.
+Ligue para o que precisa mesmo de resposta. Sem ela, o app volta aos 10, 20 e 30 minutos:
 
-O aviso repetido pergunta **Já fez?** em vez de mandar fazer. Isso evita repetir algo que você fez e esqueceu de marcar.
+1. pergunta em uma notificação;
+2. abre um cartão por cima do que você estiver usando;
+3. deixa a notificação na barra, sem tocar.
 
-### Vários ao mesmo tempo
+Tarefas e lembretes de um dia só ganham mais uma chance às 19:00. Respondeu, ele para na hora. A tela de cada item mostra os horários em **Como o app vai chamar**.
 
-Itens do mesmo minuto tocam em um alarme só. A tela lista todos, com **Feito** para cada um e **Feito para todos**.
+O cartão precisa da permissão **Aparecer sobre outros apps**. Sem ela, ou com o celular bloqueado, a pergunta vem como notificação.
 
-### A lista de avisos
+### Menos barulho
 
-**Listas**, na aba **Avisos**, mostra tudo o que vai tocar, em ordem, com a origem de cada aviso. É também onde ficam os avisos avulsos.
+- Três ou mais perguntas sem resposta viram um aviso só.
+- Durante um compromisso com duração, só passa o que não pode faltar. O resto espera ele acabar.
+- Durante o foco, a própria tarefa não chama.
+- Voltar depois de dias não traz uma fila de avisos antigos.
+- Em **Ajustes**, desligue **Mostrar o nome nos avisos** para a notificação não dizer do que se trata.
 
 ### O que pode impedir um aviso
 
-- **Permissão desligada:** o app avisa ao salvar e mostra o botão para permitir.
-- **Não Perturbe:** a push fica em silêncio. O alarme passa, a menos que você o bloqueie nas configurações do aparelho.
-- **Celular desligado ou sem bateria:** nada toca. Ao ligar, o app refaz os avisos que ainda estão por vir.
+- **Permissão desligada:** Ajustes mostra o que falta e o botão para permitir.
+- **Não Perturbe:** a notificação fica em silêncio. O alarme costuma passar, a menos que esteja bloqueado no aparelho.
+- **Celular desligado:** nada toca. Ao ligar, o app refaz os avisos que ainda estão por vir.
 
-Nenhum aplicativo garante um aviso em qualquer condição. Para o que é realmente crítico, tenha um segundo lembrete fora do celular.
+Nenhum aplicativo garante um aviso em qualquer condição. Para o que é crítico, tenha um segundo lembrete fora do celular.
 
 ## Hoje
 
-### Agora
-
-O cartão azul mostra uma coisa só. A ordem de escolha é:
+O cartão azul mostra uma coisa só, nesta ordem:
 
 1. o foco que está correndo;
-2. a atividade que chegou na hora há menos de 30 minutos e ainda não foi marcada;
-3. a atividade que está acontecendo, como uma reunião;
-4. a tarefa que você deixou em Agora;
-5. uma tarefa que cabe antes do próximo horário;
-6. o tempo livre até o próximo horário.
+2. o que chegou na hora;
+3. uma tarefa que cabe até o próximo horário, começando pela mais importante;
+4. o tempo livre, com o botão **Anotar**.
 
-### O resto da tela
+Abaixo dele:
 
-- **A seguir** mostra os próximos três horários. O dia inteiro fica na Agenda.
-- **Falta confirmar** reúne o que passou sem resposta. Na virada do dia, vai para o histórico como **Sem resposta** e sai da tela.
-- **Quando der** lista tarefas e atividades sem hora.
+- **Falta confirmar:** passou há mais de 30 minutos e ficou sem resposta.
+- **Daqui para frente:** o que ainda tem hora hoje.
+- **Quando der:** o que é de hoje, sem hora.
+- **Amanhã** e **Ficou de antes**, que abre uma lista para decidir com calma.
 
-O **Modo Essencial**, em Ajustes, deixa só compromissos, tarefas essenciais e o que não pode faltar.
+Toque no círculo à esquerda para concluir. Toque no nome para abrir.
+
+O **Modo Essencial**, em Ajustes, deixa só o que tem hora e o que você marcou como mais importante.
 
 ## Agenda
 
-**Dia** mostra rotina, compromissos e tarefas em escala, com os espaços livres. **Semana** e **Mês** servem para achar um dia.
+Em **Vem aí**, o **Dia** mostra tudo em escala, com a duração de cada coisa. **Semana** e **Mês** servem para achar um dia. Se dois compromissos se sobrepõem, o app avisa.
 
-Um compromisso tem começo, fim, trajeto e preparo. Com trajeto ou preparo, o app também avisa a hora de se arrumar e a hora de sair.
+Em **Já foi**, ficam o tempo de foco, o que foi feito, pulado e adiado, cada registro com a hora. Com tempo registrado em pelo menos três dias, o app compara a duração estimada de uma tarefa com a real e sugere outra quando a diferença é grande. No menu, exporte em PDF ou planilha, ou abra **Diário e observações**.
 
-Quando um compromisso cai em cima de uma atividade, o app mostra o conflito e oferece **Mudar a hora só hoje** ou **Pular hoje**.
+O dia vira às 4:00. O que acontece à 0:30 pertence ao dia que começou de manhã.
 
-## Tarefas
+## Rotinas
 
-Só o título é obrigatório. Dia, hora, duração, prioridade, etapas e avisos são opcionais.
+Uma rotina é um conjunto com nome e dias. Dentro dela cabe qualquer tipo com hora, e também tarefas e lembretes sem hora.
 
-- **Começar** inicia um bloco de foco na tarefa.
-- **Deixar em Agora** prende a tarefa no cartão azul.
-- **Estou travado** pede um primeiro movimento pequeno e começa cinco minutos de foco.
-- A **pista** guarda onde você parou e aparece quando você volta.
+1. Em **Rotinas**, toque em **Nova rotina**.
+2. Dê um nome e escolha quando vale: dias da semana, todo dia ou quando você ligar.
+3. Toque em **Pôr algo em** e anote normalmente.
 
-A duração serve para encaixar a tarefa nos espaços livres. Com tempo registrado em pelo menos três dias, o Histórico compara a duração estimada com a real e sugere outra quando a diferença é de 25% ou mais.
+Várias rotinas podem valer no mesmo dia. Separar ajuda: em um feriado, você desliga **Trabalho** e o resto continua.
+
+- A chave ao lado do nome liga ou desliga a rotina **só hoje**.
+- **Só dessa vez** põe algo na rotina em um dia. **Toda vez** repete sempre que ela valer.
+- **Pular só hoje**, na tela do item, tira um dia sem mudar a rotina.
+- Excluir uma rotina leva junto o que se repete nela. O histórico fica.
+
+Um exemplo com duas rotinas no mesmo dia:
+
+| Rotina | Dias | Hora | O que é | Tipo |
+| --- | --- | --- | --- | --- |
+| Casa | Todo dia | 19:30 | Regar as plantas | Lembrete |
+| Trabalho | Segunda a sexta | 9:00 | Começar o trabalho | Marco |
+| Trabalho | Segunda a sexta | 10:15 | Reunião da equipe | Compromisso |
+| Trabalho | Segunda a sexta | 18:00 | Fim do expediente | Marco |
 
 ## Foco
 
+**Começar**, em uma tarefa, abre o foco com cinco minutos. Na mesma tela, **Ajustar o tempo** troca o método:
+
 | Método | Foco | Pausa |
 | --- | --- | --- |
-| Pomodoro | 25 min | 5 min, e 15 min a cada quatro blocos |
-| Curto | 15 min | 5 min |
 | Só 5 min | 5 min | 5 min |
+| Curto | 15 min | 5 min |
+| Pomodoro | 25 min | 5 min, e 15 min a cada quatro blocos |
 | Longo | 50 min | 10 min |
 | Flowtime | Sem limite | 1 min para cada 5 de foco |
 | Livre | Sem limite | 5 min |
-| Meu tempo | Você escolhe | Você escolhe |
+| Meu tempo | Você escolhe | 5 min |
 
-O relógio continua com a tela apagada. A tela mostra o próximo horário do dia, seja da rotina ou de um compromisso.
+- **Lembrou de outra coisa?** guarda uma anotação sem parar o tempo. Ela aparece em **Tudo**, no grupo **Fazer**.
+- As etapas da tarefa podem ser marcadas ali.
+- **Terminei** fecha o foco e conclui a tarefa.
+- O botão de parar pergunta onde você ficou. Essa frase aparece quando você voltar.
 
-**Lembrou de outra coisa?** guarda uma anotação sem parar o tempo. Ela fica em **Listas**, na aba **Tarefas**. Ao parar, você pode deixar uma pista e marcar o item como feito. Blocos com menos de 10 segundos não entram no histórico.
+O relógio continua com a tela apagada. Blocos com menos de 10 segundos não entram no histórico.
 
-## Compras
+## Destravar
 
-A **Lista de compras** é para marcar no mercado. **Quero pensar antes** guarda a compra e pergunta de novo em 1 dia, 2 dias, 3 dias ou 1 semana.
+| Caminho | O que faz |
+| --- | --- |
+| Dar o primeiro passo | Escolhe um movimento pequeno e começa cinco minutos |
+| Retomar o fio | Mostra onde você estava, guarda o que chamou sua atenção e leva de volta |
+| Decidir com calma | Abre uma pausa e faz uma pergunta por vez antes de uma decisão |
+| Recomeçar daqui | Mostra o tempo que sobrou e deixa você decidir o resto, um por um |
+| Vou sair | Abre o Modo Rua |
 
 ## Modo Rua
 
-Antes de sair, combine quanto pode gastar, quanto guardar para a volta, a hora de voltar e um combinado com você. Na rua, toque no valor que gastou e veja quanto ainda dá.
+Antes de sair, combine quanto pode gastar, quanto guardar para a volta, a hora de voltar e um combinado com você. Na rua, toque no valor que gastou e veja quanto ainda dá. Suas listas abertas ficam na mesma tela.
 
-Os lembretes aparecem no intervalo escolhido e perto da volta: 30 minutos antes, 15 minutos antes e na hora. Eles nunca falam de dinheiro nem do combinado. Os avisos da rotina continuam.
-
-## Um minuto
-
-Uma pausa antes de decidir. Escolha **Só quero uma pausa** ou conte o que está acontecendo e responda a uma pergunta por vez. Dá para pular as perguntas.
-
-## Quando o dia sai do plano
-
-- **Estou travado** oferece uma orientação para cada situação, como não conseguir começar ou ter perdido o foco.
-- **Meu dia mudou** mostra quanto tempo livre resta até o próximo horário e o que cabe nele. O que tem hora marcada fica onde está. O resto você decide, um por um.
-
-## Histórico
-
-Mostra, por dia, semana ou mês, o tempo de foco, o que foi feito, o que foi adiado e cada registro com a hora. As atividades da rotina mostram a hora planejada e a hora em que você marcou.
-
-No menu do canto, exporte em PDF ou planilha, ou abra **Diário e observações**. O diário guarda humor, energia, sono e uma nota. As observações podem ser escolhidas e exportadas em PDF.
+Os lembretes aparecem no intervalo escolhido e perto da volta. Eles nunca falam de dinheiro nem do combinado.
 
 ## Ajustes
 
 - **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
-- **O dia vira às:** 4:00, se você não mudar.
-- **Avisos:** permissões, nome nos avisos, dicas às 9:00, 14:00 e 19:00, e o teste de alarme.
+- **Avisos:** permissões, nome nos avisos, dicas ao longo do dia e **Testar um aviso**.
 - **Proteger a tela:** esconde o app na lista de recentes e bloqueia prints.
-- **Cópia de segurança:** um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir. Cópias feitas na versão 1.1.0 continuam valendo.
+- **Cópia de segurança:** um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir.
 - **Ver o tour de novo.**
 
-O widget mostra o que está em Agora e abre **Criar** e **Um minuto**. Segurar o ícone do app mostra atalhos para **Criar**, **Um minuto** e **Vou sair**.
+O widget mostra o próximo objetivo. Segurar o ícone do app mostra atalhos.
 
-## Como as partes conversam
+## Vindo da versão 1.1.0
 
-| Quando você | O app |
-| --- | --- |
-| marca uma atividade como feita | cancela os avisos dela, registra no histórico e move o que a acompanha |
-| cria um compromisso | desconta do tempo livre e mostra o conflito com a rotina |
-| dá uma duração a uma tarefa | só a sugere nos espaços em que ela cabe |
-| começa um foco | mostra o próximo horário e segura as dicas |
-| termina um foco | oferece marcar a tarefa ou a atividade como feita |
-| desliga uma rotina no dia | cancela só os avisos dela e libera o espaço |
-| reinicia o celular ou muda o fuso | recalcula todos os avisos |
+A 1.2.0 guarda os dados de outro jeito e começa vazia. Os dados e as cópias de segurança da 1.1.0 não são aproveitados.
 
 ## Regras que não mudam
 
 - Agenda e alarmes são do próprio app. Ele não lê nem escreve no calendário ou no relógio do aparelho.
 - Hora, data, duração e dinheiro são escolhidos por toque.
-- O app lembra e registra. Ele não cobra, não dá nota e não decide por você.
-- O que passou sem resposta não se acumula no dia seguinte.
-
-## Próxima versão
-
-A 1.3.0 liga o resto do app ao dia:
-
-- **Modo Rua** mostra, antes de sair, o que da rotina cai enquanto você estiver fora.
-- **Meu dia mudou** empurra o que pode mudar de hora e mantém compromissos e o que não pode faltar.
-- **Diário** sugere as horas de sono a partir de Acordar e Dormir.
-- **Widget** ganha o botão Feito.
+- O app lembra, pergunta e registra. Ele não dá nota e não decide por você.
+- O que aparece fora do app fala do objetivo, sem explicar o motivo.

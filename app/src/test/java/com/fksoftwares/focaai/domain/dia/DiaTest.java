@@ -2,87 +2,100 @@ package com.fksoftwares.focaai.domain.dia;
 
 import static org.junit.Assert.*;
 
-import com.fksoftwares.focaai.domain.agenda.*;
+import com.fksoftwares.focaai.domain.item.*;
 import com.fksoftwares.focaai.domain.rotina.*;
 import com.fksoftwares.focaai.domain.shared.*;
-import com.fksoftwares.focaai.domain.tarefa.*;
 import java.time.*;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
 import org.junit.Test;
 
 public class DiaTest {
-  private final LocalDate hoje = LocalDate.of(2026, 12, 31);
+  private static final LocalDate HOJE = LocalDate.of(2027, 1, 4);
+  private static final Rotinas NENHUMA = new Rotinas(List.of());
 
-  private Tarefa tarefa(String titulo, LocalDate dia, LocalTime hora, int minutos, Prioridade p) {
-    return Tarefa.nova(
-        new PlanoDeTarefa(new Titulo(titulo), dia, hora, minutos, p, List.of(), ModoDeAviso.SILENCIO));
+  private Item item(TipoDeItem tipo, String titulo, int hora, int minuto, int dura) {
+    return Item.novo(
+        PlanoDeItem.de(tipo, new Titulo(titulo))
+            .quando(Quando.em(HOJE, LocalTime.of(hora, minuto)))
+            .com(Detalhes.nenhum().durando(dura)));
   }
 
-  private Compromisso reuniao(int h, int preparo, int trajeto) {
-    return Compromisso.novo(
-        new PlanoDeCompromisso(
-            new Titulo("Reunião"), hoje, LocalTime.of(h, 0), LocalTime.of(h + 1, 0),
-            Recorrencia.nenhuma(), preparo, trajeto, 0, ModoDeAviso.SILENCIO));
+  private Item tarefa(String titulo, int dura, Prioridade prioridade) {
+    return Item.novo(
+        PlanoDeItem.de(TipoDeItem.TAREFA, new Titulo(titulo))
+            .quando(Quando.noDia(HOJE))
+            .com(Detalhes.nenhum().durando(dura).com(prioridade)));
   }
 
-  private Dia dia(List<Tarefa> t, Compromisso... c) {
-    return new Dia(hoje, t, List.of(), List.of(c));
+  private Dia dia(Item... itens) {
+    return new Dia(HOJE, List.of(itens), NENHUMA);
   }
 
-  @Test
-  public void tempoLivreDescontaPreparoETrajeto() {
-    assertEquals(
-        OptionalLong.of(20), dia(List.of(), reuniao(14, 10, 10)).minutosLivres(hoje.atTime(13, 20)));
-    assertEquals(OptionalLong.empty(), dia(List.of()).minutosLivres(hoje.atTime(13, 20)));
-    assertEquals(
-        OptionalLong.of(0), dia(List.of(), reuniao(14, 0, 0)).minutosLivres(hoje.atTime(14, 30)));
-  }
-
-  @Test
-  public void aFixadaVemPrimeiroDepoisAEssencial() {
-    var normal = tarefa("Normal", hoje, null, 0, Prioridade.NORMAL);
-    var essencial = tarefa("Essencial", hoje, null, 0, Prioridade.ESSENCIAL);
-    var opcional = tarefa("Opcional", hoje, null, 0, Prioridade.OPCIONAL);
-    var servico = new ProximaAcaoService();
-    var d = dia(List.of(normal, opcional, essencial));
-    assertEquals("Essencial", servico.escolher(d, hoje.atTime(9, 0)).orElseThrow().titulo());
-    opcional.fixar();
-    var depoisDeFixar = dia(List.of(normal, opcional, essencial));
-    assertEquals(
-        "Opcional", servico.escolher(depoisDeFixar, hoje.atTime(9, 0)).orElseThrow().titulo());
+  private Optional<String> agora(Dia dia, int hora, int minuto) {
+    return new ProximaAcaoService()
+        .escolher(dia, HOJE.atTime(hora, minuto))
+        .map(acao -> acao.item().titulo());
   }
 
   @Test
-  public void tarefaComHoraFuturaNaoPassaNaFrente() {
-    var depois = tarefa("Às cinco", hoje, LocalTime.of(17, 0), 0, Prioridade.ESSENCIAL);
-    var agora = tarefa("Sem hora", hoje, null, 0, Prioridade.OPCIONAL);
-    var d = dia(List.of(depois, agora));
-    assertEquals(
-        "Sem hora", new ProximaAcaoService().escolher(d, hoje.atTime(9, 0)).orElseThrow().titulo());
-    assertEquals(
-        "Às cinco", new ProximaAcaoService().escolher(d, hoje.atTime(17, 5)).orElseThrow().titulo());
+  public void aTarefaSoCabeAntesDoAlmoco() {
+    var almoco = item(TipoDeItem.MARCO, "Almoço", 13, 0, 60);
+    var longa = tarefa("Longa", 120, Prioridade.ESSENCIAL);
+    var curta = tarefa("Curta", 20, Prioridade.NORMAL);
+    assertEquals(Optional.of("Curta"), agora(dia(almoco, longa, curta), 12, 30));
+    assertEquals(Optional.of("Longa"), agora(dia(almoco, longa, curta), 9, 0));
   }
 
   @Test
-  public void replanejarNaoMexeEmHorarioMarcado() {
-    var antiga = tarefa("Armário", hoje.minusDays(4), null, 40, Prioridade.NORMAL);
-    var curta = tarefa("Conta", hoje, null, 12, Prioridade.NORMAL);
-    var marcada = tarefa("Ligar às 15h", hoje, LocalTime.of(15, 0), 5, Prioridade.NORMAL);
-    var sugestoes =
-        new ReplanejamentoService().avaliar(List.of(antiga, curta, marcada), OptionalLong.of(20), hoje);
-    assertEquals(2, sugestoes.size());
-    assertEquals(Encaixe.NAO_CABE_AGORA, sugestoes.get(0).encaixe());
-    assertEquals(Encaixe.CABE_AGORA, sugestoes.get(1).encaixe());
+  public void oQueChegouVemAntesDaTarefa() {
+    var aviso = item(TipoDeItem.LEMBRETE, "Avisar", 10, 0, 0);
+    assertEquals(Optional.of("Avisar"), agora(dia(tarefa("Curta", 5, Prioridade.ESSENCIAL), aviso), 10, 5));
   }
 
   @Test
-  public void diasForaNaoAcumulamRotinasAntigas() {
-    var rotina =
-        Rotina.nova(
-            new PlanoDeRotina(
-                new Titulo("Mesa"), hoje.minusDays(10), Recorrencia.diaria(), Gatilho.livre(), 5,
-                List.of(), ModoDeAviso.SILENCIO));
-    var d = new Dia(hoje, List.of(), List.of(rotina), List.of());
-    assertEquals(1, d.itens().size());
+  public void oFimDoDiaNaoApareceDeManha() {
+    var dormir = Item.novo(
+        PlanoDeItem.de(TipoDeItem.MARCO, new Titulo("Dormir"))
+            .quando(Quando.em(HOJE.plusDays(1), LocalTime.of(0, 0))));
+    assertEquals(Optional.empty(), agora(dia(dormir), 8, 20));
+    assertEquals(HOJE.plusDays(1).atStartOfDay(), dia(dormir).livreAte(HOJE.atTime(8, 20)).orElseThrow());
+  }
+
+  @Test
+  public void semRespostaPorMeiaHoraViraFaltaConfirmar() {
+    var dia = dia(item(TipoDeItem.REMEDIO, "Vitamina", 8, 0, 0));
+    assertEquals(1, dia.daquiParaFrente(HOJE.atTime(8, 30)).size());
+    assertEquals(1, dia.faltaConfirmar(HOJE.atTime(8, 31)).size());
+    assertTrue(dia.daquiParaFrente(HOJE.atTime(8, 31)).isEmpty());
+  }
+
+  @Test
+  public void compromissoPassaSozinho() {
+    var dia = dia(item(TipoDeItem.COMPROMISSO, "Reunião", 9, 0, 60));
+    assertEquals(1, dia.daquiParaFrente(HOJE.atTime(9, 50)).size());
+    assertTrue(dia.daquiParaFrente(HOJE.atTime(10, 0)).isEmpty());
+    assertTrue(dia.faltaConfirmar(HOJE.atTime(12, 0)).isEmpty());
+  }
+
+  @Test
+  public void compromissoEmCimaDoAlmocoEhConflito() {
+    var dia =
+        dia(item(TipoDeItem.MARCO, "Almoço", 13, 0, 60), item(TipoDeItem.COMPROMISSO, "Visita", 13, 30, 60));
+    assertEquals(List.of(List.of("Almoço", "Visita")), dia.conflitos());
+  }
+
+  @Test
+  public void rotinasSeSobrepoemNoMesmoDia() {
+    var trabalho = Rotina.nova(new Titulo("Trabalho"), Recorrencia.diasUteis(), HOJE);
+    var cuidados = Rotina.nova(new Titulo("Cuidados"), Recorrencia.diaria(), HOJE);
+    var ponto = Item.novo(item(TipoDeItem.MARCO, "Ponto", 8, 0, 0).plano().sempreEm(trabalho.id()));
+    var vitamina = Item.novo(item(TipoDeItem.REMEDIO, "Vitamina", 7, 45, 0).plano().sempreEm(cuidados.id()));
+    var rotinas = new Rotinas(List.of(trabalho, cuidados));
+    var itens = List.of(ponto, vitamina);
+    assertEquals("Vitamina", new Dia(HOJE, itens, rotinas).itens().get(0).titulo());
+    trabalho.ligarEm(HOJE, false);
+    assertEquals(1, new Dia(HOJE, itens, rotinas).itens().size());
+    assertEquals(1, rotinas.desligadasEm(HOJE).size());
   }
 }

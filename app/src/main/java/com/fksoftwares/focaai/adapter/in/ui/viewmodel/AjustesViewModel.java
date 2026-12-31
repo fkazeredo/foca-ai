@@ -3,10 +3,13 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
+import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.item.Quando;
+import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.preferencia.Preferencias;
-import com.fksoftwares.focaai.domain.shared.Recorrencia;
+import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.function.UnaryOperator;
 
 public final class AjustesViewModel {
@@ -48,14 +51,18 @@ public final class AjustesViewModel {
         () -> ambiente.avisar("Dados restaurados"));
   }
 
-  public void testarAlarme() {
+  /** Um lembrete de verdade no próximo minuto, com todos os jeitos de chamar. */
+  public void testarAviso() {
+    var hora = LocalDateTime.now().plusMinutes(1);
     ambiente.fazer(
         () ->
-            casos.alarmes.salvar(
+            casos.itens.salvar(
                 null,
-                new Titulo("Teste de alarme"),
-                LocalTime.now().plusMinutes(1).withSecond(0).withNano(0),
-                Recorrencia.nenhuma()),
-        () -> ambiente.avisar("Bloqueie a tela. O alarme toca no próximo minuto."));
+                PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo("Teste de aviso"))
+                    .quando(
+                        Quando.em(
+                            hora.toLocalDate(), hora.toLocalTime().withSecond(0).withNano(0)))
+                    .avisando(ModoDeAviso.OS_DOIS, true)),
+        () -> ambiente.avisar("Bloqueie a tela. O aviso toca no próximo minuto."));
   }
 }

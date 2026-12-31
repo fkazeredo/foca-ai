@@ -9,46 +9,37 @@ import androidx.room.RoomDatabase;
     version = 1,
     exportSchema = false,
     entities = {
-      Tabelas.TarefaLinha.class,
+      Tabelas.ItemLinha.class,
+      Tabelas.AndamentoLinha.class,
       Tabelas.EtapaLinha.class,
       Tabelas.RotinaLinha.class,
-      Tabelas.ExecucaoLinha.class,
-      Tabelas.CompromissoLinha.class,
-      Tabelas.CancelamentoLinha.class,
-      Tabelas.AlarmeLinha.class,
+      Tabelas.ExcecaoLinha.class,
       Tabelas.SessaoLinha.class,
       Tabelas.DistracaoLinha.class,
       Tabelas.SaidaLinha.class,
       Tabelas.GastoLinha.class,
-      Tabelas.DesejoLinha.class,
-      Tabelas.CompraLinha.class,
       Tabelas.RegistroLinha.class,
       Tabelas.DiarioLinha.class,
       Tabelas.ObservacaoLinha.class
     })
 public abstract class Banco extends RoomDatabase {
-  abstract TarefaDao tarefas();
+  abstract ItemDao itens();
 
   abstract EtapaDao etapas();
 
   abstract RotinaDao rotinas();
 
-  abstract CompromissoDao compromissos();
-
-  abstract AlarmeDao alarmes();
-
   abstract FocoDao foco();
 
   abstract SaidaDao saidas();
-
-  abstract CompraDao compras();
 
   abstract HistoricoDao historico();
 
   abstract DiarioDao diario();
 
+  /** O arquivo tem outro nome porque o modelo da 1.1 não tem equivalente direto neste. */
   public static Banco abrir(Context contexto) {
-    return Room.databaseBuilder(contexto, Banco.class, "foca.db").build();
+    return Room.databaseBuilder(contexto, Banco.class, "foca-itens.db").build();
   }
 
   public static Banco temporario(Context contexto) {

@@ -32,15 +32,11 @@ public final class FocaAiApplication extends Application {
   private Portas portas() {
     var banco = Banco.abrir(this);
     var portas = new Portas();
-    portas.tarefas = new TarefaRoomAdapter(banco);
+    portas.itens = new ItemRoomAdapter(banco);
     portas.rotinas = new RotinaRoomAdapter(banco);
-    portas.compromissos = new CompromissoRoomAdapter(banco);
-    portas.alarmes = new AlarmeRoomAdapter(banco);
     portas.sessoes = new SessaoDeFocoRoomAdapter(banco);
     portas.distracoes = new DistracaoRoomAdapter(banco);
     portas.saidas = new SaidaRoomAdapter(banco);
-    portas.desejos = new DesejoRoomAdapter(banco);
-    portas.compras = new CompraRoomAdapter(banco);
     portas.historico = new HistoricoRoomAdapter(banco);
     portas.diario = new DiarioRoomAdapter(banco);
     portas.transacao = new TransacaoRoomAdapter(banco);

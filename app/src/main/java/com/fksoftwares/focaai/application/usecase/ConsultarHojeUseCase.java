@@ -2,47 +2,38 @@ package com.fksoftwares.focaai.application.usecase;
 
 import com.fksoftwares.focaai.application.port.in.ConsultarHojePort;
 import com.fksoftwares.focaai.application.port.in.Hoje;
-import com.fksoftwares.focaai.application.port.out.CompromissoRepositoryPort;
-import com.fksoftwares.focaai.application.port.out.DesejoRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.SaidaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.SessaoDeFocoRepositoryPort;
-import com.fksoftwares.focaai.application.port.out.TarefaRepositoryPort;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ProximaAcaoService;
-import com.fksoftwares.focaai.domain.tarefa.Tarefa;
-import java.util.List;
-import java.util.function.Predicate;
+import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import com.fksoftwares.focaai.domain.shared.Virada;
 import java.util.stream.Collectors;
 
 public final class ConsultarHojeUseCase implements ConsultarHojePort {
-  private final TarefaRepositoryPort tarefas;
+  private final ItemRepositoryPort itens;
   private final RotinaRepositoryPort rotinas;
-  private final CompromissoRepositoryPort compromissos;
   private final SessaoDeFocoRepositoryPort sessoes;
   private final SaidaRepositoryPort saidas;
-  private final DesejoRepositoryPort desejos;
   private final PreferenciasPort preferencias;
   private final RelogioPort relogio;
   private final ProximaAcaoService proximaAcao = new ProximaAcaoService();
 
   public ConsultarHojeUseCase(
-      TarefaRepositoryPort tarefas,
+      ItemRepositoryPort itens,
       RotinaRepositoryPort rotinas,
-      CompromissoRepositoryPort compromissos,
       SessaoDeFocoRepositoryPort sessoes,
       SaidaRepositoryPort saidas,
-      DesejoRepositoryPort desejos,
       PreferenciasPort preferencias,
       RelogioPort relogio) {
-    this.tarefas = tarefas;
+    this.itens = itens;
     this.rotinas = rotinas;
-    this.compromissos = compromissos;
     this.sessoes = sessoes;
     this.saidas = saidas;
-    this.desejos = desejos;
     this.preferencias = preferencias;
     this.relogio = relogio;
   }
@@ -50,24 +41,19 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
   @Override
   public Hoje consultar() {
     var agora = relogio.agora();
-    var data = agora.toLocalDate();
-    var todas = tarefas.todas();
-    var dia = new Dia(data, todas, rotinas.todas(), compromissos.todos());
+    var data = Virada.dia(agora);
+    var todos = itens.todos();
+    var todas = new Rotinas(rotinas.todas());
+    var dia = new Dia(data, todos, todas);
     return new Hoje(
         agora,
         dia,
+        new Dia(data.plusDays(1), todos, todas),
         proximaAcao.escolher(dia, agora),
         sessoes.aberta(),
         saidas.aberta().isPresent(),
         preferencias.ler().essencial(),
-        filtrar(todas, tarefa -> tarefa.aberta() && tarefa.plano().dia().isEmpty()),
-        filtrar(todas, tarefa -> tarefa.atrasada(data)),
-        desejos.todos().stream()
-            .filter(desejo -> desejo.prontoParaRever(agora))
-            .collect(Collectors.toList()));
-  }
-
-  private List<Tarefa> filtrar(List<Tarefa> todas, Predicate<Tarefa> criterio) {
-    return todas.stream().filter(criterio).collect(Collectors.toList());
+        todos.stream().filter(item -> item.atrasado(data)).collect(Collectors.toList()),
+        todas.desligadasEm(data));
   }
 }

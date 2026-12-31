@@ -1,149 +1,76 @@
 package com.fksoftwares.focaai.domain.rotina;
 
-import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
-
-import com.fksoftwares.focaai.domain.historico.Registro;
-import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
-import com.fksoftwares.focaai.domain.shared.Etapas;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.Recorrencia;
+import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.TreeMap;
 
-/** Sequência que se repete. Raiz de agregado das execuções de cada dia. */
+/** Um conjunto de itens que vale em certos dias. Várias podem valer no mesmo dia. */
 public final class Rotina {
   private final Id id;
-  private PlanoDeRotina plano;
-  private boolean pausada;
-  private final Map<LocalDate, Execucao> execucoes = new TreeMap<>();
+  private Titulo nome;
+  private Recorrencia dias;
+  private final LocalDate inicio;
+  private final Map<LocalDate, Boolean> excecoes;
 
-  public Rotina(Id id, PlanoDeRotina plano, boolean pausada, Collection<Execucao> execucoes) {
+  public Rotina(
+      Id id, Titulo nome, Recorrencia dias, LocalDate inicio, Map<LocalDate, Boolean> excecoes) {
     this.id = Objects.requireNonNull(id);
-    this.plano = Objects.requireNonNull(plano);
-    this.pausada = pausada;
-    for (var execucao : execucoes) this.execucoes.put(execucao.dia(), execucao);
+    this.nome = Objects.requireNonNull(nome);
+    this.dias = Objects.requireNonNull(dias);
+    this.inicio = Objects.requireNonNull(inicio);
+    this.excecoes = new TreeMap<>(excecoes);
   }
 
-  public static Rotina nova(PlanoDeRotina plano) {
-    return new Rotina(Id.novo(), plano, false, List.of());
+  /** Sem dias escolhidos, a rotina só vale quando a pessoa liga. */
+  public static Rotina nova(Titulo nome, Recorrencia dias, LocalDate hoje) {
+    return new Rotina(Id.novo(), nome, dias, hoje, Map.of());
   }
 
-  public boolean acontece(LocalDate dia) {
-    var execucao = execucoes.get(dia);
-    if (execucao != null && execucao.estado() != Execucao.Estado.ABERTA)
-      return execucao.estado() == Execucao.Estado.CONCLUIDA;
-    return !pausada && plano.recorrencia().ocorre(plano.inicio(), dia);
+  public boolean vale(LocalDate dia) {
+    var excecao = excecoes.get(dia);
+    return excecao == null ? previstaEm(dia) : excecao;
   }
 
-  public boolean pendente(LocalDate dia) {
-    return acontece(dia) && noDia(dia).estado() == Execucao.Estado.ABERTA;
+  /** Muda um dia só. O resto da rotina continua igual. */
+  public void ligarEm(LocalDate dia, boolean ligada) {
+    if (ligada == previstaEm(dia)) excecoes.remove(dia);
+    else excecoes.put(dia, ligada);
   }
 
-  public Registro concluir(LocalDate dia, LocalDateTime agora) {
-    exigirPendente(dia);
-    guardar(noDia(dia).em(Execucao.Estado.CONCLUIDA));
-    return Registro.de(TipoDeRegistro.ROTINA_CONCLUIDA, titulo(), agora).sobre(id);
+  public boolean desligadaEm(LocalDate dia) {
+    return previstaEm(dia) && !vale(dia);
   }
 
-  public void reabrir(LocalDate dia) {
-    exigir(noDia(dia).estado() == Execucao.Estado.CONCLUIDA, "A rotina já está aberta");
-    guardar(noDia(dia).em(Execucao.Estado.ABERTA));
+  private boolean previstaEm(LocalDate dia) {
+    return dias.repete() && dias.ocorre(inicio, dia);
   }
 
-  public void pular(LocalDate dia) {
-    exigirPendente(dia);
-    guardar(noDia(dia).em(Execucao.Estado.PULADA));
-  }
-
-  public void alternarEtapa(LocalDate dia, int indice) {
-    exigirPendente(dia);
-    guardar(noDia(dia).com(noDia(dia).etapas().alternar(indice)));
-  }
-
-  public void guardarPista(LocalDate dia, String texto) {
-    guardar(noDia(dia).comPista(texto));
-  }
-
-  public void pausar() {
-    pausada = true;
-  }
-
-  public void continuar() {
-    pausada = false;
-  }
-
-  /** Dias concluídos mantêm o roteiro que tinham; os abertos seguem o novo. */
-  public void revisar(PlanoDeRotina novo) {
-    exigir(!novo.gatilho().dependeDe(id), "A rotina não pode esperar por ela mesma");
-    for (var execucao : List.copyOf(execucoes.values()))
-      if (execucao.estado() == Execucao.Estado.ABERTA)
-        guardar(execucao.com(execucao.etapas().trocarPor(novo.etapas())));
-    plano = novo;
-  }
-
-  /** Marca a hora de hoje quando a atividade anterior termina. Vale uma vez por dia. */
-  public boolean liberarApos(Id atividade, LocalDateTime conclusao) {
-    if (!plano.gatilho().dependeDe(atividade)) return false;
-    var comeco = conclusao.plusMinutes(plano.gatilho().minutosDepois()).withSecond(0).withNano(0);
-    var execucao = noDia(comeco.toLocalDate());
-    if (!pendente(comeco.toLocalDate()) || execucao.liberadaPara().isPresent()) return false;
-    guardar(execucao.liberada(comeco));
-    return true;
-  }
-
-  private Execucao noDia(LocalDate dia) {
-    var execucao = execucoes.get(dia);
-    return execucao == null ? Execucao.aberta(dia, Etapas.de(plano.etapas())) : execucao;
-  }
-
-  private void guardar(Execucao execucao) {
-    execucoes.put(execucao.dia(), execucao);
-  }
-
-  private void exigirPendente(LocalDate dia) {
-    exigir(pendente(dia), "A rotina não está aberta nesse dia");
-  }
-
-  public Optional<LocalTime> horario(LocalDate dia) {
-    return noDia(dia).liberadaPara().map(LocalDateTime::toLocalTime).or(plano.gatilho()::hora);
-  }
-
-  public Etapas etapas(LocalDate dia) {
-    return noDia(dia).etapas();
-  }
-
-  public String pista(LocalDate dia) {
-    return noDia(dia).pista();
-  }
-
-  public Optional<String> proximoPasso(LocalDate dia) {
-    return pista(dia).isEmpty() ? etapas(dia).proxima() : Optional.of(pista(dia));
+  public void revisar(Titulo novoNome, Recorrencia novosDias) {
+    nome = Objects.requireNonNull(novoNome);
+    dias = Objects.requireNonNull(novosDias);
   }
 
   public Id id() {
     return id;
   }
 
-  public String titulo() {
-    return plano.titulo().texto();
+  public Titulo nome() {
+    return nome;
   }
 
-  public PlanoDeRotina plano() {
-    return plano;
+  public Recorrencia dias() {
+    return dias;
   }
 
-  public boolean pausada() {
-    return pausada;
+  public LocalDate inicio() {
+    return inicio;
   }
 
-  public List<Execucao> execucoes() {
-    return new ArrayList<>(execucoes.values());
+  public Map<LocalDate, Boolean> excecoes() {
+    return Map.copyOf(excecoes);
   }
 }

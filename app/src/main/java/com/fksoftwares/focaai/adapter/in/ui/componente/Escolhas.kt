@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Schedule
@@ -364,7 +365,7 @@ fun EscolhaDeRepeticao(
 }
 
 @Composable
-private fun DiasDaSemana(escolhidos: Set<DayOfWeek>, aoMudar: (Set<DayOfWeek>) -> Unit) {
+fun DiasDaSemana(escolhidos: Set<DayOfWeek>, aoMudar: (Set<DayOfWeek>) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         DayOfWeek.entries.forEach { dia ->
             val marcado = dia in escolhidos
@@ -401,15 +402,39 @@ private fun DiasDaSemana(escolhidos: Set<DayOfWeek>, aoMudar: (Set<DayOfWeek>) -
 @Composable
 fun EscolhaDeAviso(modo: ModoDeAviso, aoEscolher: (ModoDeAviso) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Como avisar?", style = MaterialTheme.typography.titleSmall)
-        Segmentos(
+        Text("Me chamar com", style = MaterialTheme.typography.titleSmall)
+        Opcoes(
             listOf(
-                ModoDeAviso.SILENCIO to "Não avisar",
-                ModoDeAviso.NOTIFICACAO to "Notificar",
+                ModoDeAviso.PUSH to "Push",
                 ModoDeAviso.ALARME to "Alarme",
+                ModoDeAviso.OS_DOIS to "Os dois",
+                ModoDeAviso.SILENCIO to "Nada",
             ),
             modo,
             aoEscolher = aoEscolher,
         )
     }
+}
+
+@Composable
+fun EscolhaDeValor(
+    rotulo: String,
+    centavos: Long,
+    vazio: String = "Não sei",
+    aoEscolher: (Long) -> Unit,
+) {
+    var aberto by remember { mutableStateOf(false) }
+    LinhaDeEscolha(
+        Icons.Rounded.Payments,
+        rotulo,
+        if (centavos == 0L) vazio else Dinheiro.centavos(centavos).texto(),
+        aoLimpar = if (centavos > 0) ({ aoEscolher(0) }) else null,
+    ) {
+        aberto = true
+    }
+    if (aberto)
+        DialogoDeValor(rotulo, { aberto = false }) {
+            aoEscolher(it)
+            aberto = false
+        }
 }

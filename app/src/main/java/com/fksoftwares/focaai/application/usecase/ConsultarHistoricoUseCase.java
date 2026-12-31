@@ -3,28 +3,27 @@ package com.fksoftwares.focaai.application.usecase;
 import com.fksoftwares.focaai.application.port.in.ConsultarHistoricoPort;
 import com.fksoftwares.focaai.application.port.out.ArquivoPort;
 import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
-import com.fksoftwares.focaai.application.port.out.TarefaRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.domain.historico.Panorama;
 import com.fksoftwares.focaai.domain.historico.PercepcaoDeTempoService;
 import com.fksoftwares.focaai.domain.historico.Periodo;
 import com.fksoftwares.focaai.domain.historico.SugestaoDeEstimativa;
 import com.fksoftwares.focaai.domain.shared.Id;
-import com.fksoftwares.focaai.domain.tarefa.Tarefa;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 public final class ConsultarHistoricoUseCase implements ConsultarHistoricoPort {
   private final HistoricoRepositoryPort historico;
-  private final TarefaRepositoryPort tarefas;
+  private final ItemRepositoryPort itens;
   private final ArquivoPort arquivo;
   private final PercepcaoDeTempoService percepcao = new PercepcaoDeTempoService();
   private final RelatorioDoHistorico relatorio = new RelatorioDoHistorico();
 
   public ConsultarHistoricoUseCase(
-      HistoricoRepositoryPort historico, TarefaRepositoryPort tarefas, ArquivoPort arquivo) {
+      HistoricoRepositoryPort historico, ItemRepositoryPort itens, ArquivoPort arquivo) {
     this.historico = historico;
-    this.tarefas = tarefas;
+    this.itens = itens;
     this.arquivo = arquivo;
   }
 
@@ -35,15 +34,15 @@ public final class ConsultarHistoricoUseCase implements ConsultarHistoricoPort {
 
   @Override
   public List<SugestaoDeEstimativa> sugestoesDeEstimativa() {
-    return tarefas.todas().stream()
-        .filter(Tarefa::aberta)
+    return itens.todos().stream()
+        .filter(item -> item.tipo().aceitaFoco())
         .map(
-            tarefa ->
+            item ->
                 percepcao.comparar(
-                    tarefa.id(),
-                    tarefa.titulo(),
-                    tarefa.plano().minutosEstimados(),
-                    historico.sobre(tarefa.id())))
+                    item.id(),
+                    item.titulo(),
+                    item.plano().detalhes().minutos(),
+                    historico.sobre(item.id())))
         .flatMap(Optional::stream)
         .collect(Collectors.toList());
   }

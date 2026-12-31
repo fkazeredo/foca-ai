@@ -8,16 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -50,15 +48,13 @@ private val Abas =
     listOf(
         Aba("hoje", "Hoje", Icons.Rounded.Home),
         Aba("agenda", "Agenda", Icons.Rounded.CalendarMonth),
-        Aba("listas", "Listas", Icons.AutoMirrored.Rounded.FormatListBulleted),
-        Aba("foco", "Foco", Icons.Rounded.Timer),
-        Aba("historico", "Histórico", Icons.Rounded.BarChart),
+        Aba("tudo", "Tudo", Icons.Rounded.Widgets),
+        Aba("rotinas", "Rotinas", Icons.Rounded.Repeat),
     )
-private val ComBotaoDeCriar = setOf("hoje", "agenda", "listas")
 
-/** Barra de abas, botão de criar e a tela atual. O tour usa esta mesma estrutura. */
+/** Barra de abas, botão de anotar e a tela atual. O tour usa esta mesma estrutura. */
 @Composable
-fun Estrutura(ambiente: Ambiente, navegador: Navegador, tituloDoTour: String? = null) {
+fun Estrutura(ambiente: Ambiente, navegador: Navegador, textoDoTour: String? = null) {
     val lugar = navegador.atual
     val recados = remember { SnackbarHostState() }
     MostrarRecados(ambiente, recados)
@@ -67,23 +63,22 @@ fun Estrutura(ambiente: Ambiente, navegador: Navegador, tituloDoTour: String? = 
         snackbarHost = { SnackbarHost(recados) },
         bottomBar = { if (Abas.any { it.rota == lugar.nome }) BarraDeAbas(navegador) },
         floatingActionButton = {
-            if (lugar.nome in ComBotaoDeCriar)
-                FloatingActionButton(
-                    { navegador.criando = true },
-                    Modifier.size(68.dp).alvo("criar"),
-                    shape = MaterialTheme.shapes.large,
+            if (Abas.any { it.rota == lugar.nome })
+                ExtendedFloatingActionButton(
+                    text = { Text("Anotar", style = MaterialTheme.typography.titleSmall) },
+                    icon = { Icon(Icons.Rounded.Add, null) },
+                    onClick = { navegador.ir("anotar") },
+                    modifier = Modifier.alvo("anotar"),
                     containerColor = cores.destaque.fundo,
                     contentColor = cores.destaque.texto,
-                ) {
-                    Icon(Icons.Rounded.Add, "Criar", Modifier.size(32.dp))
-                }
+                )
         },
     ) { espaco ->
         val estados = rememberSaveableStateHolder()
         Box(Modifier.fillMaxSize().padding(espaco).consumeWindowInsets(espaco)) {
             Crossfade(lugar, label = "tela") { atual ->
                 estados.SaveableStateProvider("${atual.visita}|${atual.rota}") {
-                    Tela(atual, ambiente, navegador, tituloDoTour)
+                    Tela(atual, ambiente, navegador, textoDoTour)
                 }
             }
         }
@@ -128,26 +123,23 @@ private fun Tela(
     lugar: Lugar,
     ambiente: Ambiente,
     navegador: Navegador,
-    tituloDoTour: String?,
+    textoDoTour: String?,
 ) {
     val argumentos = lugar.argumentos
     val id = argumentos.firstOrNull()
     fun dia(indice: Int) = argumentos.getOrNull(indice)?.let(LocalDate::parse)
     when (lugar.nome) {
-        "agenda" -> AgendaTela(ambiente, navegador)
-        "listas" -> ListasTela(ambiente, navegador, id)
-        "foco" -> FocoTela(ambiente, navegador, argumentos)
-        "historico" -> HistoricoTela(ambiente, navegador)
-        "tarefa" -> TarefaTela(ambiente, navegador, id!!)
-        "tarefa-form" -> TarefaForm(ambiente, navegador, id, null, tituloDoTour)
-        "rotina" -> RotinaTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
+        "agenda" -> AgendaTela(ambiente, navegador, id)
+        "tudo" -> TudoTela(ambiente, navegador, id)
+        "rotinas" -> RotinasTela(ambiente, navegador)
         "rotina-form" -> RotinaForm(ambiente, navegador, id)
-        "compromisso-form" -> CompromissoForm(ambiente, navegador, id, dia(1))
-        "alarme-form" -> AlarmeForm(ambiente, navegador, id)
-        "compra-form" -> CompraForm(ambiente, navegador)
+        "anotar" -> AnotarTela(ambiente, navegador, argumentos, textoDoTour)
+        "item" -> ItemTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
+        "foco" -> FocoTela(ambiente, navegador)
+        "retomar" -> RetomarTela(ambiente, navegador)
         "rua" -> RuaTela(ambiente, navegador)
         "minuto" -> MinutoTela(ambiente, navegador)
-        "travado" -> TravadoTela(ambiente, navegador, id)
+        "travado" -> TravadoTela(ambiente, navegador, id, dia(1))
         "reorganizar" -> ReorganizarTela(ambiente, navegador)
         "diario" -> DiarioTela(ambiente, navegador)
         "ajustes" -> AjustesTela(ambiente, navegador)
@@ -160,14 +152,14 @@ private fun Tela(
 fun AppFoca(ambiente: Ambiente, navegador: Navegador) {
     BackHandler(navegador.podeVoltar) { navegador.voltar() }
     Estrutura(ambiente, navegador)
-    if (navegador.criando)
+    if (navegador.destravando)
         ModalBottomSheet(
-            onDismissRequest = { navegador.criando = false },
+            onDismissRequest = { navegador.destravando = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         ) {
-            OpcoesDeCriar {
-                navegador.criando = false
+            OpcoesDeDestravar {
+                navegador.destravando = false
                 navegador.ir(it)
             }
         }

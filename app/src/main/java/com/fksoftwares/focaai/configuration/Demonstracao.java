@@ -2,15 +2,17 @@ package com.fksoftwares.focaai.configuration;
 
 import android.os.SystemClock;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
-import com.fksoftwares.focaai.domain.agenda.PlanoDeCompromisso;
 import com.fksoftwares.focaai.domain.foco.Instante;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
+import com.fksoftwares.focaai.domain.item.Detalhes;
+import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.item.Quando;
+import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import com.fksoftwares.focaai.domain.tarefa.PlanoDeTarefa;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,18 +30,28 @@ public final class Demonstracao {
     var relogio = new RelogioDeExemplo(hoje.atTime(HORA_DE_EXEMPLO));
     var portas = PortasEmMemoria.silenciosas(relogio);
     var casos = new CasosDeUso(portas);
-    casos.tarefas.salvar(
+    casos.itens.salvar(
         null,
-        new PlanoDeTarefa(
-            new Titulo("Revisar proposta"),
-            hoje,
-            null,
-            30,
-            Prioridade.ESSENCIAL,
-            List.of("Abrir o arquivo", "Conferir a seção 3"),
-            ModoDeAviso.SILENCIO));
-    casos.agenda.salvar(null, compromisso("Reunião", hoje, 14, 0, 15, 0, 0));
-    casos.agenda.salvar(null, compromisso("Ensaio", hoje, 19, 30, 22, 0, 40));
+        plano(TipoDeItem.TAREFA, "Revisar proposta")
+            .quando(Quando.noDia(hoje))
+            .com(Detalhes.nenhum().durando(30).com(Prioridade.ESSENCIAL))
+            .comEtapas(List.of("Abrir o arquivo", "Conferir a seção 3")));
+    casos.itens.salvar(
+        null,
+        plano(TipoDeItem.COMPROMISSO, "Reunião")
+            .quando(Quando.em(hoje, LocalTime.of(14, 0)))
+            .com(Detalhes.nenhum().durando(60)));
+    casos.itens.salvar(
+        null,
+        plano(TipoDeItem.COMPROMISSO, "Ensaio")
+            .quando(Quando.em(hoje, LocalTime.of(19, 30)))
+            .com(Detalhes.nenhum().durando(150).saindo(0, 40)));
+    var trabalho = casos.rotinas.salvar(null, new Titulo("Trabalho"), Recorrencia.diaria());
+    casos.itens.salvar(
+        null,
+        plano(TipoDeItem.MARCO, "Fim do expediente")
+            .quando(Quando.em(hoje, LocalTime.of(18, 0)))
+            .sempreEm(trabalho));
     int[] minutosPorDia = {95, 40, 70, 55, 25, 50};
     for (int i = 0; i < minutosPorDia.length; i++)
       portas.historico.registrar(
@@ -47,22 +59,12 @@ public final class Demonstracao {
                   TipoDeRegistro.FOCO, "Revisar proposta", hoje.minusDays(i + 1L).atTime(10, 5))
               .durando(minutosPorDia[i] * 60L));
     portas.historico.registrar(
-        Registro.de(TipoDeRegistro.TAREFA_CONCLUIDA, "Enviar orçamento", hoje.atTime(11, 20)));
+        Registro.de(TipoDeRegistro.FEITO, "Enviar orçamento", hoje.atTime(11, 20)));
     return casos;
   }
 
-  private static PlanoDeCompromisso compromisso(
-      String titulo, LocalDate dia, int h, int m, int hFim, int mFim, int trajeto) {
-    return new PlanoDeCompromisso(
-        new Titulo(titulo),
-        dia,
-        LocalTime.of(h, m),
-        LocalTime.of(hFim, mFim),
-        Recorrencia.nenhuma(),
-        0,
-        trajeto,
-        0,
-        ModoDeAviso.SILENCIO);
+  private static PlanoDeItem plano(TipoDeItem tipo, String titulo) {
+    return PlanoDeItem.de(tipo, new Titulo(titulo)).avisando(ModoDeAviso.SILENCIO, false);
   }
 
   private static final class RelogioDeExemplo implements RelogioPort {

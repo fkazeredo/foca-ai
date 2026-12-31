@@ -18,12 +18,14 @@ import com.fksoftwares.focaai.configuration.CasosDeUso
 import com.fksoftwares.focaai.configuration.Demonstracao
 import com.fksoftwares.focaai.domain.foco.Alvo
 import com.fksoftwares.focaai.domain.foco.MetodoDeFoco
+import com.fksoftwares.focaai.domain.item.Detalhes
+import com.fksoftwares.focaai.domain.item.Grupo
+import com.fksoftwares.focaai.domain.item.PlanoDeItem
+import com.fksoftwares.focaai.domain.item.Quando
+import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.preferencia.Preferencias
-import com.fksoftwares.focaai.domain.rotina.Gatilho
-import com.fksoftwares.focaai.domain.rotina.PlanoDeRotina
 import com.fksoftwares.focaai.domain.saida.Orcamento
 import com.fksoftwares.focaai.domain.shared.Dinheiro
-import com.fksoftwares.focaai.domain.shared.ModoDeAviso
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
 import java.time.LocalDate
@@ -43,21 +45,17 @@ class LayoutTest {
 
     private fun exemplo(): CasosDeUso {
         val casos = Demonstracao.montar(hoje)
-        casos.rotinas.salvar(
-            null,
-            PlanoDeRotina(
-                Titulo("Sair de casa"),
-                hoje,
-                Recorrencia.diasUteis(),
-                Gatilho.`as`(LocalTime.of(7, 30)),
-                15,
-                listOf("Chaves", "Carteira"),
-                ModoDeAviso.NOTIFICACAO,
-            ),
+        fun guardar(plano: PlanoDeItem) = casos.itens.salvar(null, plano)
+        fun plano(tipo: TipoDeItem, titulo: String) = PlanoDeItem.de(tipo, Titulo(titulo))
+        guardar(plano(TipoDeItem.REMEDIO, "Vitamina").quando(Quando.em(hoje, LocalTime.of(20, 0))))
+        guardar(
+            plano(TipoDeItem.CONTA, "Internet")
+                .quando(Quando.em(hoje, LocalTime.of(9, 0)).repetindo(Recorrencia.mensal()))
+                .com(Detalhes.nenhum().custando(Dinheiro.reais(120)))
         )
-        casos.alarmes.salvar(null, Titulo("Levantar"), LocalTime.of(6, 45), Recorrencia.diasUteis())
-        casos.compras.incluir(Titulo("Café"))
-        casos.desejos.guardar(Titulo("Pedal de guitarra"), Dinheiro.reais(850), 48)
+        guardar(plano(TipoDeItem.LISTA, "Mercado").comEtapas(listOf("Café", "Pão")))
+        guardar(plano(TipoDeItem.LEMBRETE, "Mandar foto").quando(Quando.noDia(hoje)))
+        casos.decisoes.guardar(Titulo("Pedal de guitarra"), Dinheiro.reais(850), 48)
         casos.foco.anotar("Comprar cordas")
         return casos
     }
@@ -78,33 +76,34 @@ class LayoutTest {
     }
 
     private fun rotas(casos: CasosDeUso): Map<String, String> {
-        val tarefa = casos.tarefas.listar().first().id()
+        val itens = casos.itens.listar()
+        val tarefa = itens.first { it.tipo() == TipoDeItem.TAREFA }.id()
         val rotina = casos.rotinas.listar().first().id()
-        return linkedMapOf(
-            "hoje" to "hoje",
-            "agenda" to "agenda",
-            "listas" to "listas",
-            "listas-rotinas" to "listas/rotinas",
-            "listas-alarmes" to "listas/alarmes",
-            "listas-compras" to "listas/compras",
-            "foco-preparar" to "foco",
-            "historico" to "historico",
-            "tarefa" to "tarefa/$tarefa",
-            "tarefa-form" to "tarefa-form",
-            "tarefa-editar" to "tarefa-form/$tarefa",
-            "rotina" to "rotina/$rotina/$hoje",
-            "rotina-form" to "rotina-form/$rotina",
-            "compromisso-form" to "compromisso-form",
-            "alarme-form" to "alarme-form",
-            "compra-form" to "compra-form",
-            "rua-combinar" to "rua",
-            "minuto" to "minuto",
-            "travado" to "travado/$tarefa",
-            "reorganizar" to "reorganizar",
-            "diario" to "diario",
-            "ajustes" to "ajustes",
-            "copia" to "copia",
-        )
+        val telas =
+            linkedMapOf(
+                "hoje" to "hoje",
+                "agenda" to "agenda",
+                "agenda-passado" to "agenda/passado",
+                "rotinas" to "rotinas",
+                "rotina-form" to "rotina-form/$rotina",
+                "rotina-nova" to "rotina-form",
+                "foco-vazio" to "foco",
+                "anotar" to "anotar",
+                "anotar-editar" to "anotar/editar/$tarefa",
+                "anotar-rotina" to "anotar/rotina/$rotina",
+                "rua-combinar" to "rua",
+                "minuto" to "minuto",
+                "travado" to "travado/$tarefa/$hoje",
+                "retomar" to "retomar",
+                "reorganizar" to "reorganizar",
+                "diario" to "diario",
+                "ajustes" to "ajustes",
+                "copia" to "copia",
+            )
+        Grupo.entries.forEach { telas["tudo-$it"] = "tudo/$it" }
+        TipoDeItem.entries.forEach { telas["anotar-$it"] = "anotar/tipo/$it" }
+        itens.forEach { telas["item-${it.tipo()}"] = "item/${it.id()}/$hoje" }
+        return telas
     }
 
     private fun percorrer(escala: Float, sufixo: String) {
@@ -119,7 +118,12 @@ class LayoutTest {
             defeitos += tela.defeitosDeLayout().map { "$nome: $it" }
         }
         rotas(casos).forEach { (nome, destino) -> conferir(nome, destino) }
-        casos.foco.iniciar(Titulo("Revisar proposta"), Alvo.livre(), MetodoDeFoco.POMODORO)
+        val tarefa = casos.itens.listar().first { it.tipo() == TipoDeItem.TAREFA }
+        casos.foco.iniciar(
+            Titulo(tarefa.titulo()),
+            Alvo.item(tarefa.id(), hoje),
+            MetodoDeFoco.POMODORO,
+        )
         casos.saidas.iniciar(
             Orcamento(Dinheiro.reais(200), Dinheiro.reais(50)),
             LocalTime.of(1, 0),
@@ -147,7 +151,7 @@ class LayoutTest {
         rotas(casos).forEach { (nome, destino) ->
             rota = destino
             tela.waitForIdle()
-            if (nome in setOf("hoje", "foco-preparar", "historico")) fotografar("$nome-letra-dobrada")
+            if (nome in setOf("hoje", "anotar-TAREFA", "agenda-passado")) fotografar("$nome-letra-dobrada")
         }
     }
 }

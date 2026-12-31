@@ -1,6 +1,7 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.componente
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,11 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 
 private val Margem = 20.dp
 
-/** Página de uma aba: título grande e lista rolável, com folga para o botão de criar. */
+/** Página de uma aba: título grande e lista rolável, com folga para o botão de anotar. */
 @Composable
 fun PaginaDeAba(
     titulo: String,
@@ -66,12 +68,13 @@ fun PaginaDeAba(
     }
 }
 
-/** Página aberta por cima das abas. */
+/** Página aberta por cima das abas. O rodapé fica sempre à vista, mesmo com o teclado aberto. */
 @Composable
 fun PaginaInterna(
     titulo: String,
     aoVoltar: () -> Unit,
     acoes: @Composable RowScope.() -> Unit = {},
+    rodape: (@Composable () -> Unit)? = null,
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -88,12 +91,15 @@ fun PaginaInterna(
             acoes()
         }
         Column(
-            Modifier.fillMaxSize()
+            Modifier.weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(start = Margem, end = Margem, top = 12.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = conteudo,
         )
+        if (rodape != null)
+            Box(Modifier.fillMaxWidth().padding(horizontal = Margem, vertical = 12.dp)) { rodape() }
     }
 }
 
@@ -134,3 +140,8 @@ fun Formulario(
         )
     }
 }
+
+/** Fica no topo de todas as abas, sempre no mesmo lugar. */
+@Composable
+fun BotaoDestravar(navegador: Navegador) =
+    BotaoSuave("Destravar", Modifier.alvo("destravar")) { navegador.destravando = true }

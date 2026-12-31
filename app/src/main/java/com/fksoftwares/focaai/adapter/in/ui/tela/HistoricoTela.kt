@@ -18,12 +18,11 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Air
-import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Snooze
 import androidx.compose.material.icons.rounded.Timer
@@ -59,8 +58,13 @@ import com.fksoftwares.focaai.domain.historico.TipoDeRegistro
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro.*
 import java.time.LocalDate
 
+/** O lado "Já foi" da agenda. */
 @Composable
-fun HistoricoTela(ambiente: Ambiente, navegador: Navegador) {
+fun HistoricoTela(
+    ambiente: Ambiente,
+    navegador: Navegador,
+    topo: LazyListScope.() -> Unit,
+) {
     var tamanho by rememberSaveable { mutableStateOf(Tamanho.SEMANA) }
     var dia by rememberSaveable { mutableStateOf(LocalDate.now()) }
     val periodo = Periodo.de(tamanho, dia)
@@ -70,7 +74,14 @@ fun HistoricoTela(ambiente: Ambiente, navegador: Navegador) {
     }
     val panorama = ambiente.historico.panorama().observar() ?: return
     val sugestoes = ambiente.historico.sugestoes().observar().orEmpty()
-    PaginaDeAba("Histórico", acoes = { MenuDoHistorico(ambiente, navegador, periodo) }) {
+    PaginaDeAba(
+        "Agenda",
+        acoes = {
+            BotaoDestravar(navegador)
+            MenuDoHistorico(ambiente, navegador, periodo)
+        },
+    ) {
+        topo()
         item(key = "modo") {
             Segmentos(
                 listOf(Tamanho.DIA to "Dia", Tamanho.SEMANA to "Semana", Tamanho.MES to "Mês"),
@@ -185,8 +196,8 @@ private fun Barras(panorama: Panorama) {
 @Composable
 private fun Numeros(panorama: Panorama) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Numero(panorama.quantos(TAREFA_CONCLUIDA), "tarefas", Modifier.weight(1f))
-        Numero(panorama.quantos(ROTINA_CONCLUIDA), "rotinas", Modifier.weight(1f))
+        Numero(panorama.quantos(FEITO), "feitos", Modifier.weight(1f))
+        Numero(panorama.quantos(PULADO), "pulados", Modifier.weight(1f))
         Numero(panorama.quantos(ADIAMENTO), "adiados", Modifier.weight(1f))
     }
 }
@@ -231,12 +242,11 @@ private fun LazyListScope.registros(panorama: Panorama) {
 private fun LinhaDeRegistro(registro: Registro) {
     val (icone, par) =
         when (registro.tipo()) {
-            TAREFA_CONCLUIDA -> Icons.Rounded.Check to cores.rotina
-            ROTINA_CONCLUIDA -> Icons.Rounded.Repeat to cores.rotina
+            FEITO -> Icons.Rounded.Check to cores.rotina
+            PULADO -> Icons.Rounded.SkipNext to cores.compra
             FOCO -> Icons.Rounded.Timer to cores.tarefa
             DESCANSO -> Icons.Rounded.Coffee to cores.tarefa
             ADIAMENTO -> Icons.Rounded.Snooze to cores.alarme
-            ALARME_DISPENSADO -> Icons.Rounded.Alarm to cores.alarme
             DISTRACAO -> Icons.Rounded.Edit to cores.alarme
             SAIDA -> Icons.AutoMirrored.Rounded.DirectionsWalk to cores.compromisso
             PAUSA -> Icons.Rounded.Air to cores.tarefa
@@ -259,12 +269,11 @@ private fun LinhaDeRegistro(registro: Registro) {
 
 private fun detalhe(registro: Registro): String =
     when (registro.tipo()) {
-        TAREFA_CONCLUIDA -> "Tarefa concluída"
-        ROTINA_CONCLUIDA -> "Rotina concluída"
+        FEITO -> "Feito"
+        PULADO -> "Pulado"
         FOCO -> "${duracao(registro.segundos() / 60)} de foco"
         DESCANSO -> "${duracao(registro.segundos() / 60)} de descanso"
-        ADIAMENTO -> "Adiado por 10 min"
-        ALARME_DISPENSADO -> "Alarme"
+        ADIAMENTO -> "Adiado"
         DISTRACAO -> "Anotado para depois"
         SAIDA -> "Gastou ${registro.valor().texto()}"
         COMPRA_ADIADA -> "Compra adiada"

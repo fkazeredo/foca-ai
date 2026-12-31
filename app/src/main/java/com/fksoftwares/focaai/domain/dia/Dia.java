@@ -1,95 +1,36 @@
 package com.fksoftwares.focaai.domain.dia;
 
-import com.fksoftwares.focaai.domain.agenda.Compromisso;
-import com.fksoftwares.focaai.domain.rotina.Rotina;
-import com.fksoftwares.focaai.domain.shared.Prioridade;
-import com.fksoftwares.focaai.domain.tarefa.Tarefa;
-import java.time.Duration;
+import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.item.TipoDeItem;
+import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.OptionalLong;
+import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-/** Tudo o que pertence a uma data, vindo de três agregados diferentes. */
+/** Um dia montado: o que é só dele e o que as rotinas daquele dia trazem. */
 public final class Dia {
+  /** Depois disso, o que não teve resposta passa a "falta confirmar". */
+  private static final int MINUTOS_PARA_RESPONDER = 30;
+
   private final LocalDate data;
   private final List<ItemDoDia> itens;
-  private final List<Compromisso> compromissos;
 
-  public Dia(
-      LocalDate data, List<Tarefa> tarefas, List<Rotina> rotinas, List<Compromisso> compromissos) {
+  public Dia(LocalDate data, List<Item> todos, Rotinas rotinas) {
     this.data = data;
-    this.compromissos =
-        compromissos.stream()
-            .filter(compromisso -> compromisso.ocorre(data))
-            .sorted(Comparator.comparing(compromisso -> compromisso.comecaEm(data)))
-            .collect(Collectors.toList());
-    var lista = new ArrayList<ItemDoDia>();
-    for (var tarefa : tarefas) if (pertence(tarefa)) lista.add(item(tarefa));
-    for (var rotina : rotinas) if (rotina.acontece(data)) lista.add(item(rotina));
-    for (var compromisso : this.compromissos) lista.add(item(compromisso));
-    lista.sort(
-        Comparator.comparing((ItemDoDia item) -> item.comeca().orElse(data.plusDays(1).atStartOfDay()))
-            .thenComparing(ItemDoDia::prioridade));
-    this.itens = List.copyOf(lista);
-  }
-
-  private boolean pertence(Tarefa tarefa) {
-    var dia = tarefa.concluidaEm().map(LocalDateTime::toLocalDate).or(tarefa.plano()::dia);
-    return dia.filter(data::equals).isPresent();
-  }
-
-  private ItemDoDia item(Tarefa tarefa) {
-    var comeca = tarefa.plano().hora().map(data::atTime).orElse(null);
-    int minutos = tarefa.plano().minutosEstimados();
-    return new ItemDoDia(
-        ItemDoDia.Tipo.TAREFA,
-        tarefa.id(),
-        data,
-        tarefa.titulo(),
-        comeca,
-        comeca == null || minutos == 0 ? null : comeca.plusMinutes(minutos),
-        null,
-        tarefa.proximoPasso().orElse(null),
-        tarefa.plano().prioridade(),
-        tarefa.fixada(),
-        !tarefa.aberta());
-  }
-
-  private ItemDoDia item(Rotina rotina) {
-    var comeca = rotina.horario(data).map(data::atTime).orElse(null);
-    int minutos = rotina.plano().minutosEstimados();
-    return new ItemDoDia(
-        ItemDoDia.Tipo.ROTINA,
-        rotina.id(),
-        data,
-        rotina.titulo(),
-        comeca,
-        comeca == null || minutos == 0 ? null : comeca.plusMinutes(minutos),
-        null,
-        rotina.proximoPasso(data).orElse(null),
-        Prioridade.NORMAL,
-        false,
-        !rotina.pendente(data));
-  }
-
-  private ItemDoDia item(Compromisso compromisso) {
-    return new ItemDoDia(
-        ItemDoDia.Tipo.COMPROMISSO,
-        compromisso.id(),
-        data,
-        compromisso.titulo(),
-        compromisso.comecaEm(data),
-        compromisso.terminaEm(data),
-        compromisso.plano().minutosDeTrajeto() == 0 ? null : compromisso.saiEm(data),
-        null,
-        Prioridade.ESSENCIAL,
-        false,
-        false);
+    this.itens =
+        todos.stream()
+            .filter(item -> item.acontece(data, rotinas))
+            .map(item -> new ItemDoDia(item, data))
+            .sorted(
+                Comparator.comparing(
+                        (ItemDoDia item) -> item.comeca().orElse(data.plusDays(2).atStartOfDay()))
+                    .thenComparing(item -> item.item().plano().detalhes().prioridade()))
+            .collect(Collectors.toUnmodifiableList());
   }
 
   public LocalDate data() {
@@ -100,29 +41,60 @@ public final class Dia {
     return itens;
   }
 
-  public List<ItemDoDia> comHora() {
-    return itens.stream().filter(item -> item.comeca().isPresent()).collect(Collectors.toList());
+  public List<ItemDoDia> feitos() {
+    return filtrar(item -> !item.aberto());
   }
 
-  /** Vazio quando não há mais nada marcado. Zero quando já é hora de se preparar. */
-  public OptionalLong minutosLivres(LocalDateTime agora) {
-    return compromissos.stream()
-        .filter(compromisso -> compromisso.terminaEm(data).isAfter(agora))
-        .mapToLong(compromisso -> ate(agora, compromisso.preparaEm(data)))
-        .findFirst();
+  public List<ItemDoDia> faltaConfirmar(LocalDateTime agora) {
+    return filtrar(
+        item ->
+            item.aberto()
+                && item.tipo().pedeResposta()
+                && item.comeca().filter(hora -> hora.isBefore(limite(agora))).isPresent());
   }
 
-  private long ate(LocalDateTime agora, LocalDateTime limite) {
-    return Math.max(0, Duration.between(agora.truncatedTo(ChronoUnit.MINUTES), limite).toMinutes());
+  public List<ItemDoDia> daquiParaFrente(LocalDateTime agora) {
+    return filtrar(item -> item.aberto() && item.comeca().isPresent() && !passou(item, agora));
   }
 
-  /** Compromissos que se sobrepõem, em pares, na ordem do dia. */
+  private boolean passou(ItemDoDia item, LocalDateTime agora) {
+    return item.tipo().pedeResposta()
+        ? item.comeca().orElseThrow().isBefore(limite(agora))
+        : !item.ocupaAte().isAfter(agora);
+  }
+
+  private LocalDateTime limite(LocalDateTime agora) {
+    return agora.minusMinutes(MINUTOS_PARA_RESPONDER);
+  }
+
+  public List<ItemDoDia> quandoDer() {
+    return filtrar(item -> item.aberto() && item.comeca().isEmpty());
+  }
+
+  /** Até quando dá para fazer outra coisa. Vazio quando não há mais nada marcado. */
+  public Optional<LocalDateTime> livreAte(LocalDateTime agora) {
+    return daquiParaFrente(agora).stream()
+        .filter(item -> item.tipo() != TipoDeItem.CONTA && item.tipo() != TipoDeItem.DESEJO)
+        .filter(item -> item.tipo().ocupaTempo() || item.comeca().orElseThrow().isAfter(agora))
+        .map(item -> item.interrompe().orElseThrow())
+        .map(hora -> hora.isBefore(agora) ? agora : hora)
+        .min(Comparator.naturalOrder());
+  }
+
+  /** O que se sobrepõe entre compromissos e marcos com duração, em pares. */
   public List<List<String>> conflitos() {
+    var ocupados =
+        filtrar(
+            item -> item.aberto() && item.tipo().ocupaTempo() && item.termina().isPresent());
     var pares = new ArrayList<List<String>>();
-    for (int i = 0; i < compromissos.size(); i++)
-      for (int j = i + 1; j < compromissos.size(); j++)
-        if (compromissos.get(i).conflitaCom(compromissos.get(j), data))
-          pares.add(List.of(compromissos.get(i).titulo(), compromissos.get(j).titulo()));
+    for (int i = 0; i < ocupados.size(); i++)
+      for (int j = i + 1; j < ocupados.size(); j++)
+        if (ocupados.get(i).conflitaCom(ocupados.get(j)))
+          pares.add(List.of(ocupados.get(i).titulo(), ocupados.get(j).titulo()));
     return pares;
+  }
+
+  private List<ItemDoDia> filtrar(Predicate<ItemDoDia> criterio) {
+    return itens.stream().filter(criterio).collect(Collectors.toList());
   }
 }

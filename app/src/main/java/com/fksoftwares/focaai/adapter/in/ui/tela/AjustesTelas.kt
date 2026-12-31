@@ -80,7 +80,7 @@ fun AjustesTela(ambiente: Ambiente, navegador: Navegador) {
                 ajustes.mudar { it.comDicas(sim) }
             }
         }
-        BotaoSuave("Testar um alarme", Modifier.fillMaxWidth()) { ajustes.testarAlarme() }
+        BotaoSuave("Testar um aviso", Modifier.fillMaxWidth()) { ajustes.testarAviso() }
         Secao("Seus dados")
         Cartoes {
             Interruptor(
@@ -154,6 +154,14 @@ private fun pendencias(contexto: Context): List<Pendencia> {
                     "Alarme em tela cheia desligado",
                     "Com o celular bloqueado, o alarme aparece só como notificação.",
                     Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pacote),
+                )
+            )
+        if (!Settings.canDrawOverlays(contexto))
+            add(
+                Pendencia(
+                    "Cartão na tela desligado",
+                    "O que não pode faltar aparece por cima de outros apps se você permitir.",
+                    permitirCartao(contexto),
                 )
             )
     }

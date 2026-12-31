@@ -20,17 +20,11 @@ public final class AvisosReceiver extends BroadcastReceiver {
             case AvisoIntent.ENTREGAR:
               avisos.entregar(aviso);
               break;
-            case AvisoIntent.SONECA:
-              avisos.entregarSoneca(aviso);
-              break;
-            case AvisoIntent.ADIAR:
-              avisos.adiar(aviso);
-              break;
-            case AvisoIntent.CONCLUIR:
-              avisos.concluir(aviso);
+            case AvisoIntent.RESPONDER:
+              avisos.responder(aviso, AvisoIntent.lerResposta(intent));
               break;
             default:
-              avisos.dispensar(aviso);
+              avisos.pararSom(aviso);
           }
         },
         pendente::finish);

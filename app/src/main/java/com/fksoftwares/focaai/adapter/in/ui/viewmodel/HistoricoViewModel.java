@@ -49,7 +49,7 @@ public final class HistoricoViewModel {
 
   public void usarEstimativa(SugestaoDeEstimativa sugestao, Periodo periodo) {
     ambiente.fazer(
-        () -> casos.tarefas.ajustarEstimativa(sugestao.tarefa(), sugestao.minutosReais()),
+        () -> casos.itens.ajustarEstimativa(sugestao.tarefa(), sugestao.minutosReais()),
         () -> {
           carregar(periodo);
           ambiente.avisar("Estimativa atualizada");

@@ -17,15 +17,11 @@ public final class PortasEmMemoria {
   public static Portas com(
       RelogioPort relogio, AgendadorDeAvisosPort agendador, NotificadorPort notificador) {
     var portas = new Portas();
-    portas.tarefas = new TarefaMemoriaAdapter();
+    portas.itens = new ItemMemoriaAdapter();
     portas.rotinas = new RotinaMemoriaAdapter();
-    portas.compromissos = new CompromissoMemoriaAdapter();
-    portas.alarmes = new AlarmeMemoriaAdapter();
     portas.sessoes = new SessaoDeFocoMemoriaAdapter();
     portas.distracoes = new DistracaoMemoriaAdapter();
     portas.saidas = new SaidaMemoriaAdapter();
-    portas.desejos = new DesejoMemoriaAdapter();
-    portas.compras = new ItemDeCompraMemoriaAdapter();
     portas.historico = new HistoricoMemoriaAdapter();
     portas.diario = new DiarioMemoriaAdapter();
     portas.preferencias = new PreferenciasMemoriaAdapter();

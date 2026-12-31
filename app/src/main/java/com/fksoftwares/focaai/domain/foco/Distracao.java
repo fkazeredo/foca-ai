@@ -4,10 +4,13 @@ import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
+import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.item.Quando;
+import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import com.fksoftwares.focaai.domain.tarefa.PlanoDeTarefa;
-import com.fksoftwares.focaai.domain.tarefa.Tarefa;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /** Ideia que apareceu no meio de outra coisa e foi guardada para depois. */
@@ -32,9 +35,10 @@ public final class Distracao {
     return Registro.de(TipoDeRegistro.DISTRACAO, texto.texto(), anotadaEm).sobre(id);
   }
 
-  public Tarefa virarTarefa() {
+  public Item virarTarefa(LocalDate hoje) {
     descartar();
-    return Tarefa.nova(PlanoDeTarefa.somente(texto));
+    return Item.novo(
+        PlanoDeItem.de(TipoDeItem.TAREFA, texto).quando(Quando.noDia(hoje)));
   }
 
   public void descartar() {

@@ -17,9 +17,8 @@ public final class Ambiente extends ViewModel {
 
   public final HojeViewModel hoje;
   public final AgendaViewModel agenda;
-  public final ListasViewModel listas;
-  public final TarefaViewModel tarefa;
-  public final RotinaViewModel rotina;
+  public final TudoViewModel tudo;
+  public final ItemViewModel item;
   public final FocoViewModel foco;
   public final RuaViewModel rua;
   public final HistoricoViewModel historico;
@@ -30,9 +29,8 @@ public final class Ambiente extends ViewModel {
     this.telaPrincipal = telaPrincipal;
     hoje = new HojeViewModel(this, casos);
     agenda = new AgendaViewModel(this, casos);
-    listas = new ListasViewModel(this, casos);
-    tarefa = new TarefaViewModel(this, casos);
-    rotina = new RotinaViewModel(this, casos);
+    tudo = new TudoViewModel(this, casos);
+    item = new ItemViewModel(this, casos);
     foco = new FocoViewModel(this, casos);
     rua = new RuaViewModel(this, casos);
     historico = new HistoricoViewModel(this, casos);

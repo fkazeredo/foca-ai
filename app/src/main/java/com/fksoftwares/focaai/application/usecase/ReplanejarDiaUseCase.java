@@ -1,40 +1,49 @@
 package com.fksoftwares.focaai.application.usecase;
 
-import com.fksoftwares.focaai.application.port.in.GerenciarTarefasPort;
+import com.fksoftwares.focaai.application.port.in.GerenciarItensPort;
 import com.fksoftwares.focaai.application.port.in.Replanejamento;
 import com.fksoftwares.focaai.application.port.in.ReplanejarDiaPort;
-import com.fksoftwares.focaai.application.port.out.CompromissoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
+import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.domain.dia.Dia;
-import com.fksoftwares.focaai.domain.dia.ReplanejamentoService;
+import com.fksoftwares.focaai.domain.dia.ItemDoDia;
+import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
-import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class ReplanejarDiaUseCase implements ReplanejarDiaPort {
-  private final GerenciarTarefasPort tarefas;
-  private final CompromissoRepositoryPort compromissos;
+  private final GerenciarItensPort itens;
+  private final RotinaRepositoryPort rotinas;
   private final RelogioPort relogio;
-  private final ReplanejamentoService replanejamento = new ReplanejamentoService();
 
   public ReplanejarDiaUseCase(
-      GerenciarTarefasPort tarefas, CompromissoRepositoryPort compromissos, RelogioPort relogio) {
-    this.tarefas = tarefas;
-    this.compromissos = compromissos;
+      GerenciarItensPort itens, RotinaRepositoryPort rotinas, RelogioPort relogio) {
+    this.itens = itens;
+    this.rotinas = rotinas;
     this.relogio = relogio;
   }
 
   @Override
   public Replanejamento avaliar() {
     var agora = relogio.agora();
-    var hoje = agora.toLocalDate();
-    var livres =
-        new Dia(hoje, List.of(), List.of(), compromissos.todos()).minutosLivres(agora);
-    return new Replanejamento(livres, replanejamento.avaliar(tarefas.listar(), livres, hoje));
+    var hoje = Virada.dia(agora);
+    var dia = new Dia(hoje, itens.listar(), new Rotinas(rotinas.todas()));
+    var deAntes =
+        itens.listar().stream()
+            .filter(item -> item.atrasado(hoje))
+            .map(item -> new ItemDoDia(item, hoje));
+    var deHoje =
+        Stream.concat(dia.faltaConfirmar(agora).stream(), dia.quandoDer().stream())
+            .filter(item -> !item.item().plano().repete());
+    return new Replanejamento(
+        agora, dia.livreAte(agora), Stream.concat(deAntes, deHoje).collect(Collectors.toList()));
   }
 
   @Override
-  public void mover(Id tarefa, LocalDate dia) {
-    tarefas.reagendar(tarefa, dia);
+  public void mover(Id item, LocalDate dia) {
+    itens.mudarDeDia(item, dia);
   }
 }

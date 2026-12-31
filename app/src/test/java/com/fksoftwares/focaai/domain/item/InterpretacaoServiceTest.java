@@ -1,0 +1,54 @@
+package com.fksoftwares.focaai.domain.item;
+
+import static org.junit.Assert.*;
+
+import java.time.*;
+import java.util.List;
+import java.util.Optional;
+import org.junit.Test;
+
+public class InterpretacaoServiceTest {
+  private static final LocalDate SEGUNDA = LocalDate.of(2027, 1, 4);
+
+  private Interpretacao de(String texto) {
+    return new InterpretacaoService().entender(texto, SEGUNDA);
+  }
+
+  @Test
+  public void reconheceOTipoPelasPalavras() {
+    assertEquals(TipoDeItem.LEMBRETE, de("Ligar pro Caio e dar os parabéns").tipo());
+    assertEquals(TipoDeItem.CONTA, de("Pagar a luz").tipo());
+    assertEquals(TipoDeItem.REMEDIO, de("Tomar vitamina 8h").tipo());
+    assertEquals(TipoDeItem.DESEJO, de("Quero um pedal novo").tipo());
+    assertEquals(TipoDeItem.LEMBRETE, de("Comprar pão").tipo());
+    assertEquals(TipoDeItem.TAREFA, de("Montar a proposta").tipo());
+    assertEquals(TipoDeItem.TAREFA, de("Malabarismo com aulas").tipo());
+  }
+
+  @Test
+  public void tiraDiaEHoraDoTitulo() {
+    var ensaio = de("Ensaio amanhã 20h");
+    assertEquals("Ensaio", ensaio.titulo());
+    assertEquals(Optional.of(LocalDate.of(2027, 1, 5)), ensaio.data());
+    assertEquals(Optional.of(LocalTime.of(20, 0)), ensaio.hora());
+    var dentista = de("Dentista sexta às 15:30");
+    assertEquals("Dentista", dentista.titulo());
+    assertEquals(TipoDeItem.COMPROMISSO, dentista.tipo());
+    assertEquals(Optional.of(LocalDate.of(2027, 1, 8)), dentista.data());
+    assertEquals(Optional.of(LocalTime.of(15, 30)), dentista.hora());
+  }
+
+  @Test
+  public void separaOsItensDaLista() {
+    var mercado = de("mercado: arroz, café e sabão");
+    assertEquals("Mercado", mercado.titulo());
+    assertEquals(List.of("Arroz", "Café", "Sabão"), mercado.itens());
+  }
+
+  @Test
+  public void numeroQueNaoEhHoraFicaNoTitulo() {
+    assertEquals("Comprar 2 pilhas", de("Comprar 2 pilhas").titulo());
+    assertEquals(Optional.empty(), de("Ler 40h de conteúdo").hora());
+    assertEquals("Amanhã", de("Amanhã").titulo());
+  }
+}

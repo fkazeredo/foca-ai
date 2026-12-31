@@ -1,0 +1,205 @@
+package com.fksoftwares.focaai.domain.item;
+
+import static org.junit.Assert.*;
+
+import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
+import com.fksoftwares.focaai.domain.rotina.*;
+import com.fksoftwares.focaai.domain.shared.*;
+import java.time.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import org.junit.Test;
+
+public class ItemTest {
+  private static final LocalDate SEGUNDA = LocalDate.of(2027, 1, 4);
+  private static final LocalDate SEXTA = SEGUNDA.plusDays(4);
+  private final Rotina trabalho =
+      Rotina.nova(new Titulo("Trabalho"), Recorrencia.diasUteis(), SEGUNDA);
+  private final Rotinas rotinas = new Rotinas(List.of(trabalho));
+
+  private PlanoDeItem plano(TipoDeItem tipo, String titulo) {
+    return PlanoDeItem.de(tipo, new Titulo(titulo));
+  }
+
+  private Quando segunda(int hora, int minuto) {
+    return Quando.em(SEGUNDA, LocalTime.of(hora, minuto));
+  }
+
+  private List<Passo> passos(Item item) {
+    return item.chamadas(SEGUNDA).stream().map(Chamada::passo).collect(Collectors.toList());
+  }
+
+  @Test
+  public void itemDaRotinaAconteceNosDiasDelaEComecaNoDiaEscolhido() {
+    var item = Item.novo(plano(TipoDeItem.MARCO, "Almoço").quando(segunda(13, 0)).sempreEm(trabalho.id()));
+    assertFalse(item.acontece(SEGUNDA.minusDays(3), rotinas));
+    assertTrue(item.acontece(SEXTA, rotinas));
+    assertFalse(item.acontece(SEXTA.plusDays(1), rotinas));
+  }
+
+  @Test
+  public void desligarARotinaUmDiaNaoMexeNosOutros() {
+    var item = Item.novo(plano(TipoDeItem.MARCO, "Almoço").quando(segunda(13, 0)).sempreEm(trabalho.id()));
+    trabalho.ligarEm(SEGUNDA, false);
+    assertFalse(item.acontece(SEGUNDA, rotinas));
+    assertTrue(item.acontece(SEGUNDA.plusDays(1), rotinas));
+    trabalho.ligarEm(SEGUNDA, true);
+    assertTrue(item.acontece(SEGUNDA, rotinas));
+  }
+
+  @Test
+  public void oQueESoDeHojeContinuaMesmoComARotinaDesligada() {
+    var item = Item.novo(plano(TipoDeItem.LEMBRETE, "Avisar").quando(segunda(17, 5)).juntoDe(trabalho.id()));
+    trabalho.ligarEm(SEGUNDA, false);
+    assertTrue(item.acontece(SEGUNDA, rotinas));
+  }
+
+  @Test
+  public void aMadrugadaPertenceANoiteAnterior() {
+    var item = Item.novo(plano(TipoDeItem.MARCO, "Dormir").quando(Quando.em(SEGUNDA.plusDays(1), LocalTime.of(1, 0))));
+    assertTrue(item.acontece(SEGUNDA, rotinas));
+    assertEquals(SEGUNDA.plusDays(1).atTime(1, 0), item.momento(SEGUNDA).orElseThrow());
+    assertEquals(Optional.of(SEGUNDA.plusDays(1)), item.plano().quando().data());
+  }
+
+  @Test
+  public void cadaDiaDaRotinaTemOProprioAndamento() {
+    var item = Item.novo(plano(TipoDeItem.REMEDIO, "Vitamina").quando(segunda(8, 0)).sempreEm(trabalho.id()));
+    item.concluir(SEGUNDA, SEGUNDA.atTime(8, 3));
+    assertTrue(item.feito(SEGUNDA));
+    assertTrue(item.pendente(SEGUNDA.plusDays(1), rotinas));
+  }
+
+  @Test
+  public void confirmarContaACaixaEDesfazerDevolve() {
+    var item =
+        Item.novo(
+            plano(TipoDeItem.REMEDIO, "Vitamina")
+                .quando(segunda(8, 0))
+                .com(Detalhes.nenhum().restando(6))
+                .sempreEm(trabalho.id()));
+    item.concluir(SEGUNDA, SEGUNDA.atTime(8, 3));
+    assertEquals(5, item.plano().detalhes().quantidade());
+    assertThrows(RegraVioladaException.class, () -> item.concluir(SEGUNDA, SEGUNDA.atTime(8, 4)));
+    assertEquals(5, item.plano().detalhes().quantidade());
+    item.reabrir(SEGUNDA);
+    assertEquals(6, item.plano().detalhes().quantidade());
+  }
+
+  @Test
+  public void tarefaPerguntaEParaSozinha() {
+    var item = Item.novo(plano(TipoDeItem.TAREFA, "Enviar").quando(segunda(16, 0)));
+    assertEquals(List.of(Passo.ABERTURA, Passo.PERGUNTA), passos(item));
+  }
+
+  @Test
+  public void oQueNaoPodeFaltarInsisteAteFicarNaBarraEVoltaANoite() {
+    var item =
+        Item.novo(
+            plano(TipoDeItem.LEMBRETE, "Avisar")
+                .quando(segunda(17, 5))
+                .avisando(ModoDeAviso.OS_DOIS, true));
+    assertEquals(
+        List.of(
+            Passo.ABERTURA, Passo.PERGUNTA, Passo.INSISTENCIA, Passo.NA_BARRA, Passo.ULTIMA_CHANCE),
+        passos(item));
+    assertEquals(SEGUNDA.atTime(17, 25), item.chamadas(SEGUNDA).get(2).quando());
+  }
+
+  @Test
+  public void compromissoContaPreparoETrajeto() {
+    var item =
+        Item.novo(
+            plano(TipoDeItem.COMPROMISSO, "Dentista")
+                .quando(segunda(15, 30))
+                .com(Detalhes.nenhum().durando(60).saindo(15, 20)));
+    var chamadas = item.chamadas(SEGUNDA);
+    assertEquals(Passo.PREPARAR, chamadas.get(0).passo());
+    assertEquals(SEGUNDA.atTime(14, 55), chamadas.get(0).quando());
+    assertEquals(SEGUNDA.atTime(15, 10), chamadas.get(1).quando());
+    assertEquals(SEGUNDA.atTime(16, 30), item.terminaEm(SEGUNDA).orElseThrow());
+  }
+
+  @Test
+  public void contaAvisaNaVesperaENoDia() {
+    var item = Item.novo(plano(TipoDeItem.CONTA, "Internet").quando(segunda(9, 0)));
+    assertEquals(SEGUNDA.minusDays(1).atTime(9, 0), item.chamadas(SEGUNDA).get(0).quando());
+    assertEquals(SEGUNDA.atTime(19, 0), item.chamadas(SEGUNDA).get(2).quando());
+  }
+
+  @Test
+  public void silencioNaoChama() {
+    var item =
+        Item.novo(
+            plano(TipoDeItem.LEMBRETE, "Avisar")
+                .quando(segunda(9, 0))
+                .avisando(ModoDeAviso.SILENCIO, false));
+    assertTrue(passos(item).isEmpty());
+  }
+
+  @Test
+  public void assumirMarcaAProximaPerguntaDezMinutosDepois() {
+    var item = Item.novo(plano(TipoDeItem.LEMBRETE, "Avisar").quando(segunda(9, 0)));
+    item.assumir(SEGUNDA, SEGUNDA.atTime(9, 7, 30));
+    assertEquals(SEGUNDA.atTime(9, 17), item.chamadas(SEGUNDA).get(1).quando());
+  }
+
+  @Test
+  public void adiarParaAmanhaMudaODiaEGuardaAContagem() {
+    var item = Item.novo(plano(TipoDeItem.LEMBRETE, "Avisar").quando(segunda(9, 0)));
+    var registro = item.adiar(SEGUNDA, SEGUNDA.plusDays(1).atTime(9, 0), SEGUNDA.atTime(9, 1));
+    assertEquals(TipoDeRegistro.ADIAMENTO, registro.tipo());
+    assertFalse(item.acontece(SEGUNDA, rotinas));
+    assertTrue(item.acontece(SEGUNDA.plusDays(1), rotinas));
+    assertEquals(1, item.adiamentos(SEGUNDA.plusDays(1)));
+  }
+
+  @Test
+  public void adiarARotinaValeSoNaqueleDia() {
+    var item = Item.novo(plano(TipoDeItem.REMEDIO, "Vitamina").quando(segunda(8, 0)).sempreEm(trabalho.id()));
+    item.adiar(SEGUNDA, SEGUNDA.atTime(8, 30), SEGUNDA.atTime(8, 0));
+    assertEquals(SEGUNDA.atTime(8, 30), item.momento(SEGUNDA).orElseThrow());
+    assertEquals(SEGUNDA.plusDays(1).atTime(8, 0), item.momento(SEGUNDA.plusDays(1)).orElseThrow());
+  }
+
+  @Test
+  public void oMarcoTerminadoTrocaAPrevisaoPelaHoraReal() {
+    var ponto = Id.novo();
+    var item = Item.novo(plano(TipoDeItem.LEMBRETE, "Avisar").quando(segunda(17, 5).depoisDe(ponto)));
+    assertFalse(item.liberarApos(Id.novo(), SEGUNDA, SEGUNDA.atTime(16, 40), rotinas));
+    assertTrue(item.liberarApos(ponto, SEGUNDA, SEGUNDA.atTime(16, 40), rotinas));
+    assertEquals(SEGUNDA.atTime(16, 45), item.momento(SEGUNDA).orElseThrow());
+  }
+
+  @Test
+  public void revisarMantemEtapasFeitasETrocaAHora() {
+    var item =
+        Item.novo(
+            plano(TipoDeItem.TAREFA, "Enviar").quando(segunda(16, 0)).comEtapas(List.of("Conferir", "Enviar")));
+    item.alternarEtapa(SEGUNDA, 0);
+    item.adiar(SEGUNDA, SEGUNDA.atTime(18, 0), SEGUNDA.atTime(16, 0));
+    item.revisar(item.plano().quando(segunda(17, 0)).comEtapas(List.of("Conferir", "Escrever", "Enviar")));
+    assertEquals(1, item.etapas(SEGUNDA).feitas());
+    assertEquals(SEGUNDA.atTime(17, 0), item.momento(SEGUNDA).orElseThrow());
+    assertEquals(Optional.of("Escrever"), item.proximoPasso(SEGUNDA));
+  }
+
+  @Test
+  public void feitoFicaNoDiaEmQueFoiFeito() {
+    var item = Item.novo(plano(TipoDeItem.TAREFA, "Enviar").quando(Quando.noDia(SEGUNDA)));
+    assertTrue(item.atrasado(SEXTA));
+    item.concluir(SEXTA, SEXTA.atTime(10, 0));
+    assertTrue(item.acontece(SEXTA, rotinas));
+    assertFalse(item.acontece(SEGUNDA, rotinas));
+    assertFalse(item.atrasado(SEXTA));
+  }
+
+  @Test
+  public void camposObrigatoriosDependemDoTipo() {
+    assertThrows(RegraVioladaException.class, () -> Item.novo(plano(TipoDeItem.COMPROMISSO, "X")));
+    assertThrows(RegraVioladaException.class, () -> Item.novo(plano(TipoDeItem.REMEDIO, "X")));
+    assertThrows(RegraVioladaException.class, () -> Item.novo(plano(TipoDeItem.CONTA, "X")));
+    assertTrue(Item.novo(plano(TipoDeItem.TAREFA, "X")).semData());
+  }
+}

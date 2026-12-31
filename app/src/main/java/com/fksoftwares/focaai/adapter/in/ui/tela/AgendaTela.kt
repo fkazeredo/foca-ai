@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,8 +58,34 @@ private val AlturaDaHora = 60.dp
 private val LarguraDaHora = 52.dp
 private val AlturaMinima = 30.dp
 
+/** Quatro da manhã do dia seguinte, quando o dia vira. */
+private const val HORA_DA_VIRADA = 28
+
+/** Para a frente, o que vem; para trás, o que já foi feito. */
 @Composable
-fun AgendaTela(ambiente: Ambiente, navegador: Navegador) {
+fun AgendaTela(ambiente: Ambiente, navegador: Navegador, inicio: String?) {
+    var passado by rememberSaveable { mutableStateOf(inicio == "passado") }
+    val escolha: LazyListScope.() -> Unit = {
+        item(key = "periodo-da-agenda") {
+            Segmentos(
+                listOf(false to "Vem aí", true to "Já foi"),
+                passado,
+                Modifier.alvo("ja-foi"),
+            ) {
+                passado = it
+            }
+        }
+    }
+    if (passado) HistoricoTela(ambiente, navegador, escolha)
+    else VemAi(ambiente, navegador, escolha)
+}
+
+@Composable
+private fun VemAi(
+    ambiente: Ambiente,
+    navegador: Navegador,
+    escolha: LazyListScope.() -> Unit,
+) {
     var dia by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var tamanho by rememberSaveable { mutableStateOf(Tamanho.DIA) }
     val carregado = if (tamanho == Tamanho.MES) mesInteiro(dia) else Periodo.semana(dia)
@@ -76,18 +103,8 @@ fun AgendaTela(ambiente: Ambiente, navegador: Navegador) {
                 else -> dia.plusMonths(passo)
             }
     }
-    PaginaDeAba(
-        dia.mes(),
-        acoes = {
-            IconButton({ andar(-1) }) {
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Anterior")
-            }
-            IconButton({ andar(1) }) {
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Próximo")
-            }
-            if (dia != LocalDate.now()) BotaoSuave("Hoje") { dia = LocalDate.now() }
-        },
-    ) {
+    PaginaDeAba("Agenda", acoes = { BotaoDestravar(navegador) }) {
+        escolha()
         item(key = "modo") {
             Segmentos(
                 listOf(Tamanho.DIA to "Dia", Tamanho.SEMANA to "Semana", Tamanho.MES to "Mês"),
@@ -96,12 +113,32 @@ fun AgendaTela(ambiente: Ambiente, navegador: Navegador) {
                 tamanho = it
             }
         }
+        item(key = "periodo") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ andar(-1) }) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Anterior")
+                }
+                Text(
+                    dia.mes(),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center,
+                )
+                if (dia != LocalDate.now()) BotaoDeTexto("Hoje") { dia = LocalDate.now() }
+                IconButton({ andar(1) }) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Próximo")
+                }
+            }
+        }
         if (tamanho == Tamanho.MES) item(key = "mes") { GradeDoMes(dias, dia) { dia = it } }
         else item(key = "semana") { FaixaDaSemana(dias, dia) { dia = it } }
         if (tamanho == Tamanho.SEMANA) semana(dias, navegador)
         else if (aberto != null) diaAberto(aberto, tamanho, navegador)
     }
 }
+
+private val Dia.comHora
+    get() = itens().filter { it.comeca().isPresent }
 
 /** Semanas completas, para a grade do mês fechar em sete colunas. */
 private fun mesInteiro(dia: LocalDate): Periodo = Periodo.mes(dia)
@@ -119,14 +156,14 @@ private fun LazyListScope.diaAberto(dia: Dia, tamanho: Tamanho, navegador: Naveg
                 Linha(
                     item.titulo(),
                     detalhe = "Sem hora marcada",
-                    riscado = item.feito(),
+                    riscado = !item.aberto(),
                     aoTocar = { navegador.ir(item.rota()) },
                     fim = { Seta() },
                 )
             }
         }
     if (tamanho == Tamanho.MES) {
-        if (dia.comHora().isNotEmpty())
+        if (dia.comHora.isNotEmpty())
             item(key = "lista") { ListaDoDia(dia, navegador) }
         else if (semHora.isEmpty())
             item(key = "livre") { Apoio("Nada marcado em ${dia.data().curto()}.") }
@@ -150,23 +187,15 @@ private fun ListaDoDia(dia: Dia, navegador: Navegador) {
             detalhe =
                 item.comeca().map { it.hora() }.orElse("Sem hora") +
                     item.termina().map { " até ${it.hora()}" }.orElse(""),
-            riscado = item.feito(),
+            riscado = !item.aberto(),
             aoTocar = { navegador.ir(item.rota()) },
             inicio = {
-                Surface(Modifier.size(12.dp), shape = CircleShape, color = par(item).texto) {}
+                Surface(Modifier.size(12.dp), shape = CircleShape, color = item.tipo().par().texto) {}
             },
             fim = { Seta() },
         )
     }
 }
-
-@Composable
-private fun par(item: ItemDoDia) =
-    when (item.tipo()) {
-        ItemDoDia.Tipo.COMPROMISSO -> cores.compromisso
-        ItemDoDia.Tipo.ROTINA -> cores.rotina
-        else -> cores.tarefa
-    }
 
 @Composable
 private fun FaixaDaSemana(dias: List<Dia>, escolhido: LocalDate, aoEscolher: (LocalDate) -> Unit) {
@@ -204,7 +233,7 @@ private fun GradeDoMes(dias: List<Dia>, escolhido: LocalDate, aoEscolher: (Local
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -275,10 +304,12 @@ private fun NumeroDoDia(
 /** O dia em escala: a altura de cada bloco é a duração. Blocos que se sobrepõem dividem a largura. */
 @Composable
 private fun LinhaDoTempo(dia: Dia, navegador: Navegador) {
-    val itens = dia.comHora()
-    val primeira = minOf(8, itens.minOfOrNull { it.comeca().get().hour } ?: 8)
+    val itens = dia.comHora
+    val doDia = itens.map { it.comeca().get() }.filter { it.toLocalDate() == dia.data() }
+    val primeira = minOf(8, doDia.minOfOrNull { it.hour } ?: 8)
     val base = dia.data().atTime(primeira, 0)
-    val horas = 24 - primeira
+    val passaDaMeiaNoite = doDia.size < itens.size
+    val horas = (if (passaDaMeiaNoite) HORA_DA_VIRADA else 24) - primeira
     val colunas = distribuir(itens)
     Box(
         Modifier.fillMaxWidth().alvo("agenda-dia").requiredHeight(AlturaDaHora * horas)
@@ -289,7 +320,7 @@ private fun LinhaDoTempo(dia: Dia, navegador: Navegador) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "%02d:00".format(primeira + indice),
+                    "%02d:00".format((primeira + indice) % 24),
                     Modifier.width(LarguraDaHora),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -299,7 +330,9 @@ private fun LinhaDoTempo(dia: Dia, navegador: Navegador) {
         }
         itens.forEachIndexed { indice, item ->
             val (coluna, total) = colunas[indice]
-            BlocoDaAgenda(item, base, coluna, total) { navegador.ir(item.rota()) }
+            BlocoDaAgenda(item, base, base.plusHours(horas.toLong()), coluna, total) {
+                navegador.ir(item.rota())
+            }
         }
         if (dia.data() == LocalDate.now()) MarcaDeAgora(base)
     }
@@ -331,6 +364,7 @@ private fun alturaDe(minutos: Long): Dp = AlturaDaHora * (minutos / 60f)
 private fun BlocoDaAgenda(
     item: ItemDoDia,
     base: LocalDateTime,
+    fimDoDia: LocalDateTime,
     coluna: Int,
     total: Int,
     aoTocar: () -> Unit,
@@ -338,7 +372,6 @@ private fun BlocoDaAgenda(
     val comeca = item.comeca().get()
     val termina = item.termina().orElse(comeca.plusMinutes(30))
     val topo = alturaDe(Duration.between(base, comeca).toMinutes())
-    val fimDoDia = base.toLocalDate().plusDays(1).atStartOfDay()
     val ateOFim = if (termina.isAfter(fimDoDia)) fimDoDia else termina
     val altura = max(AlturaMinima, alturaDe(Duration.between(comeca, ateOFim).toMinutes()) - 3.dp)
     Row(
@@ -351,8 +384,8 @@ private fun BlocoDaAgenda(
                     aoTocar,
                     Modifier.weight(1f).padding(end = 3.dp).requiredHeight(altura),
                     shape = MaterialTheme.shapes.extraSmall,
-                    color = par(item).fundo,
-                    contentColor = par(item).texto,
+                    color = item.tipo().par().fundo,
+                    contentColor = item.tipo().par().texto,
                 ) {
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                         Text(

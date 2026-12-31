@@ -2,14 +2,14 @@ package com.fksoftwares.focaai.domain.foco;
 
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.Optional;
 
 /** Em que a sessão está trabalhando. */
 public final class Alvo {
   public enum Tipo {
     LIVRE,
-    TAREFA,
-    ROTINA
+    ITEM
   }
 
   private final Tipo tipo;
@@ -26,12 +26,8 @@ public final class Alvo {
     return new Alvo(Tipo.LIVRE, null, null);
   }
 
-  public static Alvo tarefa(Id tarefa) {
-    return new Alvo(Tipo.TAREFA, tarefa, null);
-  }
-
-  public static Alvo rotina(Id rotina, LocalDate dia) {
-    return new Alvo(Tipo.ROTINA, rotina, dia);
+  public static Alvo item(Id item, LocalDate dia) {
+    return new Alvo(Tipo.ITEM, Objects.requireNonNull(item), Objects.requireNonNull(dia));
   }
 
   public Tipo tipo() {

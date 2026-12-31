@@ -6,6 +6,8 @@ import com.fksoftwares.focaai.application.port.in.Hoje;
 import com.fksoftwares.focaai.application.port.in.Replanejamento;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
+import com.fksoftwares.focaai.domain.item.Acao;
+import com.fksoftwares.focaai.domain.rotina.Rotina;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
 
@@ -34,33 +36,15 @@ public final class HojeViewModel {
   }
 
   public void concluir(ItemDoDia item) {
-    ambiente.fazer(
-        () -> marcar(item, true),
-        () -> {
-          carregar();
-          ambiente.avisar(
-              "Feito: " + item.titulo(),
-              () -> ambiente.fazer(() -> marcar(item, false), this::carregar));
-        });
+    ambiente.item.concluir(item, this::carregar);
   }
 
-  private void marcar(ItemDoDia item, boolean feito) {
-    boolean tarefa = item.tipo() == ItemDoDia.Tipo.TAREFA;
-    if (tarefa && feito) casos.tarefas.concluir(item.id());
-    if (tarefa && !feito) casos.tarefas.reabrir(item.id());
-    if (!tarefa && feito) casos.rotinas.concluir(item.id(), item.dia());
-    if (!tarefa && !feito) casos.rotinas.reabrir(item.id(), item.dia());
+  public void adiar(ItemDoDia item, Acao acao, String recado) {
+    ambiente.item.adiar(item, acao, recado, this::carregar);
   }
 
-  public void concluirTarefa(Id id) {
-    ambiente.fazer(
-        () -> casos.tarefas.concluir(id),
-        () -> {
-          carregar();
-          ambiente.avisar(
-              "Tarefa concluída",
-              () -> ambiente.fazer(() -> casos.tarefas.reabrir(id), this::carregar));
-        });
+  public void religar(Rotina rotina, LocalDate dia) {
+    ambiente.fazer(() -> casos.rotinas.ligarEm(rotina.id(), dia, true), this::carregar);
   }
 
   public void mover(Id tarefa, LocalDate dia, LocalDate anterior) {

@@ -12,11 +12,10 @@ final class RelatorioDoHistorico {
   private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
   private static final Map<TipoDeRegistro, String> NOMES =
       Map.ofEntries(
-          Map.entry(TipoDeRegistro.TAREFA_CONCLUIDA, "Tarefa concluída"),
-          Map.entry(TipoDeRegistro.ROTINA_CONCLUIDA, "Rotina concluída"),
+          Map.entry(TipoDeRegistro.FEITO, "Feito"),
+          Map.entry(TipoDeRegistro.PULADO, "Pulado"),
           Map.entry(TipoDeRegistro.FOCO, "Foco"),
           Map.entry(TipoDeRegistro.DESCANSO, "Descanso"),
-          Map.entry(TipoDeRegistro.ALARME_DISPENSADO, "Alarme"),
           Map.entry(TipoDeRegistro.ADIAMENTO, "Adiado"),
           Map.entry(TipoDeRegistro.DISTRACAO, "Anotação"),
           Map.entry(TipoDeRegistro.SAIDA, "Saída"),
@@ -33,10 +32,10 @@ final class RelatorioDoHistorico {
         .append(panorama.periodo().fim().format(DIA))
         .append("\n\nTempo em foco: ")
         .append(panorama.segundosEmFoco() / 60)
-        .append(" min\nTarefas concluídas: ")
-        .append(panorama.quantos(TipoDeRegistro.TAREFA_CONCLUIDA))
-        .append("\nRotinas concluídas: ")
-        .append(panorama.quantos(TipoDeRegistro.ROTINA_CONCLUIDA))
+        .append(" min\nFeito: ")
+        .append(panorama.quantos(TipoDeRegistro.FEITO))
+        .append("\nPulado: ")
+        .append(panorama.quantos(TipoDeRegistro.PULADO))
         .append("\n");
     for (var registro : panorama.registros())
       texto

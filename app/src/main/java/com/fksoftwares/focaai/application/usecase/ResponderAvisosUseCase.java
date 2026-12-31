@@ -1,57 +1,59 @@
 package com.fksoftwares.focaai.application.usecase;
 
-import com.fksoftwares.focaai.application.port.in.GerenciarRotinasPort;
-import com.fksoftwares.focaai.application.port.in.GerenciarTarefasPort;
+import com.fksoftwares.focaai.application.port.in.GerenciarItensPort;
 import com.fksoftwares.focaai.application.port.in.ResponderAvisosPort;
-import com.fksoftwares.focaai.application.port.out.AgendadorDeAvisosPort;
-import com.fksoftwares.focaai.application.port.out.AlarmeRepositoryPort;
-import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.NotificadorPort;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
+import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.domain.aviso.Aviso;
+import com.fksoftwares.focaai.domain.aviso.Intensidade;
 import com.fksoftwares.focaai.domain.aviso.Mensagem;
 import com.fksoftwares.focaai.domain.aviso.TipoDeAviso;
-import com.fksoftwares.focaai.domain.historico.Registro;
-import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
-import com.fksoftwares.focaai.domain.tarefa.Tarefa;
+import com.fksoftwares.focaai.domain.dia.Dia;
+import com.fksoftwares.focaai.domain.dia.ItemDoDia;
+import com.fksoftwares.focaai.domain.item.Acao;
+import com.fksoftwares.focaai.domain.item.ConversaService;
+import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.item.Passo;
+import com.fksoftwares.focaai.domain.item.Resposta;
+import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import com.fksoftwares.focaai.domain.shared.Virada;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 public final class ResponderAvisosUseCase implements ResponderAvisosPort {
-  private static final int MINUTOS_DE_SONECA = 10;
+  /** A partir daqui, uma pergunta só no lugar de várias. */
+  private static final int MUITAS_PERGUNTAS = 3;
+
   private final ProgramarAvisosUseCase programacao;
-  private final GerenciarTarefasPort tarefas;
-  private final GerenciarRotinasPort rotinas;
-  private final AlarmeRepositoryPort alarmes;
-  private final HistoricoRepositoryPort historico;
+  private final GerenciarItensPort itens;
+  private final RotinaRepositoryPort rotinas;
   private final PreferenciasPort preferencias;
-  private final AgendadorDeAvisosPort agendador;
   private final NotificadorPort notificador;
   private final RelogioPort relogio;
+  private final ConversaService conversas = new ConversaService();
 
   public ResponderAvisosUseCase(
       ProgramarAvisosUseCase programacao,
-      GerenciarTarefasPort tarefas,
-      GerenciarRotinasPort rotinas,
-      AlarmeRepositoryPort alarmes,
-      HistoricoRepositoryPort historico,
+      GerenciarItensPort itens,
+      RotinaRepositoryPort rotinas,
       PreferenciasPort preferencias,
-      AgendadorDeAvisosPort agendador,
       NotificadorPort notificador,
       RelogioPort relogio) {
     this.programacao = programacao;
-    this.tarefas = tarefas;
+    this.itens = itens;
     this.rotinas = rotinas;
-    this.alarmes = alarmes;
-    this.historico = historico;
     this.preferencias = preferencias;
-    this.agendador = agendador;
     this.notificador = notificador;
     this.relogio = relogio;
   }
 
   @Override
   public void entregar(Aviso aviso) {
-    if (aindaPrevisto(aviso)) mostrar(aviso);
+    if (aindaPrevisto(aviso) && !resumir(aviso)) mostrar(aviso);
     programacao.programar();
   }
 
@@ -61,75 +63,88 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
         .anyMatch(previsto -> previsto.chave().equals(aviso.chave()));
   }
 
-  @Override
-  public void entregarSoneca(Aviso aviso) {
-    if (aberto(aviso)) mostrar(aviso);
-  }
-
-  @Override
-  public void adiar(Aviso aviso) {
-    notificador.retirar(aviso);
-    var agora = relogio.agora();
-    if (aviso.tipo() == TipoDeAviso.ALARME) {
-      aviso
-          .origem()
-          .flatMap(alarmes::buscar)
-          .ifPresent(
-              alarme -> {
-                historico.registrar(alarme.adiar(agora, MINUTOS_DE_SONECA));
-                alarmes.salvar(alarme);
-              });
-      programacao.programar();
-      return;
-    }
-    var registro = Registro.de(TipoDeRegistro.ADIAMENTO, aviso.titulo(), agora);
-    historico.registrar(aviso.origem().map(registro::sobre).orElse(registro));
-    agendador.adiar(
-        new Aviso(
-            aviso.tipo(),
-            aviso.origem().orElse(null),
-            aviso.titulo(),
-            agora.plusMinutes(MINUTOS_DE_SONECA),
-            aviso.intensidade()));
-  }
-
-  @Override
-  public void dispensar(Aviso aviso) {
-    notificador.retirar(aviso);
-    if (aviso.tipo() != TipoDeAviso.ALARME) return;
-    aviso
-        .origem()
-        .flatMap(alarmes::buscar)
-        .ifPresent(
-            alarme -> {
-              historico.registrar(alarme.dispensar(relogio.agora()));
-              alarmes.salvar(alarme);
-            });
-    programacao.programar();
-  }
-
-  @Override
-  public void concluir(Aviso aviso) {
-    notificador.retirar(aviso);
-    if (!aberto(aviso)) return;
-    if (aviso.tipo() == TipoDeAviso.TAREFA) tarefas.concluir(aviso.origem().orElseThrow());
-    if (aviso.tipo() == TipoDeAviso.ROTINA)
-      rotinas.concluir(aviso.origem().orElseThrow(), aviso.quando().toLocalDate());
-  }
-
-  private boolean aberto(Aviso aviso) {
-    if (aviso.tipo() == TipoDeAviso.TAREFA)
-      return aviso.origem().flatMap(tarefas::buscar).filter(Tarefa::aberta).isPresent();
-    if (aviso.tipo() == TipoDeAviso.ROTINA)
-      return aviso
-          .origem()
-          .flatMap(rotinas::buscar)
-          .filter(rotina -> rotina.pendente(aviso.quando().toLocalDate()))
-          .isPresent();
+  private boolean resumir(Aviso aviso) {
+    if (!aviso.passo().equals(Optional.of(Passo.PERGUNTA))) return false;
+    var esperando = esperandoResposta();
+    if (esperando.size() < MUITAS_PERGUNTAS) return false;
+    for (var item : esperando) notificador.retirar(item.id());
+    mostrar(
+        Aviso.geral(
+            TipoDeAviso.VARIOS,
+            esperando.size() + " coisas para confirmar",
+            relogio.agora(),
+            Intensidade.LEMBRETE));
     return true;
   }
 
+  private List<ItemDoDia> esperandoResposta() {
+    var agora = relogio.agora();
+    var dia = new Dia(Virada.dia(agora), itens.listar(), new Rotinas(rotinas.todas()));
+    return dia.itens().stream()
+        .filter(item -> item.aberto() && item.tipo().pedeResposta())
+        .filter(item -> item.comeca().filter(hora -> hora.isBefore(agora)).isPresent())
+        .collect(Collectors.toList());
+  }
+
+  @Override
+  public Optional<Mensagem> conversar(Aviso aviso) {
+    boolean mostrarTitulos = preferencias.ler().titulosNosAvisos();
+    if (aviso.item().isEmpty()) return Optional.of(Mensagem.de(aviso, mostrarTitulos));
+    return aberto(aviso)
+        .map(
+            item ->
+                conversas.sobre(
+                    item,
+                    aviso.dia().orElseThrow(),
+                    aviso.passo().orElse(Passo.ABERTURA),
+                    relogio.agora()))
+        .map(conversa -> Mensagem.de(conversa, mostrarTitulos));
+  }
+
+  private Optional<Item> aberto(Aviso aviso) {
+    return aviso
+        .item()
+        .flatMap(itens::buscar)
+        .filter(item -> item.aberto(aviso.dia().orElseThrow()));
+  }
+
+  @Override
+  public void responder(Aviso aviso, Resposta resposta) {
+    if (aberto(aviso).isEmpty()) {
+      aviso.item().ifPresent(notificador::retirar);
+      return;
+    }
+    if (resposta.proximo().isPresent()) {
+      mostrar(aviso.em(resposta.proximo().get(), agora(), Intensidade.CONVERSA));
+      return;
+    }
+    notificador.retirar(aviso.item().orElseThrow());
+    if (resposta.acao() != Acao.NENHUMA)
+      itens.responder(
+          aviso.item().orElseThrow(), aviso.dia().orElseThrow(), resposta.acao());
+  }
+
+  @Override
+  public void pararSom(Aviso aviso) {
+    if (aviso.item().isEmpty()) {
+      notificador.retirar(aviso.tipo());
+      return;
+    }
+    notificador.retirar(aviso.item().get());
+    aberto(aviso)
+        .filter(item -> item.plano().aviso().deixaNotificacao())
+        .ifPresent(
+            item ->
+                mostrar(
+                    aviso.em(
+                        aviso.passo().orElse(Passo.ABERTURA), agora(), Intensidade.DISCRETO)));
+  }
+
+  private LocalDateTime agora() {
+    return relogio.agora();
+  }
+
   private void mostrar(Aviso aviso) {
-    notificador.mostrar(aviso, Mensagem.de(aviso, preferencias.ler().titulosNosAvisos()));
+    conversar(aviso).ifPresent(mensagem -> notificador.mostrar(aviso, mensagem));
   }
 }

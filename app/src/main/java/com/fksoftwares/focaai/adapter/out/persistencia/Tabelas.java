@@ -9,21 +9,44 @@ import androidx.room.PrimaryKey;
 final class Tabelas {
   private Tabelas() {}
 
-  @Entity(tableName = "tarefa")
-  static class TarefaLinha {
+  @Entity(tableName = "item")
+  static class ItemLinha {
     @PrimaryKey @NonNull public String id = "";
+    public String tipo;
     public String titulo;
     public String dia;
     public String hora;
-    public int minutos;
-    public String prioridade;
+    public String depoisDe;
+    public String recorrencia;
+    public String rotina;
+    public boolean todaVez;
     public String aviso;
-    public String pista;
-    public boolean fixada;
-    public String concluidaEm;
+    public boolean naoPodeFaltar;
+    public int minutos;
+    public int preparo;
+    public int trajeto;
+    public String levar;
+    public String prazo;
+    public long centavos;
+    public int quantidade;
+    public String prioridade;
   }
 
-  /** Passos de uma tarefa, do roteiro de uma rotina ou de um dia da rotina. */
+  /** O que aconteceu com um item em um dia. */
+  @Entity(
+      tableName = "andamento",
+      primaryKeys = {"item", "dia"})
+  static class AndamentoLinha {
+    @NonNull public String item = "";
+    @NonNull public String dia = "";
+    public String estado;
+    public String respondidoEm;
+    public String pista;
+    public String marcadoPara;
+    public int adiamentos;
+  }
+
+  /** Etapas de um item: o roteiro, com grupo vazio, ou as de um dia. */
   @Entity(
       tableName = "etapa",
       primaryKeys = {"dono", "grupo", "posicao"})
@@ -38,59 +61,19 @@ final class Tabelas {
   @Entity(tableName = "rotina")
   static class RotinaLinha {
     @PrimaryKey @NonNull public String id = "";
-    public String titulo;
+    public String nome;
+    public String dias;
     public String inicio;
-    public String recorrencia;
-    public String hora;
-    public String aposItem;
-    public int aposMinutos;
-    public int minutos;
-    public String aviso;
-    public boolean pausada;
   }
 
+  /** Um dia em que a rotina foge do combinado. */
   @Entity(
-      tableName = "execucao",
+      tableName = "excecao",
       primaryKeys = {"rotina", "dia"})
-  static class ExecucaoLinha {
+  static class ExcecaoLinha {
     @NonNull public String rotina = "";
     @NonNull public String dia = "";
-    public String estado;
-    public String pista;
-    public String liberadaPara;
-  }
-
-  @Entity(tableName = "compromisso")
-  static class CompromissoLinha {
-    @PrimaryKey @NonNull public String id = "";
-    public String titulo;
-    public String dia;
-    public String comeca;
-    public String termina;
-    public String recorrencia;
-    public int preparo;
-    public int trajeto;
-    public int antecedencia;
-    public String aviso;
-  }
-
-  @Entity(
-      tableName = "cancelamento",
-      primaryKeys = {"compromisso", "dia"})
-  static class CancelamentoLinha {
-    @NonNull public String compromisso = "";
-    @NonNull public String dia = "";
-  }
-
-  @Entity(tableName = "alarme")
-  static class AlarmeLinha {
-    @PrimaryKey @NonNull public String id = "";
-    public String titulo;
-    public String hora;
-    public String recorrencia;
-    public String inicio;
-    public boolean ligado;
-    public String sonecaAte;
+    public boolean ligada;
   }
 
   @Entity(tableName = "sessao")
@@ -135,22 +118,6 @@ final class Tabelas {
     public int saida;
     public int posicao;
     public long centavos;
-  }
-
-  @Entity(tableName = "desejo")
-  static class DesejoLinha {
-    @PrimaryKey @NonNull public String id = "";
-    public String nome;
-    public long centavos;
-    public String reverEm;
-    public String estado;
-  }
-
-  @Entity(tableName = "compra")
-  static class CompraLinha {
-    @PrimaryKey @NonNull public String id = "";
-    public String nome;
-    public boolean noCarrinho;
   }
 
   @Entity(

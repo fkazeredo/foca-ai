@@ -52,103 +52,33 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.EstadoDoFoco
-import com.fksoftwares.focaai.domain.foco.Alvo
 import com.fksoftwares.focaai.domain.foco.MetodoDeFoco
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco
-import com.fksoftwares.focaai.domain.shared.Id
-import java.time.LocalDate
 import kotlinx.coroutines.delay
 
-/** @param escolhido "tarefa/ID" ou "rotina/ID/DIA" quando a pessoa veio de um item. */
+/** Abre sozinha quando uma tarefa começa. O tempo se ajusta aqui mesmo. */
 @Composable
-fun FocoTela(ambiente: Ambiente, navegador: Navegador, escolhido: List<String>) {
+fun FocoTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
         ambiente.foco.carregar()
         onPauseOrDispose {}
     }
     val estado = ambiente.foco.estado().observar() ?: return
-    if (estado.sessao == null) Preparar(ambiente, estado, escolhido)
-    else EmFoco(ambiente, navegador, estado, estado.sessao)
+    val sessao = estado.sessao
+    PaginaInterna(if (sessao?.descanso() == true) "Descanso" else "Foco", navegador::voltar) {
+        if (sessao == null) SemSessao(navegador)
+        else EmFoco(ambiente, navegador, estado, sessao)
+    }
 }
 
 @Composable
-private fun Preparar(ambiente: Ambiente, estado: EstadoDoFoco, escolhido: List<String>) {
-    var codigo by rememberSaveable { mutableStateOf(estado.metodoPreferido.codigo()) }
-    var titulo by rememberSaveable { mutableStateOf("") }
-    val id = escolhido.getOrNull(1)
-    LaunchedEffect(id) {
-        when (escolhido.firstOrNull()) {
-            "tarefa" -> ambiente.tarefa.abrir(Id.de(id))
-            "rotina" -> ambiente.rotina.abrir(Id.de(id))
-        }
-    }
-    val tarefa = ambiente.tarefa.tarefa().observar()?.takeIf { it.id().valor() == id }
-    val rotina = ambiente.rotina.rotina().observar()?.takeIf { it.id().valor() == id }
-    val nomeDoItem = tarefa?.titulo() ?: rotina?.titulo()
-    val metodo = MetodoDeFoco.de(codigo)
-    val pedirNotificacao = pedidoDeNotificacao()
-    PaginaDeAba("Foco", sobre = nomeDoItem) {
-        if (nomeDoItem == null)
-            item(key = "titulo") {
-                CampoDeTexto(titulo, "No que você vai trabalhar?", ditado = true) { titulo = it }
-            }
-        item(key = "metodo") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Como você quer contar o tempo?", style = MaterialTheme.typography.titleSmall)
-                Opcoes(
-                    MetodoDeFoco.PRONTOS.map { it.codigo() to it.nome() } + (MEU to "Meu tempo"),
-                    if (codigo.startsWith(MEU)) MEU else codigo,
-                ) {
-                    codigo = if (it == MEU) MetodoDeFoco.personalizado(30, 5).codigo() else it
-                }
-                Apoio(descricao(metodo))
-            }
-        }
-        if (codigo.startsWith(MEU))
-            item(key = "meu-tempo") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    EscolhaDeDuracao("Foco", metodo.minutos(), listOf(10, 20, 30, 40, 60)) {
-                        val foco = it.coerceIn(1, 240)
-                        codigo = MetodoDeFoco.personalizado(foco, metodo.pausa()).codigo()
-                    }
-                    EscolhaDeDuracao("Pausa", metodo.pausa(), listOf(3, 5, 10, 15)) {
-                        val pausa = it.coerceIn(1, 60)
-                        codigo = MetodoDeFoco.personalizado(metodo.minutos(), pausa).codigo()
-                    }
-                }
-            }
-        item(key = "comecar") {
-            BotaoPrincipal("Começar", Modifier.fillMaxWidth(), Icons.Rounded.PlayArrow) {
-                pedirNotificacao()
-                val alvo =
-                    when {
-                        tarefa != null -> Alvo.tarefa(tarefa.id())
-                        rotina != null -> Alvo.rotina(rotina.id(), LocalDate.parse(escolhido[2]))
-                        else -> Alvo.livre()
-                    }
-                val nome = nomeDoItem ?: titulo.ifBlank { "Foco livre" }
-                ambiente.foco.iniciar(nome, alvo, metodo) {}
-            }
-        }
-        if (estado.distracoes.isNotEmpty())
-            item(key = "anotadas") {
-                Apoio(
-                    if (estado.distracoes.size == 1) "Você tem 1 anotação guardada em Listas."
-                    else "Você tem ${estado.distracoes.size} anotações guardadas em Listas."
-                )
-            }
-    }
+private fun SemSessao(navegador: Navegador) {
+    Text("Nada em andamento", style = MaterialTheme.typography.headlineSmall)
+    Apoio("O foco começa quando você toca em Começar em uma tarefa.")
+    BotaoPrincipal("Ver minhas tarefas", Modifier.fillMaxWidth()) { navegador.aba("tudo") }
 }
 
 private const val MEU = "MEU"
-
-private fun descricao(metodo: MetodoDeFoco): String =
-    when (metodo.codigo()) {
-        "FLOWTIME" -> "Pare quando sentir que precisa. A pausa acompanha o tempo que você fez."
-        "LIVRE" -> "Só conta o tempo, sem limite."
-        "POMODORO" -> "25 min de foco e 5 de pausa. A cada quatro blocos, a pausa é de 15."
-        else -> "${metodo.minutos()} min de foco e ${metodo.pausa()} de pausa."
-    }
 
 @Composable
 private fun EmFoco(
@@ -160,45 +90,72 @@ private fun EmFoco(
     var agora by remember(sessao) { mutableStateOf(ambiente.foco.agora()) }
     var anotando by rememberSaveable { mutableStateOf(false) }
     var encerrando by rememberSaveable { mutableStateOf(false) }
+    var ajustando by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(sessao) {
         while (true) {
             agora = ambiente.foco.agora()
             delay(250)
         }
     }
-    val acabou = sessao.acabou(agora)
-    PaginaDeAba(if (sessao.descanso()) "Descanso" else "Foco", sobre = resumo(sessao)) {
-        if (!sessao.descanso())
-            item(key = "titulo") {
-                Column(
-                    Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        sessao.titulo(),
-                        style = MaterialTheme.typography.headlineSmall,
-                        textAlign = TextAlign.Center,
-                    )
-                    if (estado.passo != null) Apoio(estado.passo)
-                }
+    val item = estado.item
+    Text(
+        sessao.titulo(),
+        Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.headlineSmall,
+        textAlign = TextAlign.Center,
+    )
+    Apoio(resumo(sessao))
+    if (!sessao.descanso() && item != null) {
+        val pista = item.item().pista(item.dia())
+        if (pista.isNotEmpty()) Apoio("Você parou em: $pista")
+    }
+    Mostrador(sessao, sessao.decorrido(agora), sessao.restante(agora))
+    if (sessao.acabou(agora)) FimDoBloco(ambiente, sessao) { encerrando = true }
+    else Controles(ambiente, sessao) { encerrando = true }
+    if (!sessao.descanso()) {
+        ConviteParaAnotar { anotando = true }
+        if (item != null) {
+            Etapas(item) { ambiente.foco.alternarEtapa(item, it) }
+            BotaoSuave("Terminei", Modifier.fillMaxWidth()) {
+                ambiente.foco.terminar(item) { navegador.aba("hoje") }
             }
-        item(key = "relogio") { Mostrador(sessao, sessao.decorrido(agora), sessao.restante(agora)) }
-        item(key = "controles") {
-            if (acabou) FimDoBloco(ambiente, sessao) { encerrando = true }
-            else Controles(ambiente, sessao) { encerrando = true }
         }
-        if (!sessao.descanso()) {
-            item(key = "anotar") { ConviteParaAnotar { anotando = true } }
-            if (estado.proximoCompromisso != null)
-                item(key = "proximo") {
-                    Apoio("${estado.nomeDoProximo} às ${estado.proximoCompromisso.hora()}.")
-                }
-        }
+        BotaoDeTexto("Ajustar o tempo") { ajustando = !ajustando }
+        if (ajustando)
+            Metodos(sessao.metodo()) {
+                ajustando = false
+                ambiente.foco.trocarMetodo(it)
+            }
+        estado.proximo?.let { Apoio("Depois: ${it.titulo()}, às ${it.comeca().get().hora()}.") }
     }
     if (anotando) DialogoDeAnotar(ambiente) { anotando = false }
     if (encerrando) DialogoDeEncerrar(ambiente, navegador, sessao) { encerrando = false }
 }
+
+@Composable
+private fun Metodos(atual: MetodoDeFoco, aoEscolher: (MetodoDeFoco) -> Unit) {
+    var meu by rememberSaveable { mutableStateOf(false) }
+    Opcoes(
+        MetodoDeFoco.PRONTOS.map { it.codigo() to it.nome() } + (MEU to "Meu tempo"),
+        if (meu || atual.codigo().startsWith(MEU)) MEU else atual.codigo(),
+    ) {
+        if (it == MEU) meu = true else aoEscolher(MetodoDeFoco.de(it))
+    }
+    Apoio(descricao(atual))
+    if (meu)
+        DialogoDeMinutos("Quanto tempo de foco?", 30, listOf(10, 20, 30, 40, 60), { meu = false }) {
+            meu = false
+            aoEscolher(MetodoDeFoco.personalizado(it.coerceIn(1, 240), 5))
+        }
+}
+
+private fun descricao(metodo: MetodoDeFoco): String =
+    when (metodo.codigo()) {
+        "FLOWTIME" -> "Pare quando sentir que precisa. A pausa acompanha o tempo que você fez."
+        "LIVRE" -> "Só conta o tempo, sem limite."
+        "POMODORO" -> "25 min de foco e 5 de pausa. A cada quatro blocos, a pausa é de 15."
+        else -> "${metodo.minutos()} min de foco e ${metodo.pausa()} de pausa."
+    }
 
 private fun resumo(sessao: SessaoDeFoco): String {
     val bloco =
@@ -305,11 +262,11 @@ private fun FimDoBloco(ambiente: Ambiente, sessao: SessaoDeFoco, aoEncerrar: () 
 
 @Composable
 private fun ConviteParaAnotar(aoTocar: () -> Unit) {
-    Destaque(Modifier.alvo("anotar")) {
+    Destaque(Modifier.alvo("anotar-no-foco")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Lembrou de outra coisa?", style = MaterialTheme.typography.titleMedium)
-                Text("Anote aqui. O relógio não para.", style = MaterialTheme.typography.bodyMedium)
+                Text("Anote e volte. O relógio não para.", style = MaterialTheme.typography.bodyMedium)
             }
             FilledIconButton(
                 aoTocar,
