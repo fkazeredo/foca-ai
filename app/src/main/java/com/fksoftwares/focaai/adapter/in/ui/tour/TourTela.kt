@@ -1,9 +1,9 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tour
 
-import android.content.Context
-import android.view.accessibility.AccessibilityManager
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.core.animateRectAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,25 +19,26 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -47,18 +49,19 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Estrutura
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
+import com.fksoftwares.focaai.adapter.`in`.ui.componente.Apoio
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoDeTexto
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoPrincipal
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.BotaoSuave
@@ -70,43 +73,64 @@ import com.fksoftwares.focaai.configuration.Demonstracao
 import java.time.LocalDate
 
 /**
- * O app se demonstra: as telas são as reais, ligadas a dados de exemplo em memória. Com leitor de
- * tela ativo, nada avança sozinho.
+ * O app se demonstra: as telas são as reais, ligadas a dados de exemplo em memória. Nada anda
+ * sozinho. Quem está lendo avança, volta ou sai quando quiser.
  */
 @Composable
 fun TourTela(aoSair: () -> Unit) {
-    val contexto = LocalContext.current
-    val ambiente = remember {
-        Ambiente(Demonstracao.montar(LocalDate.now()), Runnable::run, Runnable::run)
-    }
-    val navegador = remember { Navegador() }
-    val palco = remember { Palco(sozinho = !comLeitorDeTela(contexto)) }
-    val alvos = remember { mutableStateMapOf<String, Rect>() }
-    BackHandler(onBack = aoSair)
-    val exemplo = t(R.string.comprar_cordas)
-    LaunchedEffect(Unit) { encenar(palco, ambiente, navegador, exemplo) }
+    var indice by rememberSaveable { mutableIntStateOf(0) }
+    val voltar: () -> Unit = { if (indice == 0) aoSair() else indice-- }
+    val passo = Passos.getOrNull(indice)
+    val quadro = (passo ?: Passos.last()).quadro
+    val alvos = remember(quadro) { mutableStateMapOf<String, Rect>() }
+    val alvo = passo?.let { alvos[it.alvo] }
+    BackHandler(onBack = voltar)
     Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalAlvos provides alvos, LocalDemonstracao provides true) {
-            Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-                Estrutura(ambiente, navegador, palco.digitado)
-            }
+        CompositionLocalProvider(
+            LocalAlvos provides alvos,
+            LocalDemonstracao provides true,
+            LocalOnBackPressedDispatcherOwner provides semVoltar(),
+        ) {
+            Box(Modifier.fillMaxSize().clearAndSetSemantics {}) { key(quadro) { Cenario(quadro) } }
         }
-        Cortina(palco.alvo?.let { alvos[it] }, palco.tocando)
-        if (palco.terminou) Fim(aoSair) else Legenda(palco, palco.alvo?.let { alvos[it] }, aoSair)
+        Cortina(alvo)
+        if (passo == null) Fim(voltar, aoSair)
+        else Legenda(indice, passo, alvo, voltar, { indice++ }, aoSair)
     }
 }
 
-private fun comLeitorDeTela(contexto: Context): Boolean {
-    val acessibilidade =
-        contexto.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-    return acessibilidade.isEnabled && acessibilidade.isTouchExplorationEnabled
+/** As telas de exemplo não disputam o gesto de voltar com a demonstração. */
+@Composable
+private fun semVoltar(): OnBackPressedDispatcherOwner {
+    val dono = LocalLifecycleOwner.current
+    return remember(dono) {
+        object : OnBackPressedDispatcherOwner {
+            override val lifecycle = dono.lifecycle
+            override val onBackPressedDispatcher = OnBackPressedDispatcher()
+        }
+    }
 }
 
-/** Escurece tudo menos a peça apontada e mostra a mão tocando nela. */
 @Composable
-private fun Cortina(alvo: Rect?, tocando: Boolean) {
-    val area by animateRectAsState(alvo?.inflate(16f) ?: Rect.Zero, label = "foco do tour")
-    val pressao by animateFloatAsState(if (tocando) 0.78f else 1f, label = "toque")
+private fun Cenario(quadro: Quadro) {
+    val anotacao = t(R.string.comprar_cordas)
+    val casos = remember { Demonstracao.montar(LocalDate.now(), quadro.momento, anotacao) }
+    val ambiente = remember { Ambiente(casos, Runnable::run, Runnable::run) }
+    val navegador = remember {
+        Navegador().apply {
+            if (quadro.rota == COMECAR_A_PROXIMA) {
+                val item = casos.hoje.consultar().proximaAcao().get().item()
+                ir("$COMECAR_A_PROXIMA/${item.id()}/${item.dia()}")
+            } else ir(quadro.rota)
+        }
+    }
+    Estrutura(ambiente, navegador, anotacao.takeIf { quadro.escrito })
+}
+
+/** Escurece tudo menos a peça apontada e põe a mão nela. */
+@Composable
+private fun Cortina(alvo: Rect?) {
+    val area by animateRectAsState(alvo?.inflate(16f) ?: Rect.Zero, label = "peça apontada")
     val anel = cores.destaque.fundo
     Canvas(
         Modifier.fillMaxSize()
@@ -131,8 +155,8 @@ private fun Cortina(alvo: Rect?, tocando: Boolean) {
         null,
         Modifier.offset { IntOffset((ponto.x - metade).toInt(), (ponto.y - metade).toInt()) }
             .size(56.dp)
-            .scale(pressao)
-            .shadow(if (tocando) 0.dp else 6.dp, CircleShape),
+            .shadow(6.dp, CircleShape)
+            .testTag("mao"),
         tint = Color.White,
     )
 }
@@ -143,7 +167,14 @@ private fun mao(area: Rect): Offset =
     else area.center
 
 @Composable
-private fun Legenda(palco: Palco, alvo: Rect?, aoSair: () -> Unit) {
+private fun Legenda(
+    indice: Int,
+    passo: Passo,
+    alvo: Rect?,
+    aoVoltar: () -> Unit,
+    aoAvancar: () -> Unit,
+    aoSair: () -> Unit,
+) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         val alturaTotal = with(LocalDensity.current) { maxHeight.toPx() }
         val emCima = alvo != null && alvo.center.y > alturaTotal / 2
@@ -155,31 +186,26 @@ private fun Legenda(palco: Palco, alvo: Rect?, aoSair: () -> Unit) {
             shadowElevation = 8.dp,
         ) {
             Column(
-                Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Progresso(palco.cena)
-                Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                    Text(
-                        palco.titulo?.let { t(it) }.orEmpty(),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Text(
-                        palco.texto?.let { t(it) }.orEmpty(),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BotaoDeTexto(t(R.string.sair_do_tour), aoTocar = aoSair)
-                    Box(Modifier.weight(1f))
-                    IconButton({ palco.pausado = !palco.pausado }) {
-                        Icon(
-                            if (palco.pausado) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                            if (palco.pausado) t(R.string.continuar_o_tour)
-                            else t(R.string.pausar_o_tour),
-                        )
-                    }
-                    BotaoSuave(t(R.string.avancar), aoTocar = palco::avancar)
+                    Apoio(t(R.string.passo_x_de_x, indice + 1, Passos.size), Modifier.weight(1f))
+                    BotaoDeTexto(t(R.string.sair), aoTocar = aoSair)
+                }
+                Progresso((indice + 1f) / Passos.size)
+                Column(
+                    Modifier.weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                ) {
+                    Text(t(passo.titulo), style = MaterialTheme.typography.titleLarge)
+                    Text(t(passo.texto), style = MaterialTheme.typography.bodyLarge)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (indice > 0)
+                        BotaoSuave(t(R.string.voltar), Modifier.weight(1f), aoTocar = aoVoltar)
+                    BotaoPrincipal(t(R.string.avancar), Modifier.weight(1f), aoTocar = aoAvancar)
                 }
             }
         }
@@ -187,26 +213,24 @@ private fun Legenda(palco: Palco, alvo: Rect?, aoSair: () -> Unit) {
 }
 
 @Composable
-private fun Progresso(cena: Int) {
-    val descricao = t(R.string.cena_x_de_x, cena + 1, CENAS)
-    Row(
-        Modifier.fillMaxWidth().semantics { contentDescription = descricao },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+private fun Progresso(fracao: Float) {
+    Surface(
+        Modifier.fillMaxWidth().height(6.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
-        repeat(CENAS) {
+        Box(contentAlignment = Alignment.CenterStart) {
             Surface(
-                Modifier.weight(1f).height(6.dp),
+                Modifier.fillMaxWidth(fracao).fillMaxHeight(),
                 shape = CircleShape,
-                color =
-                    if (it <= cena) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceContainerHighest,
+                color = MaterialTheme.colorScheme.primary,
             ) {}
         }
     }
 }
 
 @Composable
-private fun Fim(aoSair: () -> Unit) {
+private fun Fim(aoVoltar: () -> Unit, aoSair: () -> Unit) {
     Box(
         Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         contentAlignment = Alignment.Center,
@@ -215,22 +239,18 @@ private fun Fim(aoSair: () -> Unit) {
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
         ) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 Text(t(R.string.agora_e_com_voce), style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    t(R.string.nada_do_exemplo_ficou_salvo_seu),
+                    t(R.string.nada_do_exemplo_ficou_no_seu),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Text(
-                    t(R.string.voce_pode_rever_o_tour_em),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                BotaoPrincipal(
-                    t(R.string.comecar_a_usar),
-                    Modifier.fillMaxWidth(),
-                    aoTocar = aoSair,
-                )
+                Apoio(t(R.string.a_demonstracao_e_o_manual_ficam))
+                BotaoPrincipal(t(R.string.concluir), Modifier.fillMaxWidth(), aoTocar = aoSair)
+                BotaoSuave(t(R.string.voltar), Modifier.fillMaxWidth(), aoTocar = aoVoltar)
             }
         }
     }

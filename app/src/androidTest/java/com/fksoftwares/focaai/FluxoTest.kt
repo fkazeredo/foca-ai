@@ -45,13 +45,16 @@ class FluxoTest {
                 .isNotEmpty()
         }
 
-    private fun sairDoTour() {
+    private fun comecar() {
         app.waitUntil(20_000) {
-            app.onAllNodesWithText("Sair do tour").fetchSemanticsNodes().isNotEmpty() ||
+            app.onAllNodesWithText("Começar a usar").fetchSemanticsNodes().isNotEmpty() ||
                 app.onAllNodesWithText("Destravar").fetchSemanticsNodes().isNotEmpty()
         }
-        val tour = app.onAllNodesWithText("Sair do tour")
-        if (tour.fetchSemanticsNodes().isNotEmpty()) tour.onFirst().performClick()
+        val convite = app.onAllNodesWithText("Começar a usar")
+        if (convite.fetchSemanticsNodes().isNotEmpty()) {
+            fotografar("boas-vindas")
+            convite.onFirst().performClick()
+        }
         esperar("Destravar")
     }
 
@@ -95,7 +98,7 @@ class FluxoTest {
 
     @Test
     fun anotarFazerEEncontrarNoQueJaFoi() {
-        sairDoTour()
+        comecar()
         app.onAllNodesWithText("Anotar").onFirst().performClick()
         esperar("Escreva do seu jeito")
         fotografar("fluxo-anotar")
@@ -128,8 +131,32 @@ class FluxoTest {
     }
 
     @Test
+    fun aAjudaAbreEFechaQuandoAPessoaQuer() {
+        comecar()
+        app.onNodeWithContentDescription("Ajustes").performClick()
+        esperar("Demonstração")
+        app.onNodeWithText("Demonstração").performClick()
+        esperar("Passo 1 de 17")
+        app.onNodeWithText("Avançar").performClick()
+        esperar("Passo 2 de 17")
+        app.onNodeWithText("Sair").performClick()
+        esperar("Manual")
+        app.onNodeWithText("Manual").performClick()
+        esperar("Onde está cada coisa")
+        fotografar("fluxo-manual")
+        app.onNodeWithText("Onde está cada coisa").performClick()
+        esperar("Próximo: Anotar")
+        app.onNodeWithText("Próximo: Anotar").performScrollTo().performClick()
+        esperar("Próximo: Os tipos")
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperar("Onde está cada coisa")
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperar("Demonstração")
+    }
+
+    @Test
     fun aRotinaJaNasceComOsItens() {
-        sairDoTour()
+        comecar()
         app.onNodeWithText("Rotinas").performClick()
         esperar("Criar rotina")
         app.onNodeWithText("Criar rotina").performClick()
@@ -158,7 +185,7 @@ class FluxoTest {
 
     @Test
     fun aTecnicaSeEscolheAntesDeComecar() {
-        sairDoTour()
+        comecar()
         casos()
             .itens
             .salvar(null, PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Montar a planilha")))
@@ -178,7 +205,7 @@ class FluxoTest {
 
     @Test
     fun voltarNoAnotarDesfazUmPassoPorVez() {
-        sairDoTour()
+        comecar()
         app.onAllNodesWithText("Anotar").onFirst().performClick()
         esperar("Escreva do seu jeito")
         app.onNodeWithText("Lembrete").performScrollTo().performClick()
@@ -193,7 +220,7 @@ class FluxoTest {
 
     @Test
     fun decidirComCalmaFazUmaPerguntaPorVez() {
-        sairDoTour()
+        comecar()
         app.onAllNodesWithText("Destravar").onFirst().performClick()
         esperar("Decidir com calma")
         fotografar("fluxo-destravar")
@@ -210,7 +237,7 @@ class FluxoTest {
 
     @Test
     fun oAlarmeTocaNaHoraEParaQuandoAPessoaResponde() {
-        sairDoTour()
+        comecar()
         app.onNodeWithContentDescription("Ajustes").performClick()
         esperar("Testar um aviso")
         app.onNodeWithText("Testar um aviso").performScrollTo().performClick()
@@ -228,7 +255,7 @@ class FluxoTest {
 
     @Test
     fun aNotificacaoConversaEGuardaAResposta() {
-        sairDoTour()
+        comecar()
         val aviso = lembrete(Passo.PERGUNTA, Intensidade.LEMBRETE)
         mostrar(aviso)
         app.waitUntil(20_000) { botao("Ainda não") != null }
@@ -243,7 +270,7 @@ class FluxoTest {
 
     @Test
     fun oCartaoApareceNaTelaQuandoAPessoaPermite() {
-        sairDoTour()
+        comecar()
         comando("appops set ${app.activity.packageName} SYSTEM_ALERT_WINDOW allow")
         app.waitUntil(20_000) { Settings.canDrawOverlays(app.activity) }
         val aviso = lembrete(Passo.INSISTENCIA, Intensidade.POP_UP)

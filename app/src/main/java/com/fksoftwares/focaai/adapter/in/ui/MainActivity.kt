@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.observar
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.TemaFoca
+import com.fksoftwares.focaai.adapter.`in`.ui.tour.BoasVindasTela
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.TourTela
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent
@@ -65,12 +66,15 @@ class MainActivity : ComponentActivity() {
             destino = null
         }
         TemaFoca(preferencias) {
-            if (!preferencias.tourVisto() || navegador.atual.nome == "tour")
-                TourTela {
-                    ambiente.ajustes.mudar { it.comTourVisto() }
-                    navegador.aba("hoje")
-                }
-            else AppFoca(ambiente, navegador)
+            when {
+                !preferencias.tourVisto() ->
+                    BoasVindasTela { rota ->
+                        ambiente.ajustes.mudar { it.comTourVisto() }
+                        navegador.ir(rota)
+                    }
+                navegador.atual.nome == "tour" -> TourTela(navegador::voltar)
+                else -> AppFoca(ambiente, navegador)
+            }
         }
     }
 

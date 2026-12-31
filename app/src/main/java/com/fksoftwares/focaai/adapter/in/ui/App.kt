@@ -151,6 +151,7 @@ private fun Tela(
         "reorganizar" -> ReorganizarTela(ambiente, navegador)
         "diario" -> DiarioTela(ambiente, navegador)
         "ajustes" -> AjustesTela(ambiente, navegador)
+        "manual" -> ManualTela(navegador, id?.toInt())
         "copia" -> CopiaTela(ambiente, navegador)
         else -> HojeTela(ambiente, navegador)
     }

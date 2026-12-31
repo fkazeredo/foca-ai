@@ -16,7 +16,7 @@ A agenda e os alarmes são do próprio app. Ele não lê o calendário nem o rel
 
 ## Instalar
 
-O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_3_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
+O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_4_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
 
 Os dados ficam no aparelho. Em Ajustes, o backup gera um arquivo protegido por senha.
 
@@ -31,4 +31,4 @@ Requer JDK 17, Android SDK Platform 37.0 e Build Tools 36.0.0.
 
 O segundo comando precisa de um emulador ou aparelho. No Windows, use `gradlew.bat`. A versão é definida em `app/build.gradle.kts`. Os textos ficam em `res/values`, prontos para tradução.
 
-O [manual](docs/manual.md) descreve o comportamento de cada parte do app. Leia [a arquitetura](docs/arquitetura.md) antes de mudar a estrutura. A fonte Figtree é distribuída sob a licença em `licencas/`.
+O [manual](docs/manual.md) descreve o comportamento de cada parte do app e pode ser lido dentro dele, em Ajustes. Leia [a arquitetura](docs/arquitetura.md) antes de mudar a estrutura. A fonte Figtree é distribuída sob a licença em `licencas/`.

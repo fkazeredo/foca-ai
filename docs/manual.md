@@ -1,8 +1,10 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 1.3.0.
+Este manual descreve a versão 1.4.0.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
+
+Para ler aqui no app, abra **Ajustes** e toque em **Manual**.
 
 ## Onde está cada coisa
 
@@ -44,23 +46,23 @@ O app reconhece dia, hora e tipo pelas palavras que você usa. Isso acontece no 
 
 ## Os tipos
 
-| Grupo | Tipo | Para que serve | O que ele pede |
+| Tipo | Grupo | Para que serve | O que ele pede |
 | --- | --- | --- | --- |
-| Fazer | Tarefa | Algo que tem começo e fim | Quando, duração, técnica de foco, etapas, prazo e o que acontece se ficar para depois |
-| Fazer | Hábito | Algo que você quer repetir | Dias, hora e o mínimo que já conta |
-| Na agenda | Compromisso | Tem hora marcada | Dia, hora, duração, tempo para se arrumar, tempo até lá e o que levar |
-| Na agenda | Marco do dia | Um ponto fixo, como o almoço | Hora e duração |
-| Na agenda | Data especial | Aniversário e outras datas | O dia e se volta todo ano |
-| Lembrar | Lembrete | Algo rápido | Quando |
-| Lembrar | Conta | Tem vencimento | Valor, vencimento e se repete todo mês |
-| Lembrar | Esperando alguém | Depende da resposta de outra pessoa | De quem e quando cobrar |
-| Cuidar de mim | Remédio | Precisa de confirmação | Um ou mais horários e quantos restam na caixa |
-| Cuidar de mim | Água, comida e pausa | Cuidados simples ao longo do dia | Um ou mais horários |
-| Cuidar de mim | Hora de dormir | Ir parando com calma | A hora e quanto tempo antes avisar |
-| Cuidar de mim | Lazer | Jogo, série, rede social | A hora de parar e quanto tempo antes avisar |
-| Para depois | Lista | Itens para marcar | Os itens |
-| Para depois | Desejo | Algo para comprar que pode esperar | Quanto custa e quando perguntar de novo |
-| Para depois | Ideia | Só para não perder | Detalhes, se quiser |
+| Tarefa | Fazer | Algo que tem começo e fim | Quando, duração, técnica de foco, etapas, prazo e o que acontece se ficar para depois |
+| Hábito | Fazer | Algo que você quer repetir | Dias, hora e o mínimo que já conta |
+| Compromisso | Na agenda | Tem hora marcada | Dia, hora, duração, tempo para se arrumar, tempo até lá e o que levar |
+| Marco do dia | Na agenda | Um ponto fixo, como o almoço | Hora e duração |
+| Data especial | Na agenda | Aniversário e outras datas | O dia e se volta todo ano |
+| Lembrete | Lembrar | Algo rápido | Quando |
+| Conta | Lembrar | Tem vencimento | Valor, vencimento e se repete todo mês |
+| Esperando alguém | Lembrar | Depende da resposta de outra pessoa | De quem e quando cobrar |
+| Remédio | Cuidar de mim | Precisa de confirmação | Um ou mais horários e quantos restam na caixa |
+| Água, comida e pausa | Cuidar de mim | Cuidados simples ao longo do dia | Um ou mais horários |
+| Hora de dormir | Cuidar de mim | Ir parando com calma | A hora e quanto tempo antes avisar |
+| Lazer | Cuidar de mim | Jogo, série, rede social | A hora de parar e quanto tempo antes avisar |
+| Lista | Para depois | Itens para marcar | Os itens |
+| Desejo | Para depois | Algo para comprar que pode esperar | Quanto custa e quando perguntar de novo |
+| Ideia | Para depois | Só para não perder | Detalhes, se quiser |
 
 Alguns detalhes:
 
@@ -194,12 +196,12 @@ Várias rotinas podem valer no mesmo dia. Separar ajuda: em um feriado, você de
 
 Um exemplo com duas rotinas no mesmo dia:
 
-| Rotina | Dias | Hora | O que é | Tipo |
+| O que é | Tipo | Rotina | Dias | Hora |
 | --- | --- | --- | --- | --- |
-| Casa | Todo dia | 19:30 | Regar as plantas | Lembrete |
-| Trabalho | Segunda a sexta | 9:00 | Começar o trabalho | Marco |
-| Trabalho | Segunda a sexta | 10:15 | Reunião da equipe | Compromisso |
-| Trabalho | Segunda a sexta | 18:00 | Fim do expediente | Marco |
+| Regar as plantas | Lembrete | Casa | Todo dia | 19:30 |
+| Começar o trabalho | Marco | Trabalho | Segunda a sexta | 9:00 |
+| Reunião da equipe | Compromisso | Trabalho | Segunda a sexta | 10:15 |
+| Fim do expediente | Marco | Trabalho | Segunda a sexta | 18:00 |
 
 ## Foco
 
@@ -219,6 +221,8 @@ A técnica pode ser escolhida em quatro momentos:
 - **ao começar**, na tela que abre antes do foco;
 - **durante o foco**, em **Mudar a técnica**. O tempo já feito fica no histórico;
 - **em Ajustes**, como padrão de quem não tem uma própria. De fábrica é o Início curto.
+
+Durante o foco:
 
 - **Lembrou de outra coisa?** guarda uma anotação sem parar o tempo. Ela aparece em **Tudo**, no grupo **Fazer**.
 - As etapas da tarefa podem ser marcadas ali.
@@ -245,20 +249,30 @@ Os avisos aparecem no intervalo escolhido e perto da volta. Eles nunca falam de 
 
 ## Ajustes
 
+- **Ajuda:** este manual e a demonstração.
 - **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
 - **Foco:** a técnica padrão.
 - **Avisos:** permissões, som do alarme, nome nos avisos, dicas ao longo do dia e **Testar um aviso**.
 - **Proteger a tela:** esconde o app na lista de recentes e bloqueia capturas de tela.
 - **Backup:** um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir.
-- **Ver o tour de novo.**
+
+### Demonstração
+
+É um passeio pelas telas com dados de exemplo. Nada dela fica no seu app.
+
+- Nada anda sozinho. **Avançar** passa ao próximo passo e **Voltar** retorna ao anterior.
+- **Sair** fecha a qualquer momento, em qualquer passo.
+- Na primeira vez que o app abre, ela é só um convite. Você pode ir direto para **Começar a usar**.
+
+### Fora do app
 
 O widget mostra o próximo objetivo. Segurar o ícone do app mostra atalhos.
 
 ## Vindo de outra versão
 
-A 1.3.0 guarda os dados de outro jeito e começa vazia. Um backup feito na 1.2.0 pode ser restaurado nela. Os da 1.1.0 não.
+A 1.3.0 mudou o jeito de guardar os dados. Um backup feito na 1.2.0 ou depois pode ser restaurado. Os da 1.1.0 não.
 
-Na restauração, o que valia uma vez só dentro de uma rotina vira um item solto.
+Na restauração de um backup da 1.2.0, o que valia uma vez só dentro de uma rotina vira um item solto.
 
 ## Regras que não mudam
 
