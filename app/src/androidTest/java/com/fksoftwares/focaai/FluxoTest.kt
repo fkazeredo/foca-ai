@@ -8,10 +8,11 @@ import org.junit.Test
 class FluxoTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
     @Test fun capturaRetomadaEPausa() {
+        app.waitUntil(15000) { app.onAllNodesWithText("Pular").fetchSemanticsNodes().isNotEmpty() || app.onAllNodesWithText("Adicionar").fetchSemanticsNodes().isNotEmpty() }
         if (app.onAllNodesWithText("Pular").fetchSemanticsNodes().isNotEmpty())
             app.onNodeWithText("Pular").performClick()
         app.onNodeWithText("Adicionar").performClick()
-        app.onNodeWithText("Título").performTextInput("Separar material")
+        app.onNodeWithText("Título").performScrollTo().performTextInput("Separar material")
         app.onNodeWithText("Salvar").performClick()
         app.onNodeWithText("Separar material").assertExists()
         app.onNodeWithText("Um minuto").performClick()

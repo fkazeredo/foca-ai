@@ -30,7 +30,7 @@ public final class Arquivos {
         try(var out=ctx.getContentResolver().openOutputStream(uri,"wt")){
             if(out==null)throw new IOException();
             if(!pdf){out.write(texto.getBytes(StandardCharsets.UTF_8));return;}
-            try(var doc=new PdfDocument()){
+            var doc=new PdfDocument();try{
                 Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setTextSize(13);
                 PdfDocument.Page page=null;
                 int y=800,num=0;
@@ -48,7 +48,7 @@ public final class Arquivos {
                 }
                 if(page!=null)doc.finishPage(page);
                 doc.writeTo(out);
-            }
+            } finally {doc.close();}
         }
     }
     private static Cipher cifra(String senha,byte[] salt,byte[] iv,int modo)throws Exception{
