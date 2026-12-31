@@ -1,16 +1,19 @@
 package com.fksoftwares.focaai.application.port.in;
 
 import com.fksoftwares.focaai.domain.aviso.Aviso;
+import com.fksoftwares.focaai.domain.aviso.Mensagem;
+import com.fksoftwares.focaai.domain.item.Resposta;
+import java.util.Optional;
 
 public interface ResponderAvisosPort {
   /** Mostra o aviso, se ele ainda corresponder ao que está planejado. */
   void entregar(Aviso aviso);
 
-  void entregarSoneca(Aviso aviso);
+  /** O que dizer agora sobre esse aviso. Vazio quando ele já foi resolvido. */
+  Optional<Mensagem> conversar(Aviso aviso);
 
-  void adiar(Aviso aviso);
+  void responder(Aviso aviso, Resposta resposta);
 
-  void dispensar(Aviso aviso);
-
-  void concluir(Aviso aviso);
+  /** Parar o som não é responder: o item continua aberto. */
+  void pararSom(Aviso aviso);
 }

@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.diario.Observacao;
 import com.fksoftwares.focaai.domain.diario.RegistroDoDia;
@@ -49,10 +50,10 @@ public final class HistoricoViewModel {
 
   public void usarEstimativa(SugestaoDeEstimativa sugestao, Periodo periodo) {
     ambiente.fazer(
-        () -> casos.tarefas.ajustarEstimativa(sugestao.tarefa(), sugestao.minutosReais()),
+        () -> casos.itens.ajustarEstimativa(sugestao.tarefa(), sugestao.minutosReais()),
         () -> {
           carregar(periodo);
-          ambiente.avisar("Estimativa atualizada");
+          ambiente.avisar(R.string.estimativa_atualizada);
         });
   }
 
@@ -66,7 +67,7 @@ public final class HistoricoViewModel {
           if (pdf) casos.historico.exportarPdf(periodo, destino);
           else casos.historico.exportarCsv(periodo, destino);
         },
-        () -> ambiente.avisar("Arquivo salvo"));
+        () -> ambiente.avisar(R.string.arquivo_salvo));
   }
 
   public void carregarDiario() {
@@ -94,6 +95,6 @@ public final class HistoricoViewModel {
 
   public void exportarObservacoes(Set<Id> escolhidas, String destino) {
     ambiente.fazer(
-        () -> casos.diario.exportar(escolhidas, destino), () -> ambiente.avisar("Arquivo salvo"));
+        () -> casos.diario.exportar(escolhidas, destino), () -> ambiente.avisar(R.string.arquivo_salvo));
   }
 }

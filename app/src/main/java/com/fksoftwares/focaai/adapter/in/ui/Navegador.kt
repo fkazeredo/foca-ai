@@ -23,7 +23,8 @@ data class Lugar(val visita: Int, val rota: String) {
 class Navegador(inicio: List<Lugar> = listOf(Lugar(0, "hoje"))) {
     private val pilha = inicio.toMutableStateList()
     private var visitas = inicio.maxOf { it.visita }
-    var criando by mutableStateOf(false)
+    /** A folha "Como você quer seguir?" está aberta. */
+    var destravando by mutableStateOf(false)
 
     val atual
         get() = pilha.last()
@@ -32,10 +33,6 @@ class Navegador(inicio: List<Lugar> = listOf(Lugar(0, "hoje"))) {
         get() = pilha.size > 1
 
     fun ir(rota: String) {
-        if (rota == "criar") {
-            criando = true
-            return
-        }
         if (atual.rota != rota) pilha.add(Lugar(++visitas, rota))
     }
 
@@ -46,7 +43,7 @@ class Navegador(inicio: List<Lugar> = listOf(Lugar(0, "hoje"))) {
 
     /** Destino vindo de fora: aviso, atalho ou widget. */
     fun chegarEm(rota: String) {
-        criando = false
+        destravando = false
         aba("hoje")
         ir(rota)
     }

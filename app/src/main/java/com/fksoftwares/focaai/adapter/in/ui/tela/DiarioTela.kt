@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
@@ -32,8 +33,11 @@ import java.time.LocalDate
 fun DiarioTela(ambiente: Ambiente, navegador: Navegador) {
     var aba by rememberSaveable { mutableStateOf("dia") }
     LaunchedEffect(ambiente) { ambiente.historico.carregarDiario() }
-    PaginaInterna("Diário e observações", navegador::voltar) {
-        Segmentos(listOf("dia" to "Como foi o dia", "observacoes" to "Observações"), aba) {
+    PaginaInterna(t(R.string.diario_e_observacoes), navegador::voltar) {
+        Segmentos(
+            listOf("dia" to t(R.string.como_foi_o_dia), "observacoes" to t(R.string.observacoes)),
+            aba,
+        ) {
             aba = it
         }
         if (aba == "dia") ComoFoiODia(ambiente) else Observacoes(ambiente)
@@ -47,22 +51,23 @@ private fun ComoFoiODia(ambiente: Ambiente) {
     var sono by rememberSaveable { mutableIntStateOf(0) }
     var nota by rememberSaveable { mutableStateOf("") }
     val dias = ambiente.historico.dias().observar().orEmpty()
-    Apoio("Preencha só o que quiser.")
-    Text("Humor", style = MaterialTheme.typography.titleSmall)
-    Opcoes(Niveis, humor) { humor = if (humor == it) null else it }
-    Text("Energia", style = MaterialTheme.typography.titleSmall)
-    Opcoes(Niveis, energia) { energia = if (energia == it) null else it }
+    val niveis = Nivel.entries.map { it to it.nome() }
+    Apoio(t(R.string.preencha_so_o_que_quiser))
+    Text(t(R.string.humor), style = MaterialTheme.typography.titleSmall)
+    Opcoes(niveis, humor) { humor = if (humor == it) null else it }
+    Text(t(R.string.energia), style = MaterialTheme.typography.titleSmall)
+    Opcoes(niveis, energia) { energia = if (energia == it) null else it }
     EscolhaDeDuracao(
-        "Quanto dormi",
+        t(R.string.quanto_dormi),
         sono,
         listOf(300, 360, 420, 450, 480, 540),
         Icons.Rounded.Bedtime,
-        "Não anotar",
+        t(R.string.nao_anotar),
     ) {
         sono = it
     }
-    CampoDeTexto(nota, "Quer escrever algo?", linhas = 3) { nota = it }
-    BotaoPrincipal("Guardar", Modifier.fillMaxWidth()) {
+    CampoDeTexto(nota, t(R.string.quer_escrever_algo), linhas = 3) { nota = it }
+    BotaoPrincipal(t(R.string.salvar), Modifier.fillMaxWidth()) {
         ambiente.historico.salvarDia(
             {
                 RegistroDoDia(LocalDate.now(), humor, energia, sono.takeIf { it > 0 }, nota)
@@ -75,16 +80,16 @@ private fun ComoFoiODia(ambiente: Ambiente) {
         }
     }
     if (dias.isEmpty()) return
-    Secao("Dias anteriores")
+    Secao(t(R.string.dias_anteriores))
     GrupoDeLinhas(dias) { dia ->
         Linha(
             dia.dia().curto(),
             detalhe =
                 listOfNotNull(
-                        dia.humor().map { "Humor ${nome(it)}" }.orElse(null),
-                        dia.energia().map { "energia ${nome(it)}" }.orElse(null),
+                        dia.humor().orElse(null)?.let { t(R.string.humor_x, it.nome()) },
+                        dia.energia().orElse(null)?.let { t(R.string.energia_x, it.nome()) },
                         dia.minutosDeSono().takeIf { it.isPresent }?.let {
-                            "${duracao(it.asInt.toLong())} de sono"
+                            t(R.string.x_de_sono, duracao(it.asInt.toLong()))
                         },
                         dia.nota().ifBlank { null },
                     )
@@ -93,13 +98,12 @@ private fun ComoFoiODia(ambiente: Ambiente) {
     }
 }
 
-private val Niveis = Nivel.entries.map { it to nome(it).replaceFirstChar(Char::uppercase) }
-
-private fun nome(nivel: Nivel) =
-    when (nivel) {
-        Nivel.BAIXO -> "baixo"
-        Nivel.MEDIO -> "médio"
-        Nivel.ALTO -> "alto"
+@Composable
+private fun Nivel.nome() =
+    when (this) {
+        Nivel.BAIXO -> t(R.string.baixo)
+        Nivel.MEDIO -> t(R.string.medio)
+        Nivel.ALTO -> t(R.string.alto)
     }
 
 @Composable
@@ -111,9 +115,9 @@ private fun Observacoes(ambiente: Ambiente) {
         rememberLauncherForActivityResult(CreateDocument("application/pdf")) {
             if (it != null) ambiente.historico.exportarObservacoes(escolhidas, it.toString())
         }
-    Apoio("Guarde o que quer lembrar de contar ou perguntar a alguém.")
-    CampoDeTexto(texto, "O que aconteceu?", linhas = 3) { texto = it }
-    BotaoPrincipal("Guardar", Modifier.fillMaxWidth(), ativo = texto.isNotBlank()) {
+    Apoio(t(R.string.anote_o_que_voce_quer_contar))
+    CampoDeTexto(texto, t(R.string.o_que_aconteceu), linhas = 3) { texto = it }
+    BotaoPrincipal(t(R.string.salvar), Modifier.fillMaxWidth(), ativo = texto.isNotBlank()) {
         ambiente.historico.observar(texto)
         texto = ""
     }
@@ -133,13 +137,13 @@ private fun Observacoes(ambiente: Ambiente) {
                     escolhidas = escolhidas - observacao.id()
                     ambiente.historico.excluirObservacao(observacao.id())
                 }) {
-                    Icon(Icons.Rounded.Delete, "Excluir observação")
+                    Icon(Icons.Rounded.Delete, t(R.string.excluir_observacao))
                 }
             },
         )
     }
     if (escolhidas.isNotEmpty())
-        BotaoSuave("Exportar escolhidas em PDF", Modifier.fillMaxWidth()) {
+        BotaoSuave(t(R.string.exportar_escolhidas_em_pdf), Modifier.fillMaxWidth()) {
             exportar.launch("foca_ai_observacoes.pdf")
         }
 }

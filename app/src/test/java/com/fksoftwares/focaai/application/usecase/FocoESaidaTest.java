@@ -5,9 +5,9 @@ import static org.junit.Assert.*;
 import com.fksoftwares.focaai.domain.aviso.TipoDeAviso;
 import com.fksoftwares.focaai.domain.foco.*;
 import com.fksoftwares.focaai.domain.historico.*;
+import com.fksoftwares.focaai.domain.item.*;
 import com.fksoftwares.focaai.domain.saida.Orcamento;
 import com.fksoftwares.focaai.domain.shared.*;
-import com.fksoftwares.focaai.domain.tarefa.PlanoDeTarefa;
 import java.time.LocalTime;
 import org.junit.Test;
 
@@ -35,18 +35,21 @@ public class FocoESaidaTest {
     c.app.foco.virarTarefa(id);
     assertTrue(c.app.foco.distracoes().isEmpty());
     assertThrows(RegraVioladaException.class, () -> c.app.foco.virarTarefa(id));
-    assertEquals(1, c.app.tarefas.listar().size());
+    assertEquals(1, c.app.itens.listar().size());
   }
 
   @Test
   public void encerrarOFocoNaoConcluiATarefaEGuardaAPista() {
-    var id = c.app.tarefas.salvar(null, PlanoDeTarefa.somente(new Titulo("Revisar")));
-    c.app.foco.iniciar(new Titulo("Revisar"), Alvo.tarefa(id), MetodoDeFoco.POMODORO);
+    var dia = c.agora.toLocalDate();
+    var id =
+        c.app.itens.salvar(
+            null, PlanoDeItem.de(TipoDeItem.TAREFA, new Titulo("Revisar")).quando(Quando.noDia(dia)));
+    c.app.foco.iniciar(new Titulo("Revisar"), Alvo.item(id, dia), MetodoDeFoco.POMODORO);
     c.avancar(12);
     c.app.foco.encerrar("Parei na seção 3");
-    var tarefa = c.app.tarefas.buscar(id).orElseThrow();
-    assertTrue(tarefa.aberta());
-    assertEquals("Parei na seção 3", tarefa.pista());
+    var tarefa = c.app.itens.buscar(id).orElseThrow();
+    assertTrue(tarefa.aberto(dia));
+    assertEquals("Parei na seção 3", tarefa.pista(dia));
     assertEquals(12 * 60, hoje().segundosEmFoco());
   }
 

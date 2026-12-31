@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(escuro) { pintarBarras(escuro) }
         LaunchedEffect(preferencias.telaProtegida()) { proteger(preferencias.telaProtegida()) }
         LaunchedEffect(destino) {
-            destino?.let(navegador::chegarEm)
+            destino?.let { navegador.chegarEm(it) }
             destino = null
         }
         TemaFoca(preferencias) {

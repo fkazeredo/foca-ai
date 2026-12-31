@@ -3,7 +3,7 @@ package com.fksoftwares.focaai.adapter.out.preferencia;
 import android.content.Context;
 import android.content.SharedPreferences;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.preferencia.Preferencias;
 
 public final class PreferenciasAndroidAdapter implements PreferenciasPort {
@@ -24,7 +24,8 @@ public final class PreferenciasAndroidAdapter implements PreferenciasPort {
         dados.getBoolean("dicas", padrao.dicas()),
         dados.getBoolean("telaProtegida", padrao.telaProtegida()),
         dados.getBoolean("tourVisto", padrao.tourVisto()),
-        MetodoDeFoco.de(dados.getString("metodo", padrao.metodo().codigo())));
+        MetodoDeFoco.de(dados.getString("metodo", padrao.metodo().codigo())),
+        dados.getString("som", padrao.som()));
   }
 
   @Override
@@ -39,6 +40,7 @@ public final class PreferenciasAndroidAdapter implements PreferenciasPort {
         .putBoolean("telaProtegida", preferencias.telaProtegida())
         .putBoolean("tourVisto", preferencias.tourVisto())
         .putString("metodo", preferencias.metodo().codigo())
+        .putString("som", preferencias.som())
         .apply();
   }
 }

@@ -2,18 +2,18 @@ package com.fksoftwares.focaai.domain.orientacao;
 
 public final class Dica {
   private final Situacao situacao;
-  private final String texto;
+  private final int numero;
 
-  Dica(Situacao situacao, String texto) {
+  Dica(Situacao situacao, int numero) {
     this.situacao = situacao;
-    this.texto = texto;
+    this.numero = numero;
   }
 
   public Situacao situacao() {
     return situacao;
   }
 
-  public String texto() {
-    return texto;
+  public int numero() {
+    return numero;
   }
 }

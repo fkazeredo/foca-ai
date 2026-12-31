@@ -2,12 +2,12 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.foco.Alvo;
 import com.fksoftwares.focaai.domain.foco.Instante;
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco;
-import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 
 public final class FocoViewModel {
@@ -36,60 +36,73 @@ public final class FocoViewModel {
     var hoje = casos.hoje.consultar();
     var sessao = casos.foco.atual().orElse(null);
     var proximo =
-        hoje.dia().comHora().stream()
-            .filter(item -> item.tipo() == ItemDoDia.Tipo.COMPROMISSO)
+        hoje.daquiParaFrente().stream()
+            .filter(item -> item.tipo().ocupaTempo())
             .filter(item -> item.comeca().orElseThrow().isAfter(hoje.agora()))
-            .findFirst();
+            .findFirst()
+            .orElse(null);
     return new EstadoDoFoco(
         sessao,
-        casos.preferencias.ler().metodo(),
         casos.foco.distracoes(),
-        sessao == null ? null : passo(sessao),
-        proximo.flatMap(ItemDoDia::comeca).orElse(null),
-        proximo.map(ItemDoDia::titulo).orElse(null));
+        sessao == null ? null : item(sessao.alvo()),
+        proximo);
   }
 
-  private String passo(SessaoDeFoco sessao) {
-    var alvo = sessao.alvo();
-    switch (alvo.tipo()) {
-      case TAREFA:
-        return alvo.item()
-            .flatMap(casos.tarefas::buscar)
-            .flatMap(tarefa -> tarefa.proximoPasso())
-            .orElse(null);
-      case ROTINA:
-        return alvo.item()
-            .flatMap(casos.rotinas::buscar)
-            .flatMap(rotina -> rotina.proximoPasso(alvo.dia().orElseThrow()))
-            .orElse(null);
-      default:
-        return null;
-    }
+  private ItemDoDia item(Alvo alvo) {
+    return alvo.item()
+        .flatMap(casos.itens::buscar)
+        .map(item -> new ItemDoDia(item, alvo.dia().orElseThrow()))
+        .orElse(null);
   }
 
-  public void iniciar(String titulo, Alvo alvo, MetodoDeFoco metodo, Runnable aoIniciar) {
+  public void comecar(ItemDoDia item, MetodoDeFoco metodo, Runnable aoIniciar) {
+    abrir(new Titulo(item.titulo()), Alvo.item(item.id(), item.dia()), metodo, aoIniciar);
+  }
+
+  /** A técnica escolhida antes de começar passa a ser a da tarefa. */
+  public void comecarCom(ItemDoDia item, MetodoDeFoco metodo, Runnable aoIniciar) {
     ambiente.fazer(
-        () -> casos.foco.iniciar(new Titulo(titulo), alvo, metodo),
+        () -> casos.itens.escolherMetodo(item.id(), metodo),
+        () -> comecar(item, metodo, aoIniciar));
+  }
+
+  /** Troca a técnica no meio: o tempo já feito entra no histórico. */
+  public void trocarMetodo(MetodoDeFoco metodo) {
+    ambiente.fazer(
+        () -> {
+          var atual = casos.foco.atual().orElseThrow();
+          casos.foco.encerrar("");
+          casos.foco.iniciar(new Titulo(atual.titulo()), atual.alvo(), metodo);
+          atual.alvo().item().ifPresent(id -> casos.itens.escolherMetodo(id, metodo));
+        },
+        this::carregar);
+  }
+
+  private void abrir(Titulo titulo, Alvo alvo, MetodoDeFoco metodo, Runnable aoIniciar) {
+    ambiente.fazer(
+        () -> {
+          if (casos.foco.atual().isPresent()) casos.foco.encerrar("");
+          casos.foco.iniciar(titulo, alvo, metodo);
+        },
         () -> {
           carregar();
           aoIniciar.run();
         });
   }
 
-  /** Começa com o último método usado, em um toque. */
-  public void comecar(ItemDoDia item, Runnable aoIniciar) {
-    var alvo =
-        item.tipo() == ItemDoDia.Tipo.TAREFA
-            ? Alvo.tarefa(item.id())
-            : Alvo.rotina(item.id(), item.dia());
+  /** Terminou a tarefa: guarda o tempo e marca como feita. */
+  public void terminar(ItemDoDia item, Runnable aoTerminar) {
     ambiente.fazer(
-        () ->
-            casos.foco.iniciar(
-                new Titulo(item.titulo()), alvo, casos.preferencias.ler().metodo()),
+        () -> casos.foco.encerrar(""),
         () -> {
           carregar();
-          aoIniciar.run();
+          if (item == null) aoTerminar.run();
+          else ambiente.item.concluir(item, aoTerminar);
         });
+  }
+
+  public void alternarEtapa(ItemDoDia item, int indice) {
+    mudar(() -> casos.itens.alternarEtapa(item.id(), item.dia(), indice));
   }
 
   public void pausar() {
@@ -130,7 +143,7 @@ public final class FocoViewModel {
         () -> casos.foco.anotar(texto),
         () -> {
           carregar();
-          ambiente.avisar("Anotado. Está em Listas, na aba Tarefas.");
+          ambiente.avisar(R.string.anotado_esta_em_tudo_na_parte);
         });
   }
 

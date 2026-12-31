@@ -1,98 +1,95 @@
 package com.fksoftwares.focaai.domain.dia;
 
+import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.Id;
-import com.fksoftwares.focaai.domain.shared.Prioridade;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.Objects;
 import java.util.Optional;
 
-/** Visão única de tarefa, rotina ou compromisso dentro de um dia. */
+/** Um item visto em um dia específico. */
 public final class ItemDoDia {
-  public enum Tipo {
-    TAREFA,
-    ROTINA,
-    COMPROMISSO
-  }
+  /** Empates se resolvem pelo prazo mais próximo e, depois, pelo que toma menos tempo. */
+  static final Comparator<ItemDoDia> POR_RELEVANCIA =
+      Comparator.comparing(ItemDoDia::relevancia)
+          .thenComparing(item -> item.item.plano().detalhes().prazo().orElse(LocalDate.MAX))
+          .thenComparing(item -> item.item.plano().detalhes().minutos());
 
-  private final Tipo tipo;
-  private final Id id;
+  private final Item item;
   private final LocalDate dia;
-  private final String titulo;
-  private final LocalDateTime comeca;
-  private final LocalDateTime termina;
-  private final LocalDateTime sai;
-  private final String proximoPasso;
-  private final Prioridade prioridade;
-  private final boolean fixado;
-  private final boolean feito;
 
-  ItemDoDia(
-      Tipo tipo,
-      Id id,
-      LocalDate dia,
-      String titulo,
-      LocalDateTime comeca,
-      LocalDateTime termina,
-      LocalDateTime sai,
-      String proximoPasso,
-      Prioridade prioridade,
-      boolean fixado,
-      boolean feito) {
-    this.tipo = tipo;
-    this.id = id;
-    this.dia = dia;
-    this.titulo = titulo;
-    this.comeca = comeca;
-    this.termina = termina;
-    this.sai = sai;
-    this.proximoPasso = proximoPasso;
-    this.prioridade = prioridade;
-    this.fixado = fixado;
-    this.feito = feito;
+  public ItemDoDia(Item item, LocalDate dia) {
+    this.item = Objects.requireNonNull(item);
+    this.dia = Objects.requireNonNull(dia);
   }
 
-  public Tipo tipo() {
-    return tipo;
-  }
-
-  public Id id() {
-    return id;
+  public Item item() {
+    return item;
   }
 
   public LocalDate dia() {
     return dia;
   }
 
+  public Id id() {
+    return item.id();
+  }
+
+  public TipoDeItem tipo() {
+    return item.tipo();
+  }
+
   public String titulo() {
-    return titulo;
+    return item.titulo();
   }
 
   public Optional<LocalDateTime> comeca() {
-    return Optional.ofNullable(comeca);
+    return item.momento(dia);
   }
 
   public Optional<LocalDateTime> termina() {
-    return Optional.ofNullable(termina);
+    return item.terminaEm(dia);
   }
 
-  /** Presente quando o compromisso tem trajeto. */
   public Optional<LocalDateTime> sai() {
-    return Optional.ofNullable(sai);
+    return item.saiEm(dia);
+  }
+
+  /** Quando a pessoa precisa parar o que está fazendo por causa deste item. */
+  Optional<LocalDateTime> interrompe() {
+    return item.preparaEm(dia).or(this::comeca);
+  }
+
+  LocalDateTime ocupaAte() {
+    return termina().or(this::comeca).orElseThrow();
   }
 
   public Optional<String> proximoPasso() {
-    return Optional.ofNullable(proximoPasso);
+    return item.proximoPasso(dia);
   }
 
-  public Prioridade prioridade() {
-    return prioridade;
+  public Relevancia relevancia() {
+    return Relevancia.de(item, dia);
   }
 
-  public boolean fixado() {
-    return fixado;
+  public boolean aberto() {
+    return item.aberto(dia);
   }
 
   public boolean feito() {
-    return feito;
+    return item.feito(dia);
+  }
+
+  public Optional<LocalDateTime> respondidoEm() {
+    return item.respondidoEm(dia);
+  }
+
+  boolean conflitaCom(ItemDoDia outro) {
+    return termina().isPresent()
+        && outro.termina().isPresent()
+        && comeca().orElseThrow().isBefore(outro.ocupaAte())
+        && outro.comeca().orElseThrow().isBefore(ocupaAte());
   }
 }

@@ -1,0 +1,118 @@
+package com.fksoftwares.focaai.domain.item;
+
+import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
+
+import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
+import com.fksoftwares.focaai.domain.shared.Titulo;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/** Tudo o que a pessoa escolhe ao anotar. Só o tipo e o título são obrigatórios. */
+public final class PlanoDeItem {
+  private final TipoDeItem tipo;
+  private final Titulo titulo;
+  private final Quando quando;
+  private final Id rotina;
+  private final ModoDeAviso aviso;
+  private final Detalhes detalhes;
+  private final List<String> etapas;
+
+  private PlanoDeItem(
+      TipoDeItem tipo,
+      Titulo titulo,
+      Quando quando,
+      Id rotina,
+      ModoDeAviso aviso,
+      Detalhes detalhes,
+      List<String> etapas) {
+    this.tipo = Objects.requireNonNull(tipo);
+    this.titulo = Objects.requireNonNull(titulo);
+    this.quando = Objects.requireNonNull(quando);
+    this.rotina = rotina;
+    this.aviso = Objects.requireNonNull(aviso);
+    this.detalhes = Objects.requireNonNull(detalhes);
+    this.etapas = tipo.temEtapas() ? List.copyOf(etapas) : List.of();
+  }
+
+  public static PlanoDeItem de(TipoDeItem tipo, Titulo titulo) {
+    return new PlanoDeItem(
+        tipo,
+        titulo,
+        Quando.semData(),
+        null,
+        tipo.avisoInicial(),
+        Detalhes.nenhum(),
+        List.of());
+  }
+
+  public PlanoDeItem quando(Quando novo) {
+    return new PlanoDeItem(tipo, titulo, novo, rotina, aviso, detalhes, etapas);
+  }
+
+  /** Acontece em todos os dias da rotina, a partir do dia escolhido. Nulo tira da rotina. */
+  public PlanoDeItem naRotina(Id nova) {
+    return new PlanoDeItem(tipo, titulo, quando, nova, aviso, detalhes, etapas);
+  }
+
+  public PlanoDeItem avisando(ModoDeAviso modo) {
+    return new PlanoDeItem(tipo, titulo, quando, rotina, modo, detalhes, etapas);
+  }
+
+  public PlanoDeItem com(Detalhes novos) {
+    return new PlanoDeItem(tipo, titulo, quando, rotina, aviso, novos, etapas);
+  }
+
+  public PlanoDeItem comEtapas(List<String> novas) {
+    return new PlanoDeItem(tipo, titulo, quando, rotina, aviso, detalhes, novas);
+  }
+
+  void validar() {
+    if (rotina != null) validarNaRotina();
+    exigir(!tipo.ocupaTempo() || quando.hora().isPresent(), Frase.ERRO_DIA_E_HORA);
+    exigir(!tipo.exigeHora() || quando.hora().isPresent(), Frase.ERRO_HORARIO);
+    exigir(tipo != TipoDeItem.CONTA || quando.dia().isPresent(), Frase.ERRO_VENCIMENTO);
+    exigir(tipo != TipoDeItem.HABITO || repete(), Frase.ERRO_REPETIR);
+    exigir(!tipo.exigeDia() || quando.dia().isPresent(), Frase.ERRO_QUANDO_REVER);
+  }
+
+  private void validarNaRotina() {
+    exigir(tipo.cabeEmRotina(), Frase.ERRO_NAO_CABE_NA_ROTINA);
+    exigir(quando.dia().isPresent(), Frase.ERRO_INICIO_NA_ROTINA);
+    exigir(!quando.recorrencia().repete(), Frase.ERRO_ROTINA_DEFINE_OS_DIAS);
+  }
+
+  public boolean repete() {
+    return rotina != null || quando.recorrencia().repete();
+  }
+
+  public TipoDeItem tipo() {
+    return tipo;
+  }
+
+  public Titulo titulo() {
+    return titulo;
+  }
+
+  public Quando quando() {
+    return quando;
+  }
+
+  public Optional<Id> rotina() {
+    return Optional.ofNullable(rotina);
+  }
+
+  public ModoDeAviso aviso() {
+    return aviso;
+  }
+
+  public Detalhes detalhes() {
+    return detalhes;
+  }
+
+  public List<String> etapas() {
+    return etapas;
+  }
+}

@@ -2,93 +2,93 @@ package com.fksoftwares.focaai.domain.aviso;
 
 import static org.junit.Assert.*;
 
-import com.fksoftwares.focaai.domain.agenda.*;
-import com.fksoftwares.focaai.domain.alarme.Alarme;
 import com.fksoftwares.focaai.domain.foco.*;
+import com.fksoftwares.focaai.domain.item.*;
+import com.fksoftwares.focaai.domain.rotina.*;
 import com.fksoftwares.focaai.domain.shared.*;
-import com.fksoftwares.focaai.domain.tarefa.*;
 import java.time.*;
 import java.util.List;
+import java.util.Optional;
 import org.junit.Test;
 
 public class ProgramacaoDeAvisosServiceTest {
-  private final LocalDate hoje = LocalDate.of(2026, 12, 31);
-  private final LocalDateTime agora = hoje.atTime(10, 0);
-  private final ProgramacaoDeAvisosService servico = new ProgramacaoDeAvisosService();
+  private static final LocalDate HOJE = LocalDate.of(2027, 1, 4);
+  private static final LocalDateTime AGORA = HOJE.atTime(8, 0);
+  private static final Rotinas NENHUMA = new Rotinas(List.of());
+  private final ProgramacaoDeAvisosService programacao = new ProgramacaoDeAvisosService();
 
-  private Compromisso ensaio() {
-    return Compromisso.novo(
-        new PlanoDeCompromisso(
-            new Titulo("Ensaio"), hoje, LocalTime.of(19, 30), LocalTime.of(22, 0),
-            Recorrencia.nenhuma(), 10, 30, 0, ModoDeAviso.NOTIFICACAO));
+  private PlanoDeItem plano(TipoDeItem tipo, String titulo, int hora, int minuto) {
+    return PlanoDeItem.de(tipo, new Titulo(titulo)).quando(Quando.em(HOJE, LocalTime.of(hora, minuto)));
+  }
+
+  private List<Aviso> programar(Rotinas rotinas, Item... itens) {
+    return programacao.programar(Fontes.de(List.of(itens), rotinas), AGORA);
   }
 
   @Test
-  public void compromissoAvisaPrepararSairEComecar() {
-    var avisos = servico.programar(Fontes.vazias().comCompromissos(List.of(ensaio())), agora);
-    assertEquals(
-        List.of(TipoDeAviso.PREPARAR, TipoDeAviso.SAIR, TipoDeAviso.COMPROMISSO),
-        avisos.stream().map(Aviso::tipo).toList());
-    assertEquals(hoje.atTime(18, 50), avisos.get(0).quando());
+  public void oModoDefineComoChega() {
+    var push = programar(NENHUMA, Item.novo(plano(TipoDeItem.LEMBRETE, "A", 9, 0).avisando(ModoDeAviso.PUSH)));
+    var alarme = programar(NENHUMA, Item.novo(plano(TipoDeItem.LEMBRETE, "A", 9, 0).avisando(ModoDeAviso.OS_DOIS)));
+    assertEquals(Intensidade.LEMBRETE, push.get(0).intensidade());
+    assertEquals(Intensidade.ALARME, alarme.get(0).intensidade());
+    assertEquals(Intensidade.POP_UP, alarme.get(2).intensidade());
+    assertEquals(Intensidade.DISCRETO, alarme.get(3).intensidade());
   }
 
   @Test
-  public void concluirATarefaCancelaOLembrete() {
-    var tarefa =
-        Tarefa.nova(
-            new PlanoDeTarefa(
-                new Titulo("Ligar"), hoje, LocalTime.of(15, 0), 0, Prioridade.NORMAL, List.of(), ModoDeAviso.NOTIFICACAO));
-    var fontes = Fontes.vazias().comTarefas(List.of(tarefa));
-    assertEquals(1, servico.programar(fontes, agora).size());
-    tarefa.concluir(agora);
-    assertTrue(servico.programar(fontes, agora).isEmpty());
+  public void oPassadoNuncaCobra() {
+    var deOntem =
+        plano(TipoDeItem.LEMBRETE, "A", 7, 0)
+            .quando(Quando.em(HOJE.minusDays(1), LocalTime.of(7, 0)));
+    assertTrue(programar(NENHUMA, Item.novo(deOntem)).isEmpty());
+    var deHoje = programar(NENHUMA, Item.novo(plano(TipoDeItem.LEMBRETE, "A", 7, 0)));
+    assertEquals(1, deHoje.size());
+    assertEquals(Optional.of(Passo.ULTIMA_CHANCE), deHoje.get(0).passo());
   }
 
   @Test
-  public void voltarDepoisDeDiasNaoDisparaAvisosVelhos() {
+  public void aRotinaProgramaHojeEAProximaVez() {
+    var diaria = Rotina.nova(new Titulo("Cuidados"), Recorrencia.diaria(), HOJE);
     var avisos =
-        servico.programar(Fontes.vazias().comCompromissos(List.of(ensaio())), agora.plusDays(5));
-    assertTrue(avisos.isEmpty());
+        programar(
+            new Rotinas(List.of(diaria)),
+            Item.novo(plano(TipoDeItem.REMEDIO, "Vitamina", 21, 0).naRotina(diaria.id())));
+    assertEquals(HOJE.atTime(21, 0), avisos.get(0).quando());
+    assertTrue(avisos.stream().anyMatch(a -> a.quando().equals(HOJE.plusDays(1).atTime(21, 0))));
   }
 
   @Test
-  public void alarmeTocaForteEDicaFicaDiscreta() {
-    var alarme = Alarme.novo(new Titulo("Forno"), LocalTime.of(10, 30), Recorrencia.nenhuma(), agora);
-    var avisos = servico.programar(Fontes.vazias().comAlarmes(List.of(alarme)).comDicas(true), agora);
-    assertEquals(Intensidade.ALARME, avisos.get(0).intensidade());
-    assertTrue(
+  public void duranteOCompromissoOComumEsperaEAsPerguntasVaoJunto() {
+    var reuniao = Item.novo(plano(TipoDeItem.COMPROMISSO, "Reunião", 9, 0).com(Detalhes.nenhum().durando(60)));
+    var comum = Item.novo(plano(TipoDeItem.LEMBRETE, "Comum", 9, 30).avisando(ModoDeAviso.PUSH));
+    var firme = Item.novo(plano(TipoDeItem.REMEDIO, "Firme", 9, 30));
+    var avisos = programar(NENHUMA, reuniao, comum, firme);
+    assertEquals(HOJE.atTime(10, 0), primeiro(avisos, comum));
+    assertEquals(HOJE.atTime(9, 30), primeiro(avisos, firme));
+    var perguntas =
         avisos.stream()
-            .filter(a -> a.tipo() == TipoDeAviso.DICA)
-            .allMatch(a -> a.intensidade() == Intensidade.DISCRETO));
+            .filter(a -> a.item().equals(Optional.of(comum.id())))
+            .filter(a -> a.passo().equals(Optional.of(Passo.PERGUNTA)))
+            .map(Aviso::quando)
+            .toList();
+    assertEquals(List.of(HOJE.atTime(10, 10)), perguntas);
+  }
+
+  private LocalDateTime primeiro(List<Aviso> avisos, Item item) {
+    return avisos.stream()
+        .filter(aviso -> aviso.item().equals(Optional.of(item.id())))
+        .findFirst()
+        .orElseThrow()
+        .quando();
   }
 
   @Test
-  public void qualquerItemPodeTocarComoAlarme() {
-    var tarefa =
-        Tarefa.nova(
-            new PlanoDeTarefa(
-                new Titulo("Ligar para o banco"), hoje, LocalTime.of(15, 0), 0, Prioridade.NORMAL, List.of(),
-                ModoDeAviso.ALARME));
-    var aviso = servico.programar(Fontes.vazias().comTarefas(List.of(tarefa)), agora).get(0);
-    assertEquals(Intensidade.ALARME, aviso.intensidade());
-  }
-
-  @Test
-  public void focoPausadoNaoAvisaFim() {
-    var inicio = new Instante(epoch(agora), 1_000);
-    var sessao = SessaoDeFoco.iniciar(new Titulo("Revisar"), Alvo.livre(), MetodoDeFoco.POMODORO, inicio);
-    var fontes = Fontes.vazias().comSessao(sessao).comDicas(true);
-    assertTrue(tipos(fontes).contains(TipoDeAviso.FIM_DO_FOCO));
-    assertFalse("em foco, dica espera", tipos(fontes).contains(TipoDeAviso.DICA));
-    sessao.pausar(new Instante(inicio.epoch() + 60_000, 61_000));
-    assertFalse(tipos(fontes).contains(TipoDeAviso.FIM_DO_FOCO));
-  }
-
-  private List<TipoDeAviso> tipos(Fontes fontes) {
-    return servico.programar(fontes, agora).stream().map(Aviso::tipo).toList();
-  }
-
-  private long epoch(LocalDateTime quando) {
-    return quando.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+  public void aTarefaEmFocoNaoPerguntaSeComecou() {
+    var tarefa = Item.novo(plano(TipoDeItem.TAREFA, "Enviar", 9, 0));
+    var sessao =
+        SessaoDeFoco.iniciar(
+            new Titulo("Enviar"), Alvo.item(tarefa.id(), HOJE), MetodoDeFoco.LIVRE, new Instante(0, 0));
+    var fontes = Fontes.de(List.of(tarefa), NENHUMA).comSessao(Optional.of(sessao));
+    assertTrue(programacao.programar(fontes, AGORA).isEmpty());
   }
 }

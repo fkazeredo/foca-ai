@@ -2,6 +2,8 @@ package com.fksoftwares.focaai.domain.foco;
 
 import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
+import com.fksoftwares.focaai.domain.shared.Frase;
+
 /** Contagem que sobrevive a pausas, mudança de hora e reinício. Duração zero conta sem limite. */
 public final class Cronometro {
   private final Instante referencia;
@@ -10,7 +12,7 @@ public final class Cronometro {
   private final boolean pausado;
 
   public Cronometro(Instante referencia, long acumulado, long duracao, boolean pausado) {
-    exigir(duracao >= 0 && acumulado >= 0, "Tempo de sessão inválido");
+    exigir(duracao >= 0 && acumulado >= 0, Frase.ERRO_TEMPO_DA_SESSAO);
     this.referencia = referencia;
     this.acumulado = duracao == 0 ? acumulado : Math.min(acumulado, duracao);
     this.duracao = duracao;

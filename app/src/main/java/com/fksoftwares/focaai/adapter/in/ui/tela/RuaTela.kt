@@ -31,10 +31,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.domain.dia.ItemDoDia
+import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.saida.Saida
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import java.time.LocalTime
@@ -46,16 +49,17 @@ private val ValoresRapidos = listOf(10L, 20L, 30L, 50L)
 fun RuaTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
         ambiente.rua.carregar()
+        ambiente.tudo.carregar()
         onPauseOrDispose {}
     }
     val estado = ambiente.rua.estado().observar()
     val aberta = estado?.aberta?.orElse(null)
     PaginaInterna(
-        "Modo Rua",
+        t(R.string.modo_rua),
         navegador::voltar,
         acoes = {
             if (aberta != null)
-                BotaoSuave("Encerrar") { ambiente.rua.encerrar { navegador.aba("hoje") } }
+                BotaoSuave(t(R.string.encerrar)) { ambiente.rua.encerrar { navegador.aba("hoje") } }
         },
     ) {
         if (estado == null) return@PaginaInterna
@@ -83,17 +87,17 @@ private fun Combinar(ambiente: Ambiente, ultima: Saida?) {
         ambiente.rua.iniciar(limite, reserva, volta, combinado, intervalo)
     }
     Apoio(
-        if (ultima == null) "Combine agora, com calma. Na rua você só confere."
-        else "Tudo como da última vez. Mude o que quiser."
+        if (ultima == null) t(R.string.combine_agora_com_calma_na_rua)
+        else t(R.string.tudo_como_da_ultima_vez_mude)
     )
-    BotaoPrincipal("Ligar Modo Rua", Modifier.fillMaxWidth(), aoTocar = ::ligar)
-    EscolhaDeValor("Quanto posso gastar", limite, "Sem limite") { limite = it }
-    EscolhaDeValor("Guardar para a volta", reserva, "Nada") { reserva = it }
-    EscolhaDeHora("Voltar às", volta) { if (it != null) volta = it }
-    Text("Lembrar a cada", style = MaterialTheme.typography.titleSmall)
+    BotaoPrincipal(t(R.string.ligar_modo_rua), Modifier.fillMaxWidth(), aoTocar = ::ligar)
+    EscolhaDeValor(t(R.string.quanto_posso_gastar), limite, t(R.string.sem_limite)) { limite = it }
+    EscolhaDeValor(t(R.string.separar_para_a_volta), reserva, t(R.string.nada)) { reserva = it }
+    EscolhaDeHora(t(R.string.voltar_as), volta) { if (it != null) volta = it }
+    Text(t(R.string.avisar_a_cada), style = MaterialTheme.typography.titleSmall)
     Opcoes(listOf(30, 45, 60, 90).map { it to duracao(it.toLong()) }, intervalo) { intervalo = it }
-    CampoDeTexto(combinado, "Um combinado comigo (opcional)", linhas = 2) { combinado = it }
-    Apoio("Os lembretes são discretos: nunca falam de dinheiro nem do seu combinado.")
+    CampoDeTexto(combinado, t(R.string.um_combinado_comigo_opcional), linhas = 2) { combinado = it }
+    Apoio(t(R.string.os_avisos_sao_discretos_nunca_falam))
 }
 
 @Composable
@@ -107,10 +111,10 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
     Disponivel(saida)
     if (saida.combinado().isNotEmpty())
         Destaque {
-            Text("Você combinou", style = MaterialTheme.typography.labelMedium)
+            Text(t(R.string.voce_combinou), style = MaterialTheme.typography.labelMedium)
             Text(saida.combinado(), style = MaterialTheme.typography.titleMedium)
         }
-    Secao("Gastei agora")
+    Secao(t(R.string.gastei_agora))
     ValoresRapidos.chunked(2).forEach { par ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             par.forEach { reais ->
@@ -118,17 +122,20 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
                     { gastar(reais * 100) },
                     Modifier.weight(1f).heightIn(min = 60.dp),
                 ) {
-                    Text("R$ $reais", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        Dinheiro.reais(reais).texto(),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
             }
         }
     }
-    BotaoDeTexto("Outro valor", Modifier.fillMaxWidth()) { outroValor = true }
+    BotaoDeTexto(t(R.string.outro_valor), Modifier.fillMaxWidth()) { outroValor = true }
     val linhas =
         listOfNotNull(
-            Triple(Icons.Rounded.Home, "Volta combinada", saida.volta().hora()),
+            Triple(Icons.Rounded.Home, t(R.string.volta_combinada), saida.volta().hora()),
             saida.orcamento().reserva().takeIf { it.positivo() }?.let {
-                Triple(Icons.Rounded.Savings, "Guardado para voltar", it.texto())
+                Triple(Icons.Rounded.Savings, t(R.string.separado_para_a_volta), it.texto())
             },
         )
     GrupoDeLinhas(linhas) { (icone, nome, valor) ->
@@ -138,14 +145,35 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
             fim = { Text(valor, style = MaterialTheme.typography.labelLarge) },
         )
     }
-    BotaoPrincipal("Um minuto antes de decidir", Modifier.fillMaxWidth()) {
+    ListasAbertas(ambiente, navegador)
+    BotaoPrincipal(t(R.string.um_minuto_antes_de_decidir), Modifier.fillMaxWidth()) {
         navegador.ir("minuto")
     }
     if (outroValor)
-        DialogoDeValor("Quanto foi?", { outroValor = false }) {
+        DialogoDeValor(t(R.string.quanto_foi), { outroValor = false }) {
             gastar(it)
             outroValor = false
         }
+}
+
+/** O que a pessoa saiu para comprar, a um toque. */
+@Composable
+private fun ListasAbertas(ambiente: Ambiente, navegador: Navegador) {
+    val tudo = ambiente.tudo.estado().observar() ?: return
+    val listas =
+        tudo.itens
+            .filter { it.tipo() == TipoDeItem.LISTA && it.aberto(tudo.hoje) }
+            .map { ItemDoDia(it, tudo.hoje) }
+    if (listas.isEmpty()) return
+    Secao(t(R.string.suas_listas))
+    GrupoDeLinhas(listas) { lista ->
+        Linha(
+            lista.titulo(),
+            detalhe = lista.detalhes().joinToString(", "),
+            aoTocar = { navegador.ir(lista.rota()) },
+            fim = { Seta() },
+        )
+    }
 }
 
 @Composable
@@ -174,9 +202,9 @@ private fun Disponivel(saida: Saida) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Apoio(
                     when {
-                        !temLimite -> "Gastos até agora"
-                        disponivel.negativo() -> "Passou em"
-                        else -> "Ainda dá para gastar"
+                        !temLimite -> t(R.string.gastos_ate_agora)
+                        disponivel.negativo() -> t(R.string.passou_em)
+                        else -> t(R.string.ainda_da_para_gastar)
                     }
                 )
                 Text(
@@ -188,7 +216,7 @@ private fun Disponivel(saida: Saida) {
                     style = MaterialTheme.typography.displaySmall,
                     maxLines = 1,
                 )
-                if (temLimite) Apoio("de ${saida.orcamento().paraGastar().texto()}")
+                if (temLimite) Apoio(t(R.string.de_x, saida.orcamento().paraGastar().texto()))
             }
         }
     }

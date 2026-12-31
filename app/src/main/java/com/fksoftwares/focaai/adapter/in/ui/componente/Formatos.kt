@@ -1,51 +1,77 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.componente
 
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.fksoftwares.focaai.R
+import com.fksoftwares.focaai.adapter.shared.Textos
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Recorrencia
-import java.text.NumberFormat
+import com.fksoftwares.focaai.domain.shared.Texto
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
-val Portugues: Locale = Locale.forLanguageTag("pt-BR")
+/** O texto de um recurso, no idioma da pessoa. */
+@Composable
+fun t(@StringRes recurso: Int, vararg argumentos: Any): String =
+    stringResource(recurso, *argumentos)
 
-private val Hora = DateTimeFormatter.ofPattern("HH:mm", Portugues)
-private val DiaCurto = DateTimeFormatter.ofPattern("EEE, d MMM", Portugues)
-private val DiaLongo = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Portugues)
-private val Mes = DateTimeFormatter.ofPattern("MMMM", Portugues)
-private val MesEAno = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Portugues)
+@Composable
+fun contar(@PluralsRes recurso: Int, quantos: Int): String =
+    pluralStringResource(recurso, quantos, quantos)
 
-private fun String.maiuscula() = replaceFirstChar { it.titlecase(Portugues) }
+/** O que o núcleo disse, já no idioma da pessoa. */
+@Composable fun Texto.ler(): String = Textos.ler(LocalContext.current, this)
 
+/** O idioma dos textos, que pode ser diferente do idioma do aparelho. */
+@Composable fun idioma(): Locale = Locale.forLanguageTag(t(R.string.idioma))
+
+private val Hora = DateTimeFormatter.ofPattern("HH:mm")
+
+/** Sempre em 24 horas, que não depende do idioma. */
 fun LocalTime.texto(): String = format(Hora)
 
 fun LocalDateTime.hora(): String = format(Hora)
 
+@Composable
+private fun LocalDate.no(formato: String): String {
+    val idioma = idioma()
+    return format(DateTimeFormatter.ofPattern(formato, idioma)).replaceFirstChar {
+        it.titlecase(idioma)
+    }
+}
+
+@Composable
 fun LocalDate.curto(): String =
     when (this) {
-        LocalDate.now() -> "Hoje"
-        LocalDate.now().plusDays(1) -> "Amanhã"
-        LocalDate.now().minusDays(1) -> "Ontem"
-        else -> format(DiaCurto).replace(".", "").maiuscula()
+        LocalDate.now() -> t(R.string.hoje)
+        LocalDate.now().plusDays(1) -> t(R.string.amanha)
+        LocalDate.now().minusDays(1) -> t(R.string.ontem)
+        else -> no(t(R.string.formato_dia_curto)).replace(".", "")
     }
 
-fun LocalDate.longo(): String = format(DiaLongo).maiuscula()
+@Composable fun LocalDate.longo(): String = no(t(R.string.formato_dia_longo))
 
+@Composable
 fun LocalDate.mes(): String =
-    format(if (year == LocalDate.now().year) Mes else MesEAno).maiuscula()
+    no(if (year == LocalDate.now().year) "MMMM" else t(R.string.formato_mes_e_ano))
 
-fun Dinheiro.texto(): String =
-    NumberFormat.getCurrencyInstance(Portugues)
-        .apply { if (emCentavos() % 100 == 0L) maximumFractionDigits = 0 }
-        .format(emCentavos() / 100.0)
+@Composable
+fun Dinheiro.texto(): String = Textos.dinheiro(LocalContext.current, this)
 
 /** 25 min, 1h, 1h35. */
+@Composable
 fun duracao(minutos: Long): String =
     when {
-        minutos < 60 -> "$minutos min"
+        minutos < 60 -> t(R.string.minutos, minutos)
         minutos % 60 == 0L -> "${minutos / 60}h"
         else -> "%dh%02d".format(minutos / 60, minutos % 60)
     }
@@ -57,15 +83,27 @@ fun contagem(segundos: Long): String {
     return if (horas > 0) "$horas:$resto" else resto
 }
 
-val LetrasDaSemana = listOf("S", "T", "Q", "Q", "S", "S", "D")
-val NomesDaSemana =
-    listOf("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+@Composable
+fun DayOfWeek.letra(): String = getDisplayName(TextStyle.NARROW, idioma()).uppercase(idioma())
 
+@Composable fun DayOfWeek.nome(): String = getDisplayName(TextStyle.FULL, idioma())
+
+@Composable
 fun Recorrencia.texto(): String =
     when {
-        !repete() -> "Não repete"
-        todoDia() -> "Todo dia"
-        todoMes() -> "Todo mês"
-        dias() == (1..5).map(DayOfWeek::of).toSet() -> "Dias úteis"
-        else -> dias().sorted().joinToString(", ") { NomesDaSemana[it.value - 1].take(3) }
+        !repete() -> t(R.string.nao_repete)
+        todoDia() -> t(R.string.todo_dia)
+        todoMes() -> t(R.string.todo_mes)
+        todoAno() -> t(R.string.todo_ano)
+        this == Recorrencia.diasUteis() -> t(R.string.segunda_a_sexta)
+        else -> {
+            val idioma = idioma()
+            dias().sorted().joinToString(", ") {
+                it.getDisplayName(TextStyle.SHORT, idioma).replace(".", "")
+            }
+        }
     }
+
+/** Uma rotina sem dias só acontece quando a pessoa liga. */
+@Composable
+fun Recorrencia.daRotina(): String = if (repete()) texto() else t(R.string.so_quando_eu_ligar)

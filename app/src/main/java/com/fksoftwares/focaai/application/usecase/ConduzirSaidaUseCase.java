@@ -9,6 +9,7 @@ import com.fksoftwares.focaai.application.port.out.TransacaoPort;
 import com.fksoftwares.focaai.domain.saida.Orcamento;
 import com.fksoftwares.focaai.domain.saida.Saida;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import java.time.LocalTime;
@@ -47,7 +48,7 @@ public final class ConduzirSaidaUseCase implements ConduzirSaidaPort {
   @Override
   public void iniciar(
       Orcamento orcamento, LocalTime volta, String combinado, int minutosEntreLembretes) {
-    RegraVioladaException.exigir(saidas.aberta().isEmpty(), "O Modo Rua já está ligado");
+    RegraVioladaException.exigir(saidas.aberta().isEmpty(), Frase.ERRO_RUA_LIGADO);
     saidas.salvar(
         Saida.iniciar(orcamento, volta, combinado, minutosEntreLembretes, relogio.agora()));
     avisos.programar();
@@ -79,6 +80,6 @@ public final class ConduzirSaidaUseCase implements ConduzirSaidaPort {
   }
 
   private Saida exigir() {
-    return saidas.aberta().orElseThrow(() -> new RegraVioladaException("O Modo Rua está desligado"));
+    return saidas.aberta().orElseThrow(() -> new RegraVioladaException(Frase.ERRO_RUA_DESLIGADO));
   }
 }

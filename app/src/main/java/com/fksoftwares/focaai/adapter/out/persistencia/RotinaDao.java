@@ -14,18 +14,18 @@ interface RotinaDao {
   @Query("SELECT * FROM rotina WHERE id = :id")
   Tabelas.RotinaLinha buscar(String id);
 
-  @Query("SELECT * FROM execucao WHERE rotina = :rotina")
-  List<Tabelas.ExecucaoLinha> execucoes(String rotina);
+  @Query("SELECT * FROM excecao WHERE rotina = :rotina")
+  List<Tabelas.ExcecaoLinha> excecoes(String rotina);
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   void gravar(Tabelas.RotinaLinha linha);
 
-  @Insert(onConflict = OnConflictStrategy.REPLACE)
-  void gravar(List<Tabelas.ExecucaoLinha> linhas);
+  @Insert
+  void gravar(List<Tabelas.ExcecaoLinha> linhas);
 
   @Query("DELETE FROM rotina WHERE id = :id")
   void excluir(String id);
 
-  @Query("DELETE FROM execucao WHERE rotina = :rotina")
-  void excluirExecucoes(String rotina);
+  @Query("DELETE FROM excecao WHERE rotina = :rotina")
+  void excluirExcecoes(String rotina);
 }

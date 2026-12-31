@@ -1,0 +1,230 @@
+package com.fksoftwares.focaai.adapter.`in`.ui.tela
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import com.fksoftwares.focaai.R
+import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
+import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
+import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
+import com.fksoftwares.focaai.application.port.`in`.ItemDaRotina
+import com.fksoftwares.focaai.domain.item.Item
+import com.fksoftwares.focaai.domain.rotina.Rotina
+import com.fksoftwares.focaai.domain.shared.Id
+import com.fksoftwares.focaai.domain.shared.Recorrencia
+
+private enum class Dias {
+    TODOS,
+    UTEIS,
+    ESCOLHIDOS,
+    QUANDO_LIGAR,
+}
+
+/** Nome, dias e tudo o que faz parte, em uma tela só. Nada é gravado antes de salvar. */
+@Composable
+fun RotinaForm(ambiente: Ambiente, navegador: Navegador, id: String?) {
+    LaunchedEffect(id) {
+        ambiente.tudo.carregar()
+        ambiente.item.prepararCadastro(null)
+    }
+    DisposableEffect(id) { onDispose { ambiente.item.fecharCadastro() } }
+    val tudo = ambiente.tudo.estado().observar() ?: return
+    val cadastro = ambiente.item.cadastro().observar() ?: return
+    val rotina = tudo.rotinas.firstOrNull { it.id().valor() == id }
+    if (id != null && rotina == null) return
+    Montagem(
+        ambiente,
+        navegador,
+        rotina,
+        tudo.itens.filter { rotina != null && it.plano().rotina().orElse(null) == rotina.id() },
+        cadastro,
+    )
+}
+
+@Composable
+private fun Montagem(
+    ambiente: Ambiente,
+    navegador: Navegador,
+    rotina: Rotina?,
+    atuais: List<Item>,
+    cadastro: Cadastro,
+) {
+    var nome by rememberSaveable { mutableStateOf(rotina?.nome()?.texto().orEmpty()) }
+    var dias by rememberSaveable {
+        mutableStateOf(rotina?.dias()?.codigo() ?: Recorrencia.diasUteis().codigo())
+    }
+    var itens by
+        rememberSaveable(saver = Rascunho.ListaSalva) {
+            mutableStateOf(atuais.map { Rascunho.de(it).apply { this.rotina = NESTA_ROTINA } })
+        }
+    /** A posição na lista, ou o tamanho dela para algo novo. */
+    var editando by rememberSaveable { mutableStateOf<Int?>(null) }
+    val posicao = editando
+    if (posicao != null) {
+        val rascunho =
+            rememberSaveable(posicao, saver = Rascunho.Salvo) {
+                itens.getOrNull(posicao)?.copia() ?: novoItem("")
+            }
+        EditorDeItem(
+            if (posicao < itens.size) t(R.string.editar_item) else t(R.string.novo_item),
+            t(R.string.o_que_acontece_nessa_hora),
+            rascunho,
+            cadastro,
+            { editando = null },
+        ) {
+            itens = itens.take(posicao) + rascunho + itens.drop(posicao + 1)
+            editando = null
+        }
+        return
+    }
+    val falta = itens.firstOrNull { it.faltaHora() }
+    PaginaInterna(
+        if (rotina == null) t(R.string.nova_rotina) else t(R.string.editar_rotina),
+        navegador::voltar,
+        rodape = {
+            BotaoPrincipal(
+                t(R.string.salvar_rotina),
+                Modifier.fillMaxWidth(),
+                ativo = nome.isNotBlank() && falta == null,
+            ) {
+                ambiente.tudo.salvarRotina(
+                    rotina?.id(),
+                    nome,
+                    Recorrencia.de(dias),
+                    itens.flatMap { it.paraRotina(cadastro) },
+                    navegador::voltar,
+                )
+            }
+        },
+    ) {
+        CampoDeTexto(nome, t(R.string.nome_da_rotina), ditado = true) { nome = it }
+        EscolhaDosDias(dias) { dias = it }
+        Secao(t(R.string.o_que_faz_parte))
+        AdicaoRapida(
+            aoDetalhar = { editando = itens.size },
+            aoAdicionar = { texto ->
+                val novo = novoItem(texto)
+                itens = itens + novo
+                if (novo.faltaHora()) editando = itens.size - 1
+            },
+        )
+        if (falta != null) Apoio(t(R.string.escolha_a_hora_de_x_para, falta.titulo()))
+        ItensDaRotina(itens, { itens = itens - it }) { editando = itens.indexOf(it) }
+        if (rotina != null)
+            Excluir(
+                t(R.string.excluir_rotina),
+                t(R.string.tudo_o_que_faz_parte_dela),
+            ) {
+                ambiente.tudo.excluirRotina(rotina.id(), navegador::voltar)
+            }
+    }
+}
+
+private fun novoItem(texto: String) =
+    Rascunho().apply {
+        this.texto = texto
+        rotina = NESTA_ROTINA
+    }
+
+private fun Rascunho.paraRotina(cadastro: Cadastro): List<ItemDaRotina> =
+    planos(cadastro).mapIndexed { indice, plano ->
+        ItemDaRotina(id?.takeIf { indice == 0 }?.let { Id.de(it) }, plano)
+    }
+
+@Composable
+private fun EscolhaDosDias(codigo: String, aoMudar: (String) -> Unit) {
+    val uteis = Recorrencia.diasUteis().codigo()
+    var escolhendo by rememberSaveable { mutableStateOf(false) }
+    val atual = Recorrencia.de(codigo)
+    val escolha =
+        when {
+            !atual.repete() -> Dias.QUANDO_LIGAR
+            atual.todoDia() -> Dias.TODOS
+            codigo == uteis && !escolhendo -> Dias.UTEIS
+            else -> Dias.ESCOLHIDOS
+        }
+    Secao(t(R.string.em_que_dias))
+    Opcoes(
+        listOf(
+            Dias.UTEIS to t(R.string.segunda_a_sexta),
+            Dias.TODOS to t(R.string.todo_dia),
+            Dias.ESCOLHIDOS to t(R.string.escolher_os_dias),
+            Dias.QUANDO_LIGAR to t(R.string.so_quando_eu_ligar),
+        ),
+        escolha,
+    ) {
+        escolhendo = it == Dias.ESCOLHIDOS
+        aoMudar(
+            when (it) {
+                Dias.TODOS -> Recorrencia.diaria().codigo()
+                Dias.QUANDO_LIGAR -> Recorrencia.nenhuma().codigo()
+                Dias.UTEIS -> uteis
+                Dias.ESCOLHIDOS -> if (atual.dias().isEmpty()) uteis else codigo
+            }
+        )
+    }
+    if (escolha == Dias.ESCOLHIDOS)
+        DiasDaSemana(atual.dias()) { novos ->
+            if (novos.isNotEmpty()) aoMudar(Recorrencia.nosDias(novos).codigo())
+        }
+    if (escolha == Dias.QUANDO_LIGAR) Apoio(t(R.string.fica_desligada_ate_voce_ligar_na))
+}
+
+@Composable
+private fun ItensDaRotina(
+    itens: List<Rascunho>,
+    aoTirar: (Rascunho) -> Unit,
+    aoAbrir: (Rascunho) -> Unit,
+) {
+    if (itens.isEmpty()) {
+        Apoio(t(R.string.escreva_o_que_acontece_e_a))
+        return
+    }
+    GrupoDeLinhas(itens.sortedBy { aPartirDas4(it.horaAtual()) }) { item ->
+        val tipo = item.tipoAtual()
+        Linha(
+            item.titulo(),
+            detalhe = tipo.nome(),
+            aoTocar = { aoAbrir(item) },
+            inicio = { Selo(tipo.icone(), tipo.par()) },
+            fim = {
+                Text(
+                    item.horaAtual()?.texto() ?: t(R.string.sem_hora),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                IconButton({ aoTirar(item) }) {
+                    Icon(Icons.Rounded.Close, t(R.string.tirar_x, item.titulo()))
+                }
+            },
+        )
+    }
+    Apoio(t(R.string.toque_em_um_item_para_mudar))
+}
+
+/** Escreve, confirma e já escreve o próximo. Fica acima da lista para não sair do lugar. */
+@Composable
+private fun AdicaoRapida(aoDetalhar: () -> Unit, aoAdicionar: (String) -> Unit) {
+    var novo by rememberSaveable { mutableStateOf("") }
+    fun incluir() {
+        val texto = novo.trim()
+        novo = ""
+        if (texto.isEmpty()) aoDetalhar() else aoAdicionar(texto)
+    }
+    CampoDeTexto(
+        novo,
+        t(R.string.adicionar_item_e_hora),
+        aoTerminar = ::incluir,
+        fim = { IconButton(::incluir) { Icon(Icons.Rounded.Add, t(R.string.adicionar)) } },
+    ) {
+        novo = it
+    }
+}

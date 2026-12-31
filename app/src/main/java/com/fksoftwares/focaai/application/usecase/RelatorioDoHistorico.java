@@ -1,76 +1,75 @@
 package com.fksoftwares.focaai.application.usecase;
 
+import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.domain.historico.Panorama;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
+import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.format.DateTimeFormatter;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Transforma o panorama em texto para sair do aplicativo. */
 final class RelatorioDoHistorico {
-  private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
   private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
-  private static final Map<TipoDeRegistro, String> NOMES =
-      Map.ofEntries(
-          Map.entry(TipoDeRegistro.TAREFA_CONCLUIDA, "Tarefa concluída"),
-          Map.entry(TipoDeRegistro.ROTINA_CONCLUIDA, "Rotina concluída"),
-          Map.entry(TipoDeRegistro.FOCO, "Foco"),
-          Map.entry(TipoDeRegistro.DESCANSO, "Descanso"),
-          Map.entry(TipoDeRegistro.ALARME_DISPENSADO, "Alarme"),
-          Map.entry(TipoDeRegistro.ADIAMENTO, "Adiado"),
-          Map.entry(TipoDeRegistro.DISTRACAO, "Anotação"),
-          Map.entry(TipoDeRegistro.SAIDA, "Saída"),
-          Map.entry(TipoDeRegistro.COMPRA_ADIADA, "Compra adiada"),
-          Map.entry(TipoDeRegistro.COMPRA_DESCARTADA, "Compra descartada"),
-          Map.entry(TipoDeRegistro.COMPRA_FEITA, "Compra feita"),
-          Map.entry(TipoDeRegistro.PAUSA, "Pausa"));
+
+  private final TextosPort textos;
+
+  RelatorioDoHistorico(TextosPort textos) {
+    this.textos = textos;
+  }
 
   String texto(Panorama panorama) {
-    var texto = new StringBuilder("Foca Aí\n");
-    texto
-        .append(panorama.periodo().inicio().format(DIA))
-        .append(" a ")
-        .append(panorama.periodo().fim().format(DIA))
-        .append("\n\nTempo em foco: ")
-        .append(panorama.segundosEmFoco() / 60)
-        .append(" min\nTarefas concluídas: ")
-        .append(panorama.quantos(TipoDeRegistro.TAREFA_CONCLUIDA))
-        .append("\nRotinas concluídas: ")
-        .append(panorama.quantos(TipoDeRegistro.ROTINA_CONCLUIDA))
-        .append("\n");
-    for (var registro : panorama.registros())
-      texto
-          .append("\n")
-          .append(registro.dia().format(DIA))
-          .append("  ")
-          .append(hora(registro))
-          .append("  ")
-          .append(NOMES.get(registro.tipo()))
-          .append(": ")
-          .append(registro.titulo())
-          .append(registro.segundos() > 0 ? " (" + registro.segundos() / 60 + " min)" : "");
-    return texto.toString();
+    var periodo = panorama.periodo();
+    var linhas =
+        new ArrayList<>(
+            List.of(
+                frase(Frase.NOME_DO_APP),
+                frase(Frase.RELATORIO_PERIODO, periodo.inicio(), periodo.fim()),
+                "",
+                frase(Frase.RELATORIO_FOCO, panorama.segundosEmFoco() / 60),
+                frase(Frase.RELATORIO_FEITOS, panorama.quantos(TipoDeRegistro.FEITO)),
+                frase(Frase.RELATORIO_PULADOS, panorama.quantos(TipoDeRegistro.PULADO)),
+                ""));
+    for (var registro : panorama.registros()) linhas.add(linha(registro));
+    return String.join("\n", linhas);
+  }
+
+  private String linha(Registro registro) {
+    var linha =
+        frase(Frase.DATA, registro.dia())
+            + "  "
+            + hora(registro)
+            + "  "
+            + nome(registro);
+    if (!registro.titulo().isEmpty()) linha += ": " + registro.titulo();
+    return registro.segundos() > 0 ? linha + " (" + registro.segundos() / 60 + " min)" : linha;
   }
 
   String csv(Panorama panorama) {
-    var texto = new StringBuilder("\uFEFFdia;hora;tipo;titulo;minutos;valor\n");
+    var linhas = new ArrayList<>(List.of("\uFEFF" + frase(Frase.RELATORIO_COLUNAS)));
     for (var registro : panorama.registros())
-      texto
-          .append(registro.dia())
-          .append(";")
-          .append(hora(registro))
-          .append(";")
-          .append(NOMES.get(registro.tipo()))
-          .append(";")
-          .append(celula(registro.titulo()))
-          .append(";")
-          .append(registro.segundos() / 60)
-          .append(";")
-          .append(registro.valor().emCentavos() / 100)
-          .append(",")
-          .append(String.format("%02d", registro.valor().emCentavos() % 100))
-          .append("\n");
-    return texto.toString();
+      linhas.add(
+          String.join(
+              ";",
+              registro.dia().toString(),
+              hora(registro),
+              nome(registro),
+              celula(registro.titulo()),
+              "" + registro.segundos() / 60,
+              registro.valor().emCentavos() / 100
+                  + ","
+                  + String.format("%02d", registro.valor().emCentavos() % 100)));
+    return String.join("\n", linhas) + "\n";
+  }
+
+  private String nome(Registro registro) {
+    return frase(Frase.valueOf("REGISTRO_" + registro.tipo()));
+  }
+
+  private String frase(Frase frase, Object... argumentos) {
+    return textos.ler(Texto.de(frase, argumentos));
   }
 
   private String hora(Registro registro) {

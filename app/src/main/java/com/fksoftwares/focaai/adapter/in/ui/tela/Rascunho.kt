@@ -1,0 +1,344 @@
+package com.fksoftwares.focaai.adapter.`in`.ui.tela
+
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
+import com.fksoftwares.focaai.domain.item.*
+import com.fksoftwares.focaai.domain.shared.Dinheiro
+import com.fksoftwares.focaai.domain.shared.Id
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
+import com.fksoftwares.focaai.domain.shared.ModoDeAviso
+import com.fksoftwares.focaai.domain.shared.Prioridade
+import com.fksoftwares.focaai.domain.shared.Recorrencia
+import com.fksoftwares.focaai.domain.shared.Titulo
+import com.fksoftwares.focaai.domain.shared.Virada
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.util.Locale
+
+const val DEPOIS_DE = "depois:"
+const val HOJE_SEM_HORA = "hoje"
+const val AMANHA = "amanha"
+const val SEM_DATA = "sem-data"
+const val ESCOLHER = "escolher"
+
+/** Marca o que está sendo montado dentro de uma rotina que ainda não tem identificador. */
+const val NESTA_ROTINA = "nesta-rotina"
+
+private const val NAO_REPETE = "NENHUMA"
+private val Manha = LocalTime.of(9, 0)
+private val Noite = LocalTime.of(19, 0)
+
+/** O formulário de anotar enquanto está aberto. Nulo quer dizer "a pessoa ainda não mexeu". */
+@Stable
+class Rascunho {
+    /** Nulo enquanto o item não existe. */
+    var id by mutableStateOf<String?>(null)
+    var texto by mutableStateOf("")
+    var tipo by mutableStateOf<TipoDeItem?>(null)
+    var quando by mutableStateOf<String?>(null)
+    var dia by mutableStateOf<LocalDate?>(null)
+    var hora by mutableStateOf<LocalTime?>(null)
+    var maisHoras by mutableStateOf(listOf<LocalTime>())
+    var repeticao by mutableStateOf<String?>(null)
+    var minutos by mutableStateOf<Int?>(null)
+    var preparo by mutableStateOf<Int?>(null)
+    var trajeto by mutableIntStateOf(0)
+    var nota by mutableStateOf("")
+    var prazo by mutableStateOf<LocalDate?>(null)
+    var prioridade by mutableStateOf(Prioridade.NORMAL)
+    var metodo by mutableStateOf<String?>(null)
+    var centavos by mutableLongStateOf(0)
+    var quantidade by mutableIntStateOf(0)
+    var esperar by mutableIntStateOf(1)
+    var etapas by mutableStateOf<List<String>?>(null)
+    var rotina by mutableStateOf<String?>(null)
+    var aviso by mutableStateOf<ModoDeAviso?>(null)
+
+    private fun entendido(): Interpretacao =
+        InterpretacaoService(Vocabulario.de(Locale.getDefault().language))
+            .entender(texto, LocalDate.now())
+
+    /** Em uma rotina, o que não foi reconhecido vira lembrete, e não tarefa. */
+    fun tipoAtual(): TipoDeItem {
+        tipo?.let { return it }
+        val lido = entendido()
+        val serve = lido.reconheceu() && lido.tipo().cabeEmRotina()
+        return if (rotina != null && !serve) TipoDeItem.LEMBRETE else lido.tipo()
+    }
+
+    /** Ao editar, o título fica como está; ao anotar, dia e hora saem dele. */
+    fun titulo(): String =
+        if (id != null && tipoAtual() != TipoDeItem.LISTA) texto.trim() else entendido().titulo()
+
+    fun etapasAtuais(): List<String> = etapas ?: entendido().itens()
+
+    fun diaAtual(): LocalDate =
+        dia
+            ?: entendido()
+                .data()
+                .orElse(
+                    if (tipoAtual() == TipoDeItem.ESPERANDO) LocalDate.now().plusDays(2)
+                    else LocalDate.now()
+                )
+
+    fun horaAtual(): LocalTime? = hora ?: entendido().hora().orElse(null)
+
+    fun faltaHora() = tipoAtual().exigeHora() && horaAtual() == null
+
+    fun avisoAtual() = aviso ?: PlanoDeItem.de(tipoAtual(), Titulo("modelo")).aviso()
+
+    fun minutosAtuais() =
+        minutos ?: if (tipoAtual() == TipoDeItem.COMPROMISSO) 60 else 0
+
+    fun preparoAtual() =
+        preparo
+            ?: when (tipoAtual()) {
+                TipoDeItem.SONO -> 30
+                TipoDeItem.LAZER -> 10
+                else -> 0
+            }
+
+    fun repeticaoAtual() =
+        repeticao
+            ?: when (tipoAtual()) {
+                TipoDeItem.HABITO,
+                TipoDeItem.REMEDIO,
+                TipoDeItem.CUIDADO,
+                TipoDeItem.SONO -> Recorrencia.diaria().codigo()
+                TipoDeItem.DATA_ESPECIAL -> Recorrencia.anual().codigo()
+                else -> NAO_REPETE
+            }
+
+    /** Sem escolha, um lembrete vai para depois do próximo marco; uma tarefa fica sem hora. */
+    fun quandoAtual(cadastro: Cadastro): String {
+        quando?.let { return it }
+        val lido = entendido()
+        val marco = cadastro.marcos.firstOrNull()
+        return when {
+            lido.hora().isPresent || lido.data().isPresent -> ESCOLHER
+            tipoAtual() == TipoDeItem.LEMBRETE && marco != null -> DEPOIS_DE + marco.id()
+            tipoAtual() == TipoDeItem.LEMBRETE -> ESCOLHER
+            else -> HOJE_SEM_HORA
+        }
+    }
+
+    /** Sem hora, o item espera em Hoje e o app não chama. */
+    fun temHora(cadastro: Cadastro): Boolean {
+        val tipo = tipoAtual()
+        val flexivel = tipo == TipoDeItem.TAREFA || tipo == TipoDeItem.LEMBRETE
+        if (!flexivel && tipo != TipoDeItem.HABITO) return true
+        if (rotina != null || !flexivel) return horaAtual() != null
+        val escolha = quandoAtual(cadastro)
+        return escolha.startsWith(DEPOIS_DE) || (escolha == ESCOLHER && horaAtual() != null)
+    }
+
+    /** Um plano por horário nos tipos que aceitam vários; nos outros, um só. */
+    fun planos(cadastro: Cadastro): List<PlanoDeItem> {
+        val tipo = tipoAtual()
+        val base =
+            PlanoDeItem.de(tipo, Titulo(titulo()))
+                .avisando(avisoAtual())
+                .com(detalhes(tipo))
+                .comEtapas(etapasAtuais())
+        val horas = listOf(horaAtual()) + if (tipo.variosHorarios()) maisHoras else listOf()
+        val daRotina = rotina?.takeIf { it != NESTA_ROTINA }?.let { Id.de(it) }
+        return horas.map { base.quando(momento(tipo, it, cadastro)).naRotina(daRotina) }
+    }
+
+    private fun detalhes(tipo: TipoDeItem): Detalhes {
+        val nenhum = Detalhes.nenhum()
+        return when (tipo) {
+            TipoDeItem.TAREFA ->
+                nenhum
+                    .durando(minutosAtuais())
+                    .ate(prazo)
+                    .com(prioridade)
+                    .focando(metodo?.let { MetodoDeFoco.de(it) })
+            TipoDeItem.COMPROMISSO ->
+                nenhum.durando(minutosAtuais()).saindo(preparoAtual(), trajeto).anotando(nota)
+            TipoDeItem.MARCO -> nenhum.durando(minutosAtuais())
+            TipoDeItem.CONTA ->
+                nenhum
+                    .custando(Dinheiro.centavos(centavos))
+                    .ate(if (repeticaoAtual() != NAO_REPETE) null else diaAtual())
+            TipoDeItem.REMEDIO -> nenhum.restando(quantidade)
+            TipoDeItem.SONO,
+            TipoDeItem.LAZER -> nenhum.saindo(preparoAtual(), 0)
+            TipoDeItem.DESEJO -> nenhum.custando(Dinheiro.centavos(centavos))
+            TipoDeItem.HABITO,
+            TipoDeItem.ESPERANDO,
+            TipoDeItem.IDEIA -> nenhum.anotando(nota)
+            else -> nenhum
+        }
+    }
+
+    private fun momento(tipo: TipoDeItem, hora: LocalTime?, cadastro: Cadastro): Quando {
+        val hoje = Virada.dia(LocalDateTime.now())
+        if (rotina != null) return naProximaVez(hoje, hora)
+        val repeticao = Recorrencia.de(repeticaoAtual())
+        return when (tipo) {
+            TipoDeItem.LISTA,
+            TipoDeItem.IDEIA -> Quando.semData()
+            TipoDeItem.DESEJO ->
+                if (esperar == 0) Quando.em(diaAtual(), hora ?: Noite)
+                else Quando.em(LocalDate.now().plusDays(esperar.toLong()), Noite)
+            TipoDeItem.CONTA -> Quando.em(diaAtual(), Manha).repetindo(repeticao)
+            TipoDeItem.COMPROMISSO,
+            TipoDeItem.MARCO,
+            TipoDeItem.DATA_ESPECIAL,
+            TipoDeItem.ESPERANDO -> Quando.em(diaAtual(), hora ?: Manha).repetindo(repeticao)
+            TipoDeItem.TAREFA,
+            TipoDeItem.LEMBRETE ->
+                flexivel(quandoAtual(cadastro), hora, cadastro, hoje).repetindoSe(repeticao)
+            else -> semNascerAtrasado(hora).repetindo(repeticao)
+        }
+    }
+
+    /** O que já passou hoje começa amanhã. */
+    private fun semNascerAtrasado(hora: LocalTime?): Quando {
+        if (hora == null) return Quando.noDia(diaAtual())
+        val passou = diaAtual().atTime(hora).isBefore(LocalDateTime.now())
+        return Quando.em(
+            if (passou && id == null) LocalDate.now().plusDays(1) else diaAtual(),
+            hora,
+        )
+    }
+
+    private fun naProximaVez(hoje: LocalDate, hora: LocalTime?): Quando {
+        if (hora == null) return Quando.noDia(hoje)
+        val passou = Virada.momento(hoje, hora).isBefore(LocalDateTime.now())
+        val dia = if (passou && id == null) hoje.plusDays(1) else hoje
+        return Quando.em(Virada.momento(dia, hora).toLocalDate(), hora)
+    }
+
+    private fun Quando.repetindoSe(repeticao: Recorrencia) =
+        if (repeticao.repete() && dia().isPresent) repetindo(repeticao) else this
+
+    private fun flexivel(
+        escolha: String,
+        hora: LocalTime?,
+        cadastro: Cadastro,
+        hoje: LocalDate,
+    ): Quando {
+        if (escolha.startsWith(DEPOIS_DE)) {
+            val marco = cadastro.marcos.firstOrNull { DEPOIS_DE + it.id() == escolha }
+            if (marco == null && hora != null)
+                return Quando.em(diaAtual(), hora).depoisDe(Id.de(escolha.removePrefix(DEPOIS_DE)))
+            if (marco != null) {
+                val prevista =
+                    marco.comeca().get().plusMinutes(Item.MINUTOS_DEPOIS_DO_MARCO.toLong())
+                return Quando.em(prevista.toLocalDate(), prevista.toLocalTime())
+                    .depoisDe(marco.id())
+            }
+        }
+        return when (escolha) {
+            HOJE_SEM_HORA -> Quando.noDia(hoje)
+            AMANHA -> Quando.noDia(hoje.plusDays(1))
+            SEM_DATA -> Quando.semData()
+            else -> if (hora == null) Quando.noDia(diaAtual()) else Quando.em(diaAtual(), hora)
+        }
+    }
+
+    /** Uma cópia para mexer sem compromisso: voltar descarta. */
+    fun copia(): Rascunho = restaurar(valores())
+
+    fun valores(): ArrayList<Any?> =
+        arrayListOf(
+            id,
+            texto,
+            tipo?.name,
+            quando,
+            dia?.toString(),
+            hora?.toString(),
+            ArrayList(maisHoras.map { it.toString() }),
+            repeticao,
+            minutos,
+            preparo,
+            trajeto,
+            nota,
+            prazo?.toString(),
+            prioridade.name,
+            metodo,
+            centavos,
+            quantidade,
+            esperar,
+            etapas?.let { ArrayList(it) },
+            rotina,
+            aviso?.name,
+        )
+
+    companion object {
+        fun de(item: Item) =
+            Rascunho().apply {
+                val plano = item.plano()
+                val campos = plano.detalhes()
+                id = item.id().valor()
+                texto = item.titulo()
+                tipo = item.tipo()
+                dia = plano.quando().data().orElse(null)
+                hora = plano.quando().hora().orElse(null)
+                esperar = 0
+                quando =
+                    plano.quando().depoisDe().map { DEPOIS_DE + it }.orElse(null)
+                        ?: if (plano.quando().dia().isPresent) ESCOLHER else SEM_DATA
+                repeticao = plano.quando().recorrencia().codigo()
+                minutos = campos.minutos()
+                preparo = campos.preparo()
+                trajeto = campos.trajeto()
+                nota = campos.nota()
+                prazo = campos.prazo().orElse(null)
+                if (item.tipo() == TipoDeItem.CONTA && prazo != null) dia = prazo
+                prioridade = campos.prioridade()
+                metodo = campos.metodo().map { it.codigo() }.orElse(null)
+                centavos = campos.valor().emCentavos()
+                quantidade = campos.quantidade()
+                etapas = plano.etapas()
+                rotina = plano.rotina().map { it.valor() }.orElse(null)
+                aviso = plano.aviso()
+            }
+
+        fun restaurar(v: List<Any?>) =
+            Rascunho().apply {
+                id = v[0] as String?
+                texto = v[1] as String
+                tipo = (v[2] as String?)?.let { TipoDeItem.valueOf(it) }
+                quando = v[3] as String?
+                dia = (v[4] as String?)?.let { LocalDate.parse(it) }
+                hora = (v[5] as String?)?.let { LocalTime.parse(it) }
+                maisHoras = textos(v[6]).map { LocalTime.parse(it) }
+                repeticao = v[7] as String?
+                minutos = v[8] as Int?
+                preparo = v[9] as Int?
+                trajeto = v[10] as Int
+                nota = v[11] as String
+                prazo = (v[12] as String?)?.let { LocalDate.parse(it) }
+                prioridade = Prioridade.valueOf(v[13] as String)
+                metodo = v[14] as String?
+                centavos = v[15] as Long
+                quantidade = v[16] as Int
+                esperar = v[17] as Int
+                etapas = v[18]?.let { textos(it) }
+                rotina = v[19] as String?
+                aviso = (v[20] as String?)?.let { ModoDeAviso.valueOf(it) }
+            }
+
+        private fun textos(salvo: Any?): List<String> =
+            (salvo as List<*>).filterIsInstance<String>()
+
+        /** Sobrevive a girar a tela e a trocar de aplicativo. */
+        val Salvo: Saver<Rascunho, Any> =
+            listSaver(save = { it.valores() }, restore = { restaurar(it) })
+
+        val ListaSalva: Saver<MutableState<List<Rascunho>>, Any> =
+            listSaver(
+                save = { estado -> estado.value.map { it.valores() } },
+                restore = { lista -> mutableStateOf(lista.map { restaurar(it) }) },
+            )
+    }
+}
+
+/** Remédio e cuidados costumam ter mais de um horário no mesmo dia. */
+fun TipoDeItem.variosHorarios() = this == TipoDeItem.REMEDIO || this == TipoDeItem.CUIDADO

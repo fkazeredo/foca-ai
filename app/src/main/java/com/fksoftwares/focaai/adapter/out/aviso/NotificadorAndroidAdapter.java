@@ -1,6 +1,7 @@
 package com.fksoftwares.focaai.adapter.out.aviso;
 
 import android.Manifest;
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -9,83 +10,154 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.PowerManager;
+import android.provider.Settings;
+import androidx.annotation.StringRes;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent;
+import com.fksoftwares.focaai.adapter.shared.Textos;
 import com.fksoftwares.focaai.application.port.out.NotificadorPort;
 import com.fksoftwares.focaai.domain.aviso.Aviso;
 import com.fksoftwares.focaai.domain.aviso.Intensidade;
 import com.fksoftwares.focaai.domain.aviso.Mensagem;
 import com.fksoftwares.focaai.domain.aviso.TipoDeAviso;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
+import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public final class NotificadorAndroidAdapter implements NotificadorPort {
   private static final String ALARMES = "alarmes";
   private static final String LEMBRETES = "lembretes";
+  private static final String CONVERSA = "conversa";
   private static final String DISCRETOS = "discretos";
   private static final String FOCO = "foco";
   private static final int SESSAO = 1;
   private static final long DEZ_MINUTOS = 600_000;
+  private static final int MAXIMO_DE_BOTOES = 3;
   private final Context contexto;
   private final NotificationManager notificacoes;
+  private final Supplier<String> som;
 
-  public NotificadorAndroidAdapter(Context contexto) {
+  /** @param som o endereço do som dos alarmes; vazio usa o do aparelho */
+  public NotificadorAndroidAdapter(Context contexto, Supplier<String> som) {
     this.contexto = contexto;
+    this.som = som;
     this.notificacoes = contexto.getSystemService(NotificationManager.class);
     criarCanais();
   }
 
   private void criarCanais() {
-    var alarmes =
-        new NotificationChannel(ALARMES, "Alarmes", NotificationManager.IMPORTANCE_HIGH);
-    alarmes.enableVibration(true);
-    alarmes.setSound(
-        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-        new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
-    var foco =
-        new NotificationChannel(FOCO, "Sessão em andamento", NotificationManager.IMPORTANCE_LOW);
+    var foco = canal(FOCO, R.string.foco_em_andamento, NotificationManager.IMPORTANCE_LOW);
     foco.setShowBadge(false);
+    var conversa = canal(CONVERSA, R.string.respostas, NotificationManager.IMPORTANCE_HIGH);
+    conversa.setSound(null, null);
+    conversa.enableVibration(false);
     notificacoes.createNotificationChannels(
         List.of(
-            alarmes,
-            new NotificationChannel(LEMBRETES, "Lembretes", NotificationManager.IMPORTANCE_HIGH),
-            new NotificationChannel(DISCRETOS, "Discretos", NotificationManager.IMPORTANCE_LOW),
+            canal(LEMBRETES, R.string.lembretes, NotificationManager.IMPORTANCE_HIGH),
+            conversa,
+            canal(DISCRETOS, R.string.avisos_sem_som, NotificationManager.IMPORTANCE_LOW),
             foco));
+    canalDeAlarme();
+  }
+
+  private NotificationChannel canal(String codigo, @StringRes int nome, int importancia) {
+    return new NotificationChannel(codigo, contexto.getString(nome), importancia);
+  }
+
+  /** O som de um canal não muda depois de criado: cada som escolhido tem o seu canal. */
+  private String canalDeAlarme() {
+    var escolhido = som.get();
+    var codigo = escolhido.isEmpty() ? ALARMES : ALARMES + "-" + escolhido.hashCode();
+    if (notificacoes.getNotificationChannel(codigo) != null) return codigo;
+    for (var antigo : notificacoes.getNotificationChannels())
+      if (antigo.getId().startsWith(ALARMES))
+        notificacoes.deleteNotificationChannel(antigo.getId());
+    var alarmes = canal(codigo, R.string.alarmes, NotificationManager.IMPORTANCE_HIGH);
+    alarmes.enableVibration(true);
+    alarmes.setSound(
+        escolhido.isEmpty()
+            ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            : Uri.parse(escolhido),
+        new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+    notificacoes.createNotificationChannel(alarmes);
+    return codigo;
   }
 
   @Override
   public void mostrar(Aviso aviso, Mensagem mensagem) {
+    if (aviso.intensidade() == Intensidade.ALARME) tocar(aviso, mensagem);
+    else if (aviso.intensidade() == Intensidade.POP_UP && podeAbrirPopUp()) abrir(aviso, mensagem);
+    else publicar(AvisoIntent.codigo(aviso), notificacao(aviso, mensagem).build());
+  }
+
+  private void tocar(Aviso aviso, Mensagem mensagem) {
     int codigo = AvisoIntent.codigo(aviso);
-    boolean alarme = aviso.intensidade() == Intensidade.ALARME;
+    var tela = AvisoIntent.telaDeAlarme(contexto, aviso, codigo);
+    var parar = AvisoIntent.receptor(contexto, AvisoIntent.PARAR_SOM, aviso, codigo);
     var construtor =
-        base(canal(aviso.intensidade()), mensagem.titulo(), mensagem.texto())
-            .setContentIntent(
-                alarme
-                    ? AvisoIntent.telaDeAlarme(contexto, aviso, codigo)
-                    : AvisoIntent.telaPrincipal(contexto, destino(aviso)))
-            .setAutoCancel(!alarme)
-            .setCategory(alarme ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER);
-    if (alarme)
-      construtor
-          .setFullScreenIntent(AvisoIntent.telaDeAlarme(contexto, aviso, codigo), true)
-          .setTimeoutAfter(DEZ_MINUTOS)
-          .setDeleteIntent(responder(AvisoIntent.DISPENSAR, aviso, codigo));
-    if (concluivel(aviso))
-      construtor.addAction(acao("Concluir", responder(AvisoIntent.CONCLUIR, aviso, codigo)));
-    if (alarme)
-      construtor.addAction(acao("Parar", responder(AvisoIntent.DISPENSAR, aviso, codigo)));
-    if (aviso.intensidade() != Intensidade.DISCRETO)
-      construtor.addAction(acao("Adiar 10 min", responder(AvisoIntent.ADIAR, aviso, codigo)));
+        base(canalDeAlarme(), ler(mensagem.titulo()), ler(mensagem.texto()))
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setContentIntent(tela)
+            .setFullScreenIntent(tela, true)
+            .setTimeoutAfter(DEZ_MINUTOS)
+            .setDeleteIntent(parar);
+    botoes(construtor, aviso, mensagem, MAXIMO_DE_BOTOES - 1);
+    construtor.addAction(acao(contexto.getString(R.string.parar_o_som), parar));
     var notificacao = construtor.build();
-    if (alarme) notificacao.flags |= Notification.FLAG_INSISTENT;
+    notificacao.flags |= Notification.FLAG_INSISTENT;
     publicar(codigo, notificacao);
   }
 
+  /** A notificação fica na barra em silêncio, para o assunto não se perder se o pop-up fechar. */
+  private void abrir(Aviso aviso, Mensagem mensagem) {
+    var quieto = aviso.em(aviso.passo().orElseThrow(), aviso.quando(), Intensidade.DISCRETO);
+    publicar(AvisoIntent.codigo(aviso), notificacao(quieto, mensagem).build());
+    contexto.startActivity(AvisoIntent.popUp(contexto, aviso));
+  }
+
+  /** Só com a permissão da pessoa e com a tela em uso; bloqueado, vale a notificação. */
+  private boolean podeAbrirPopUp() {
+    return Settings.canDrawOverlays(contexto)
+        && !contexto.getSystemService(KeyguardManager.class).isKeyguardLocked()
+        && contexto.getSystemService(PowerManager.class).isInteractive();
+  }
+
+  private Notification.Builder notificacao(Aviso aviso, Mensagem mensagem) {
+    boolean fica = aviso.item().isPresent() && aviso.intensidade() == Intensidade.DISCRETO;
+    var construtor =
+        base(canal(aviso.intensidade()), ler(mensagem.titulo()), ler(mensagem.texto()))
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setContentIntent(AvisoIntent.telaPrincipal(contexto, destino(aviso)))
+            .setAutoCancel(!fica)
+            .setOngoing(fica);
+    botoes(construtor, aviso, mensagem, MAXIMO_DE_BOTOES);
+    return construtor;
+  }
+
+  private void botoes(
+      Notification.Builder construtor, Aviso aviso, Mensagem mensagem, int quantos) {
+    mensagem.respostas().stream()
+        .limit(quantos)
+        .forEach(
+            resposta ->
+                construtor.addAction(
+                    acao(ler(resposta.rotulo()), AvisoIntent.resposta(contexto, aviso, resposta))));
+  }
+
   @Override
-  public void retirar(Aviso aviso) {
-    notificacoes.cancel(AvisoIntent.codigo(aviso));
+  public void retirar(Id item) {
+    notificacoes.cancel(AvisoIntent.codigo(item));
+  }
+
+  @Override
+  public void retirar(TipoDeAviso tipo) {
+    notificacoes.cancel(AvisoIntent.codigo(tipo));
   }
 
   @Override
@@ -98,8 +170,8 @@ public final class NotificadorAndroidAdapter implements NotificadorPort {
     var construtor =
         base(
                 FOCO,
-                atual.descanso() ? "Descanso" : "Em foco",
-                atual.pausada() ? "Pausado" : "Toque para voltar")
+                contexto.getString(atual.descanso() ? R.string.descanso : R.string.em_foco),
+                contexto.getString(atual.pausada() ? R.string.pausado : R.string.toque_para_voltar))
             .setContentIntent(AvisoIntent.telaPrincipal(contexto, "foco"))
             .setOngoing(true)
             .setShowWhen(false);
@@ -125,8 +197,16 @@ public final class NotificadorAndroidAdapter implements NotificadorPort {
         .setSmallIcon(R.drawable.ic_aviso)
         .setColor(contexto.getColor(R.color.azul))
         .setVisibility(Notification.VISIBILITY_PRIVATE)
+        .setPublicVersion(
+            new Notification.Builder(contexto, canal)
+                .setSmallIcon(R.drawable.ic_aviso)
+                .setColor(contexto.getColor(R.color.azul))
+                .setContentTitle(contexto.getString(R.string.nome))
+                .setContentText(contexto.getString(R.string.frase_objetivo_esperando))
+                .build())
         .setContentTitle(titulo)
-        .setContentText(texto);
+        .setContentText(texto)
+        .setStyle(new Notification.BigTextStyle().bigText(texto));
   }
 
   private void publicar(int codigo, Notification notificacao) {
@@ -137,21 +217,24 @@ public final class NotificadorAndroidAdapter implements NotificadorPort {
 
   private String canal(Intensidade intensidade) {
     switch (intensidade) {
-      case ALARME:
-        return ALARMES;
       case LEMBRETE:
+      case POP_UP:
         return LEMBRETES;
+      case CONVERSA:
+        return CONVERSA;
       default:
         return DISCRETOS;
     }
   }
 
+  private String ler(Texto texto) {
+    return Textos.ler(contexto, texto);
+  }
+
   private String destino(Aviso aviso) {
     switch (aviso.tipo()) {
-      case TAREFA:
-        return "tarefa/" + aviso.origem().orElseThrow();
-      case ROTINA:
-        return "rotina/" + aviso.origem().orElseThrow() + "/" + aviso.quando().toLocalDate();
+      case ITEM:
+        return "item/" + aviso.item().orElseThrow() + "/" + aviso.dia().orElseThrow();
       case FIM_DO_FOCO:
       case FIM_DO_DESCANSO:
       case ULTIMA_ETAPA:
@@ -159,25 +242,11 @@ public final class NotificadorAndroidAdapter implements NotificadorPort {
       case RUA_PLANO:
       case RUA_VOLTA:
         return "rua";
-      case DESEJO:
-        return "listas/compras";
       case DICA:
         return "travado";
-      case COMPROMISSO:
-      case PREPARAR:
-      case SAIR:
-        return "agenda";
       default:
         return "hoje";
     }
-  }
-
-  private boolean concluivel(Aviso aviso) {
-    return aviso.tipo() == TipoDeAviso.TAREFA || aviso.tipo() == TipoDeAviso.ROTINA;
-  }
-
-  private PendingIntent responder(String acao, Aviso aviso, int codigo) {
-    return AvisoIntent.receptor(contexto, acao, aviso, codigo);
   }
 
   private Notification.Action acao(String nome, PendingIntent alvo) {

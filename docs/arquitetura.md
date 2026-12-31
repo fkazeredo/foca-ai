@@ -5,8 +5,8 @@ O Foca Aí é um monólito Android com um módulo Gradle. A organização aconte
 ```text
 com.fksoftwares.focaai
 ├── domain                 regras de negócio, sem Android
-│   ├── tarefa  rotina  agenda  alarme  foco
-│   ├── saida  decisao  compra  diario  orientacao
+│   ├── item               tarefa, compromisso, lembrete e os outros tipos
+│   ├── rotina  foco  saida  decisao  diario  orientacao
 │   ├── dia                visão de um dia inteiro
 │   ├── aviso              o que avisar e quando
 │   ├── historico          fatos que já aconteceram
@@ -18,8 +18,8 @@ com.fksoftwares.focaai
 │   └── usecase            coordena domínio e portas
 ├── adapter
 │   ├── in                 ui, aviso, widget
-│   ├── out                persistencia, aviso, arquivo, preferencia, relogio, memoria
-│   └── shared             como um aviso viaja pelo Android
+│   ├── out                persistencia, aviso, arquivo, preferencia, relogio, texto, memoria
+│   └── shared             como um aviso viaja pelo Android e como um texto vira idioma
 └── configuration          liga portas a adaptadores
 ```
 
@@ -27,22 +27,47 @@ com.fksoftwares.focaai
 
 | Sufixo | Significado | Exemplo |
 | --- | --- | --- |
-| `Port` | Interface na borda da aplicação | `GerenciarTarefasPort`, `TarefaRepositoryPort` |
+| `Port` | Interface na borda da aplicação | `GerenciarItensPort`, `ItemRepositoryPort` |
 | `UseCase` | Implementa uma porta de entrada e coordena a operação | `ConduzirFocoUseCase` |
 | `Service` | Regra de domínio que não pertence a um único agregado | `ProximaAcaoService` |
-| `Adapter` | Implementa uma porta de saída com uma tecnologia | `TarefaRoomAdapter` |
+| `Adapter` | Implementa uma porta de saída com uma tecnologia | `ItemRoomAdapter` |
 | `ViewModel` | Estado de uma tela, fala só com portas de entrada | `HojeViewModel` |
 
 ## Domínio
 
-- Os agregados são `Tarefa`, `Rotina`, `Compromisso`, `Alarme`, `SessaoDeFoco`, `Saida` e `Desejo`. O estado só muda por métodos com nome de negócio, como `concluir`, `adiar` e `liberarApos`.
+- Os agregados são `Item`, `Rotina`, `SessaoDeFoco` e `Saida`. O estado só muda por métodos com nome de negócio, como `concluir`, `adiar` e `liberarApos`.
+- `Item` é um agregado só para todos os tipos. `TipoDeItem` diz quais campos e comportamentos cada um tem, e `Andamento` guarda o que aconteceu em cada dia.
+- `Rotina` é um conjunto com nome e dias. O item aponta para ela; a rotina não conhece os itens. `GerenciarRotinasPort.salvar` recebe a rotina com seus itens e grava tudo na mesma transação.
+- `Relevancia` diz por que uma tarefa vem antes de outra. A ordem da enumeração é a ordem na tela, e o motivo é mostrado para a pessoa.
+- `MetodoDeFoco` descreve foco, pausa e blocos. A tarefa pode ter o seu; sem ele, vale o das preferências.
 - Uma mudança que vira história devolve um `Registro`. O caso de uso grava os dois na mesma transação.
-- Os objetos de valor recusam valores inválidos ao nascer. A recusa é uma `RegraVioladaException`, com texto que a tela pode mostrar.
+- Os objetos de valor recusam valores inválidos ao nascer. A recusa é uma `RegraVioladaException`, com um `Texto` que a tela pode mostrar.
 - Os objetos de valor são classes finais em vez de `record`, porque o build de depuração do Android não empacota a classe de apoio dos records.
 
 ## Avisos
 
 `ProgramacaoDeAvisosService` calcula todos os próximos avisos a partir do estado atual. Cada mudança refaz a programação inteira. Na hora da entrega, a conta é refeita: se o plano mudou, o aviso antigo é descartado.
+
+`Chamadas` define quando procurar a pessoa e `ConversaService` define o que dizer e quais respostas oferecer em cada `Passo`. A notificação, o alarme e o cartão mostram a mesma conversa e devolvem a resposta para `ResponderAvisosPort`.
+
+Cada som de alarme tem um canal próprio, porque o Android não deixa mudar o som de um canal que já existe.
+
+## Textos e idiomas
+
+O domínio não escreve frases. Ele devolve um `Texto`, que junta uma chave de `Frase` aos valores dela. `Textos`, em `adapter.shared`, procura o recurso `frase_<nome>` no idioma do aparelho.
+
+| Arquivo em `res/values` | O que tem |
+| --- | --- |
+| `frases.xml` | O que o domínio diz: notificações, perguntas, recusas |
+| `orientacoes.xml` | Dicas e perguntas de Decidir com calma |
+| `textos.xml` | O que as telas dizem, com idioma, moeda e formatos de data |
+
+Para incluir um idioma:
+
+1. copie os três arquivos para `res/values-<idioma>` e traduza, inclusive `idioma`, `moeda` e os formatos;
+2. crie o `Vocabulario` do idioma, com as palavras que indicam tipo, dia e hora ao anotar.
+
+O seletor de idioma do Android lista o que existe em `res`. `TextosTest` quebra o build quando falta o texto de uma frase ou quando uma tela tem texto fixo no código.
 
 ## Tour
 

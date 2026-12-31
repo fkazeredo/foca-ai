@@ -3,32 +3,38 @@ package com.fksoftwares.focaai.adapter.out.persistencia;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.util.List;
+import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 1;
+  private static final int FORMATO = 3;
+
+  /** O da versão 1.2, que ainda pode ser restaurado. */
+  private static final int FORMATO_ANTERIOR = 2;
+
   private static final List<String> TABELAS =
       List.of(
-          "tarefa",
+          "item",
+          "andamento",
           "etapa",
           "rotina",
-          "execucao",
-          "compromisso",
-          "cancelamento",
-          "alarme",
+          "excecao",
           "distracao",
           "saida",
           "gasto",
-          "desejo",
-          "compra",
           "registro",
           "diario",
           "observacao");
+  private static final Map<String, Prioridade> PRIORIDADES_ANTERIORES =
+      Map.of("ESSENCIAL", Prioridade.ALTA, "OPCIONAL", Prioridade.BAIXA);
+
   private final Banco banco;
 
   public RetratoDoBanco(Banco banco) {
@@ -47,9 +53,12 @@ public final class RetratoDoBanco {
   /** Troca o conteúdo em uma transação: qualquer erro devolve o banco ao estado anterior. */
   public void recolocar(String json) {
     var retrato = JsonParser.parseString(json).getAsJsonObject();
-    if (retrato.get("formato").getAsInt() != FORMATO)
-      throw new IllegalArgumentException("Formato de cópia desconhecido");
+    int formato = retrato.get("formato").getAsInt();
+    if (formato != FORMATO && formato != FORMATO_ANTERIOR)
+      throw new IllegalArgumentException("Formato de backup desconhecido");
     var tabelas = retrato.getAsJsonObject("tabelas");
+    if (formato == FORMATO_ANTERIOR)
+      for (var item : tabelas.getAsJsonArray("item")) atualizar(item.getAsJsonObject());
     banco.runInTransaction(
         () -> {
           var escrita = banco.getOpenHelper().getWritableDatabase();
@@ -61,6 +70,16 @@ public final class RetratoDoBanco {
                   tabela, SQLiteDatabase.CONFLICT_ABORT, valores(linha.getAsJsonObject()));
           }
         });
+  }
+
+  /** O que valia só uma vez em uma rotina passa a ser um item solto. */
+  private void atualizar(JsonObject item) {
+    if (item.remove("todaVez").getAsInt() == 0) item.add("rotina", JsonNull.INSTANCE);
+    item.remove("naoPodeFaltar");
+    item.add("nota", item.remove("levar"));
+    var prioridade = item.get("prioridade").getAsString();
+    item.addProperty(
+        "prioridade", PRIORIDADES_ANTERIORES.getOrDefault(prioridade, Prioridade.NORMAL).name());
   }
 
   private JsonArray linhas(String tabela) {

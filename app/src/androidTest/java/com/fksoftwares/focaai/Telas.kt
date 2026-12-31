@@ -32,7 +32,7 @@ private fun coresNaTela(): Int {
     return vistas.size
 }
 
-private fun comando(texto: String) {
+fun comando(texto: String) {
     val automacao = InstrumentationRegistry.getInstrumentation().uiAutomation
     ParcelFileDescriptor.AutoCloseInputStream(automacao.executeShellCommand(texto)).use {
         it.readBytes()

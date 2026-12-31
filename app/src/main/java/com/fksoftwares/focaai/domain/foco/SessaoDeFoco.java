@@ -4,6 +4,8 @@ import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
+import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -46,19 +48,19 @@ public final class SessaoDeFoco {
 
   public void pausar(Instante agora) {
     exigirAberta();
-    exigir(!cronometro.pausado(), "A sessão já está pausada");
+    exigir(!cronometro.pausado(), Frase.ERRO_JA_PAUSADA);
     cronometro = cronometro.pausar(agora);
   }
 
   public void continuar(Instante agora) {
     exigirAberta();
-    exigir(cronometro.pausado(), "A sessão já está em andamento");
+    exigir(cronometro.pausado(), Frase.ERRO_JA_EM_ANDAMENTO);
     cronometro = cronometro.continuar(agora);
   }
 
   public void estender(int minutos, Instante agora) {
     exigirAberta();
-    exigir(cronometro.temLimite(), "Essa sessão não tem limite");
+    exigir(cronometro.temLimite(), Frase.ERRO_SEM_LIMITE);
     cronometro = cronometro.estender(minutos * 60L, agora);
   }
 
@@ -78,14 +80,14 @@ public final class SessaoDeFoco {
   }
 
   public SessaoDeFoco descansar(Instante agora) {
-    exigir(!descanso, "Você já está descansando");
+    exigir(!descanso, Frase.ERRO_JA_DESCANSANDO);
     long segundos = metodo.pausaApos(cronometro.medir(agora), bloco) * 60L;
     return new SessaoDeFoco(
         titulo, alvo, metodo, true, bloco, Cronometro.iniciar(segundos, agora));
   }
 
   public SessaoDeFoco proximoBloco(Instante agora) {
-    exigir(descanso, "Termine o bloco atual primeiro");
+    exigir(descanso, Frase.ERRO_TERMINE_O_BLOCO);
     return new SessaoDeFoco(
         titulo,
         alvo,
@@ -104,7 +106,7 @@ public final class SessaoDeFoco {
   }
 
   private void exigirAberta() {
-    exigir(!encerrada, "Essa sessão já foi encerrada");
+    exigir(!encerrada, Frase.ERRO_JA_ENCERRADA);
   }
 
   public boolean acabou(Instante agora) {

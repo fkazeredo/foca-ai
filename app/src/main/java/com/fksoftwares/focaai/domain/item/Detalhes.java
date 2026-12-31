@@ -1,0 +1,131 @@
+package com.fksoftwares.focaai.domain.item;
+
+import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
+
+import com.fksoftwares.focaai.domain.shared.Dinheiro;
+import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
+import com.fksoftwares.focaai.domain.shared.Prioridade;
+import java.time.LocalDate;
+import java.util.Optional;
+
+/** Campos que só alguns tipos usam. O que não foi informado fica neutro. */
+public final class Detalhes {
+  private static final int DIA_INTEIRO = 1440;
+  private static final int MEIO_DIA = 720;
+  private static final Detalhes NENHUM =
+      new Detalhes(0, 0, 0, "", null, Dinheiro.ZERO, 0, Prioridade.NORMAL, null);
+
+  private final int minutos;
+  private final int preparo;
+  private final int trajeto;
+  private final String nota;
+  private final LocalDate prazo;
+  private final Dinheiro valor;
+  private final int quantidade;
+  private final Prioridade prioridade;
+  private final MetodoDeFoco metodo;
+
+  private Detalhes(
+      int minutos,
+      int preparo,
+      int trajeto,
+      String nota,
+      LocalDate prazo,
+      Dinheiro valor,
+      int quantidade,
+      Prioridade prioridade,
+      MetodoDeFoco metodo) {
+    exigir(minutos >= 0 && minutos <= DIA_INTEIRO, Frase.ERRO_DURACAO);
+    exigir(preparo >= 0 && preparo <= MEIO_DIA, Frase.ERRO_PREPARO);
+    exigir(trajeto >= 0 && trajeto <= MEIO_DIA, Frase.ERRO_TRAJETO);
+    exigir(!valor.negativo(), Frase.ERRO_VALOR_NEGATIVO);
+    exigir(quantidade >= 0, Frase.ERRO_QUANTIDADE);
+    this.minutos = minutos;
+    this.preparo = preparo;
+    this.trajeto = trajeto;
+    this.nota = nota.trim();
+    this.prazo = prazo;
+    this.valor = valor;
+    this.quantidade = quantidade;
+    this.prioridade = prioridade;
+    this.metodo = metodo;
+  }
+
+  public static Detalhes nenhum() {
+    return NENHUM;
+  }
+
+  public Detalhes durando(int novos) {
+    return new Detalhes(novos, preparo, trajeto, nota, prazo, valor, quantidade, prioridade, metodo);
+  }
+
+  public Detalhes saindo(int novoPreparo, int novoTrajeto) {
+    return new Detalhes(
+        minutos, novoPreparo, novoTrajeto, nota, prazo, valor, quantidade, prioridade, metodo);
+  }
+
+  public Detalhes anotando(String nova) {
+    return new Detalhes(minutos, preparo, trajeto, nova, prazo, valor, quantidade, prioridade, metodo);
+  }
+
+  public Detalhes ate(LocalDate novo) {
+    return new Detalhes(minutos, preparo, trajeto, nota, novo, valor, quantidade, prioridade, metodo);
+  }
+
+  public Detalhes custando(Dinheiro novo) {
+    return new Detalhes(minutos, preparo, trajeto, nota, prazo, novo, quantidade, prioridade, metodo);
+  }
+
+  public Detalhes restando(int nova) {
+    return new Detalhes(minutos, preparo, trajeto, nota, prazo, valor, nova, prioridade, metodo);
+  }
+
+  public Detalhes com(Prioridade nova) {
+    return new Detalhes(minutos, preparo, trajeto, nota, prazo, valor, quantidade, nova, metodo);
+  }
+
+  /** Nulo deixa valer o método preferido. */
+  public Detalhes focando(MetodoDeFoco novo) {
+    return new Detalhes(
+        minutos, preparo, trajeto, nota, prazo, valor, quantidade, prioridade, novo);
+  }
+
+  public int minutos() {
+    return minutos;
+  }
+
+  public int preparo() {
+    return preparo;
+  }
+
+  public int trajeto() {
+    return trajeto;
+  }
+
+  /** O que levar, de quem se espera resposta, a versão mínima: depende do tipo. */
+  public String nota() {
+    return nota;
+  }
+
+  public Optional<LocalDate> prazo() {
+    return Optional.ofNullable(prazo);
+  }
+
+  public Dinheiro valor() {
+    return valor;
+  }
+
+  /** Quanto resta na caixa. Zero quando a pessoa não quis contar. */
+  public int quantidade() {
+    return quantidade;
+  }
+
+  public Prioridade prioridade() {
+    return prioridade;
+  }
+
+  public Optional<MetodoDeFoco> metodo() {
+    return Optional.ofNullable(metodo);
+  }
+}

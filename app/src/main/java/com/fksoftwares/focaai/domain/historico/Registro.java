@@ -58,6 +58,7 @@ public final class Registro {
     return tipo;
   }
 
+  /** Vazio quando o tipo já diz tudo. */
   public String titulo() {
     return titulo;
   }

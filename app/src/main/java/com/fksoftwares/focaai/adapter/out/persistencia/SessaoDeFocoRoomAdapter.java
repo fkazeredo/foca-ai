@@ -4,7 +4,7 @@ import com.fksoftwares.focaai.application.port.out.SessaoDeFocoRepositoryPort;
 import com.fksoftwares.focaai.domain.foco.Alvo;
 import com.fksoftwares.focaai.domain.foco.Cronometro;
 import com.fksoftwares.focaai.domain.foco.Instante;
-import com.fksoftwares.focaai.domain.foco.MetodoDeFoco;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Titulo;
@@ -61,13 +61,8 @@ public final class SessaoDeFocoRoomAdapter implements SessaoDeFocoRepositoryPort
   }
 
   private Alvo alvo(Tabelas.SessaoLinha linha) {
-    switch (Alvo.Tipo.valueOf(linha.alvo)) {
-      case TAREFA:
-        return Alvo.tarefa(Id.de(linha.item));
-      case ROTINA:
-        return Alvo.rotina(Id.de(linha.item), Colunas.data(linha.dia));
-      default:
-        return Alvo.livre();
-    }
+    return Alvo.Tipo.valueOf(linha.alvo) == Alvo.Tipo.ITEM
+        ? Alvo.item(Id.de(linha.item), Colunas.data(linha.dia))
+        : Alvo.livre();
   }
 }

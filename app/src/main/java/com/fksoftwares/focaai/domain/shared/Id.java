@@ -15,7 +15,7 @@ public final class Id {
   }
 
   public static Id de(String valor) {
-    RegraVioladaException.exigir(!valor.isBlank(), "Identificador vazio");
+    RegraVioladaException.exigir(!valor.isBlank(), Frase.ERRO_IDENTIFICADOR);
     return new Id(valor);
   }
 

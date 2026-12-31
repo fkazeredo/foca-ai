@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.Par
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 
@@ -183,7 +184,7 @@ fun Selo(icone: ImageVector, par: Par, modifier: Modifier = Modifier) {
 /** O círculo de concluir. A área de toque é maior que o desenho. */
 @Composable
 fun CirculoDeConcluir(feito: Boolean, nome: String, aoTocar: () -> Unit) {
-    val descricao = if (feito) "Reabrir $nome" else "Concluir $nome"
+    val descricao = if (feito) t(R.string.reabrir_x, nome) else t(R.string.concluir_x, nome)
     Box(
         Modifier.size(48.dp)
             .clip(CircleShape)

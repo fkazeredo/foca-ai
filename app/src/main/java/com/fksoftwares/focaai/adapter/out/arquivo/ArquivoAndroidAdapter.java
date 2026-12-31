@@ -4,6 +4,7 @@ import android.content.ContentResolver;
 import android.net.Uri;
 import com.fksoftwares.focaai.adapter.out.persistencia.RetratoDoBanco;
 import com.fksoftwares.focaai.application.port.out.ArquivoPort;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -55,7 +56,7 @@ public final class ArquivoAndroidAdapter implements ArquivoPort {
     try (var entrada = abrirEntrada(origem)) {
       retrato.recolocar(new String(cofre.abrir(entrada, senha), StandardCharsets.UTF_8));
     } catch (IOException | GeneralSecurityException | RuntimeException erro) {
-      throw new RegraVioladaException("Confira a senha e o arquivo. Seus dados não mudaram.");
+      throw new RegraVioladaException(Frase.ERRO_SENHA_OU_ARQUIVO);
     }
   }
 
@@ -72,6 +73,6 @@ public final class ArquivoAndroidAdapter implements ArquivoPort {
   }
 
   private RegraVioladaException naoGravou() {
-    return new RegraVioladaException("Não consegui gravar nesse lugar. Escolha outra pasta.");
+    return new RegraVioladaException(Frase.ERRO_NAO_GRAVOU);
   }
 }

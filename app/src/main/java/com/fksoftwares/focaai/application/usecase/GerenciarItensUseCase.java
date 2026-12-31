@@ -1,0 +1,206 @@
+package com.fksoftwares.focaai.application.usecase;
+
+import com.fksoftwares.focaai.application.port.in.GerenciarItensPort;
+import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
+import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.RelogioPort;
+import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.TextosPort;
+import com.fksoftwares.focaai.application.port.out.TransacaoPort;
+import com.fksoftwares.focaai.domain.historico.Registro;
+import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
+import com.fksoftwares.focaai.domain.item.Acao;
+import com.fksoftwares.focaai.domain.item.AdiamentoService;
+import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
+import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
+import com.fksoftwares.focaai.domain.shared.Texto;
+import com.fksoftwares.focaai.domain.shared.Titulo;
+import com.fksoftwares.focaai.domain.shared.Virada;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+public final class GerenciarItensUseCase implements GerenciarItensPort {
+  private final ItemRepositoryPort itens;
+  private final RotinaRepositoryPort rotinas;
+  private final HistoricoRepositoryPort historico;
+  private final RelogioPort relogio;
+  private final TransacaoPort transacao;
+  private final ProgramarAvisosPort avisos;
+  private final TextosPort textos;
+  private final AdiamentoService adiamento = new AdiamentoService();
+
+  public GerenciarItensUseCase(
+      ItemRepositoryPort itens,
+      RotinaRepositoryPort rotinas,
+      HistoricoRepositoryPort historico,
+      RelogioPort relogio,
+      TransacaoPort transacao,
+      ProgramarAvisosPort avisos,
+      TextosPort textos) {
+    this.itens = itens;
+    this.rotinas = rotinas;
+    this.historico = historico;
+    this.relogio = relogio;
+    this.transacao = transacao;
+    this.avisos = avisos;
+    this.textos = textos;
+  }
+
+  @Override
+  public List<Item> listar() {
+    return itens.todos();
+  }
+
+  @Override
+  public Optional<Item> buscar(Id id) {
+    return itens.buscar(id);
+  }
+
+  @Override
+  public Id salvar(Id id, PlanoDeItem plano) {
+    var item = id == null ? Item.novo(plano) : exigir(id);
+    if (id != null) item.revisar(plano);
+    itens.salvar(item);
+    avisos.programar();
+    return item.id();
+  }
+
+  @Override
+  public void concluir(Id id, LocalDate dia) {
+    var agora = relogio.agora();
+    transacao.executar(
+        () -> {
+          registrar(id, item -> item.concluir(dia, agora));
+          var todas = new Rotinas(rotinas.todas());
+          for (var outro : itens.todos())
+            if (outro.liberarApos(id, dia, agora, todas)) itens.salvar(outro);
+        });
+    avisos.programar();
+  }
+
+  @Override
+  public void reabrir(Id id, LocalDate dia) {
+    transacao.executar(
+        () -> {
+          var item = exigir(id);
+          var respondido = item.respondidoEm(dia).map(Virada::dia).orElse(dia);
+          item.reabrir(dia);
+          itens.salvar(item);
+          historico.sobre(id).stream()
+              .filter(registro -> resposta(registro.tipo()))
+              .filter(registro -> Virada.dia(registro.quando()).equals(respondido))
+              .forEach(registro -> historico.excluir(registro.id()));
+        });
+    avisos.programar();
+  }
+
+  private boolean resposta(TipoDeRegistro tipo) {
+    return tipo == TipoDeRegistro.FEITO
+        || tipo == TipoDeRegistro.PULADO
+        || tipo == TipoDeRegistro.COMPRA_FEITA;
+  }
+
+  @Override
+  public void responder(Id id, LocalDate dia, Acao acao) {
+    var item = exigir(id);
+    var agora = relogio.agora();
+    var novaHora = adiamento.novaHora(acao, item, agora);
+    if (acao == Acao.FEITO) concluir(id, dia);
+    else if (novaHora.isPresent())
+      responder(() -> registrar(id, i -> i.adiar(dia, novaHora.get(), agora)));
+    else if (acao == Acao.VOU_AGORA || acao == Acao.FOCO)
+      responder(() -> alterar(id, i -> i.assumir(dia, agora)));
+    else if (acao == Acao.PULAR) responder(() -> registrar(id, i -> i.pular(dia, agora)));
+    else if (acao == Acao.SOLTAR) responder(() -> soltar(item));
+    else if (acao == Acao.REMARCAR) responder(() -> remarcar(item, dia));
+  }
+
+  private void responder(Runnable mudanca) {
+    transacao.executar(mudanca);
+    avisos.programar();
+  }
+
+  private void remarcar(Item item, LocalDate dia) {
+    var agora = relogio.agora();
+    var titulo = textos.ler(Texto.de(Frase.REMARCAR_ITEM, item.titulo()));
+    itens.salvar(
+        Item.paraRemarcar(new Titulo(titulo), agora.toLocalDate().plusDays(1).atTime(9, 0)));
+    if (item.plano().repete()) registrar(item.id(), i -> i.pular(dia, agora));
+    else soltar(item);
+  }
+
+  private void soltar(Item item) {
+    historico.registrar(item.soltar(relogio.agora()));
+    itens.excluir(item.id());
+  }
+
+  @Override
+  public void mudarDeDia(Id id, LocalDate dia) {
+    alterar(id, item -> item.mudarDeDia(dia));
+    avisos.programar();
+  }
+
+  @Override
+  public void excluir(Id id) {
+    itens.excluir(id);
+    avisos.programar();
+  }
+
+  @Override
+  public void alternarEtapa(Id id, LocalDate dia, int indice) {
+    alterar(id, item -> item.alternarEtapa(dia, indice));
+  }
+
+  @Override
+  public void comecarPor(Id id, LocalDate dia, String passo) {
+    alterar(id, item -> item.comecarPor(dia, passo));
+  }
+
+  @Override
+  public void guardarPista(Id id, LocalDate dia, String pista) {
+    alterar(id, item -> item.guardarPista(dia, pista));
+  }
+
+  @Override
+  public void ajustarEstimativa(Id id, int minutos) {
+    alterar(id, item -> item.ajustarEstimativa(minutos));
+  }
+
+  @Override
+  public void escolherMetodo(Id id, MetodoDeFoco metodo) {
+    alterar(id, item -> item.escolherMetodo(metodo));
+  }
+
+  @Override
+  public void porEmPrimeiro(Id id, LocalDate dia, boolean sim) {
+    transacao.executar(
+        () -> {
+          for (var item : itens.todos())
+            if (item.primeiraEm(dia)) alterar(item.id(), era -> era.porEmPrimeiro(dia, false));
+          if (sim) alterar(id, item -> item.porEmPrimeiro(dia, true));
+        });
+  }
+
+  private void registrar(Id id, Function<Item, Registro> mudanca) {
+    alterar(id, item -> historico.registrar(mudanca.apply(item)));
+  }
+
+  private void alterar(Id id, Consumer<Item> mudanca) {
+    var item = exigir(id);
+    mudanca.accept(item);
+    itens.salvar(item);
+  }
+
+  private Item exigir(Id id) {
+    return itens.buscar(id).orElseThrow(() -> new RegraVioladaException(Frase.ERRO_ITEM_SUMIU));
+  }
+}

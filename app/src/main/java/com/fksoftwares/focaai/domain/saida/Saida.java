@@ -5,6 +5,7 @@ import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -29,8 +30,8 @@ public final class Saida {
       String combinado,
       int minutosEntreLembretes,
       Collection<Gasto> gastos) {
-    exigir(volta.isAfter(inicio), "A volta precisa ser depois da saída");
-    exigir(minutosEntreLembretes >= 10, "Use pelo menos 10 minutos entre os lembretes");
+    exigir(volta.isAfter(inicio), Frase.ERRO_VOLTA_ANTES);
+    exigir(minutosEntreLembretes >= 10, Frase.ERRO_INTERVALO);
     this.orcamento = orcamento;
     this.inicio = inicio;
     this.volta = volta;
@@ -62,7 +63,7 @@ public final class Saida {
   }
 
   public void desfazerUltimoGasto() {
-    exigir(!gastos.isEmpty(), "Nenhum gasto para desfazer");
+    exigir(!gastos.isEmpty(), Frase.ERRO_SEM_GASTOS);
     gastos.remove(gastos.size() - 1);
   }
 
@@ -75,7 +76,7 @@ public final class Saida {
   }
 
   public Registro encerrar(LocalDateTime agora) {
-    return Registro.de(TipoDeRegistro.SAIDA, "Saída", agora).custando(gasto());
+    return Registro.de(TipoDeRegistro.SAIDA, "", agora).custando(gasto());
   }
 
   public List<Lembrete> lembretes(LocalDateTime agora) {

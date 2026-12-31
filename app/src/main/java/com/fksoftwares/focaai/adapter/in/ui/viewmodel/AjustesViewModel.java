@@ -2,11 +2,15 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
+import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.item.Quando;
+import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.preferencia.Preferencias;
-import com.fksoftwares.focaai.domain.shared.Recorrencia;
+import com.fksoftwares.focaai.domain.shared.ModoDeAviso;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.function.UnaryOperator;
 
 public final class AjustesViewModel {
@@ -39,23 +43,27 @@ public final class AjustesViewModel {
   public void criarCopia(String destino, String senha) {
     ambiente.fazer(
         () -> casos.copia.criar(destino, senha.toCharArray()),
-        () -> ambiente.avisar("Cópia salva"));
+        () -> ambiente.avisar(R.string.backup_salvo));
   }
 
   public void restaurarCopia(String origem, String senha) {
     ambiente.fazer(
         () -> casos.copia.restaurar(origem, senha.toCharArray()),
-        () -> ambiente.avisar("Dados restaurados"));
+        () -> ambiente.avisar(R.string.dados_restaurados));
   }
 
-  public void testarAlarme() {
+  /** Um lembrete de verdade no próximo minuto, com todos os jeitos de chamar. */
+  public void testarAviso(String titulo) {
+    var hora = LocalDateTime.now().plusMinutes(1);
     ambiente.fazer(
         () ->
-            casos.alarmes.salvar(
+            casos.itens.salvar(
                 null,
-                new Titulo("Teste de alarme"),
-                LocalTime.now().plusMinutes(1).withSecond(0).withNano(0),
-                Recorrencia.nenhuma()),
-        () -> ambiente.avisar("Bloqueie a tela. O alarme toca no próximo minuto."));
+                PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo(titulo))
+                    .quando(
+                        Quando.em(
+                            hora.toLocalDate(), hora.toLocalTime().withSecond(0).withNano(0)))
+                    .avisando(ModoDeAviso.OS_DOIS)),
+        () -> ambiente.avisar(R.string.bloqueie_a_tela_o_aviso_toca));
   }
 }

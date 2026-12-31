@@ -1,21 +1,31 @@
 package com.fksoftwares.focaai
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.provider.Settings
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.fksoftwares.focaai.adapter.`in`.ui.MainActivity
 import com.fksoftwares.focaai.adapter.out.aviso.NotificadorAndroidAdapter
+import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.aviso.Aviso
 import com.fksoftwares.focaai.domain.aviso.Intensidade
-import com.fksoftwares.focaai.domain.aviso.Mensagem
 import com.fksoftwares.focaai.domain.aviso.TipoDeAviso
-import com.fksoftwares.focaai.domain.shared.Id
+import com.fksoftwares.focaai.domain.item.Passo
+import com.fksoftwares.focaai.domain.item.PlanoDeItem
+import com.fksoftwares.focaai.domain.item.Quando
+import com.fksoftwares.focaai.domain.item.TipoDeItem
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
+import com.fksoftwares.focaai.domain.shared.Titulo
+import com.fksoftwares.focaai.domain.shared.Virada
 import java.time.LocalDateTime
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -38,47 +48,156 @@ class FluxoTest {
     private fun sairDoTour() {
         app.waitUntil(20_000) {
             app.onAllNodesWithText("Sair do tour").fetchSemanticsNodes().isNotEmpty() ||
-                app.onAllNodesWithText("Um minuto").fetchSemanticsNodes().isNotEmpty()
+                app.onAllNodesWithText("Destravar").fetchSemanticsNodes().isNotEmpty()
         }
         val tour = app.onAllNodesWithText("Sair do tour")
         if (tour.fetchSemanticsNodes().isNotEmpty()) tour.onFirst().performClick()
-        esperar("Um minuto")
+        esperar("Destravar")
     }
 
+    private fun casos() = FocaAiApplication.de(app.activity).casos()
+
+    /** Um lembrete de hoje, criado direto nos casos de uso, e o aviso que ele geraria. */
+    private fun lembrete(passo: Passo, intensidade: Intensidade): Aviso {
+        val hoje = Virada.dia(LocalDateTime.now())
+        val id =
+            casos()
+                .itens
+                .salvar(
+                    null,
+                    PlanoDeItem.de(TipoDeItem.LEMBRETE, Titulo("Regar as plantas"))
+                        .quando(Quando.noDia(hoje)),
+                )
+        return Aviso(
+            TipoDeAviso.ITEM,
+            id,
+            hoje,
+            passo,
+            "Regar as plantas",
+            LocalDateTime.now(),
+            intensidade,
+        )
+    }
+
+    private fun mostrar(aviso: Aviso) =
+        NotificadorAndroidAdapter(app.activity) { "" }
+            .mostrar(aviso, casos().responderAvisos.conversar(aviso).get())
+
+    private fun aberto(aviso: Aviso) =
+        casos().itens.buscar(aviso.item().get()).filter { it.aberto(aviso.dia().get()) }.isPresent
+
+    private fun botao(nome: String): Notification.Action? =
+        app.activity
+            .getSystemService(NotificationManager::class.java)
+            .activeNotifications
+            .flatMap { it.notification.actions?.toList().orEmpty() }
+            .firstOrNull { it.title == nome }
+
     @Test
-    fun criarFazerEEncontrarNoHistorico() {
+    fun anotarFazerEEncontrarNoQueJaFoi() {
         sairDoTour()
-        app.onNodeWithContentDescription("Criar").performClick()
-        esperar("O que você quer criar?")
-        fotografar("fluxo-criar")
-        app.onNodeWithText("Tarefa").performClick()
-        esperar("O que precisa ser feito?")
-        app.onNodeWithText("O que precisa ser feito?").performTextInput("Separar material")
-        app.onNodeWithText("Hora").performClick()
+        app.onAllNodesWithText("Anotar").onFirst().performClick()
+        esperar("Escreva do seu jeito")
+        fotografar("fluxo-anotar")
+        app.onNodeWithText("Escreva do seu jeito").performTextInput("Separar material")
+        esperar("Quando?")
+        app.onNodeWithText("Escolher").performScrollTo().performClick()
+        esperar("Hora")
+        app.onNodeWithText("Hora").performScrollTo().performClick()
         esperar("Pronto")
         fotografar("fluxo-relogio")
         app.onNodeWithText("Cancelar").performClick()
-        app.onNodeWithText("Dia").performClick()
+        app.onNodeWithText("Dia").performScrollTo().performClick()
         esperar("Pronto")
         fotografar("fluxo-calendario")
         app.onNodeWithText("Cancelar").performClick()
+        app.onNodeWithText("Hoje, sem hora").performScrollTo().performClick()
         app.onNodeWithText("Salvar").performClick()
         esperar("Já fiz")
         app.onAllNodesWithText("Separar material").onFirst().assertExists()
         app.onNodeWithText("Já fiz").performClick()
         esperar("Desfazer")
-        app.onNodeWithText("Histórico").performClick()
+        app.onNodeWithText("Agenda").performClick()
+        esperar("Já foi")
+        app.onNodeWithText("Já foi").performClick()
         esperar("Tempo em foco")
         app.waitForIdle()
-        app.onNode(hasScrollAction()).performScrollToNode(hasText("Tarefa concluída"))
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Separar material"))
         app.onAllNodesWithText("Separar material").onFirst().assertExists()
-        fotografar("fluxo-historico")
+        fotografar("fluxo-ja-foi")
     }
 
     @Test
-    fun umMinutoFazUmaPerguntaPorVez() {
+    fun aRotinaJaNasceComOsItens() {
         sairDoTour()
-        app.onNodeWithText("Um minuto").performClick()
+        app.onNodeWithText("Rotinas").performClick()
+        esperar("Criar rotina")
+        app.onNodeWithText("Criar rotina").performClick()
+        esperar("Nome da rotina")
+        app.onNodeWithText("Nome da rotina").performTextInput("Trabalho")
+        app.onNodeWithText("Adicionar item e hora")
+            .performScrollTo()
+            .performTextInput("Almoço às 12h")
+        app.onNodeWithContentDescription("Adicionar").performClick()
+        esperar("12:00")
+        fotografar("fluxo-rotina-com-item")
+        app.onNodeWithText("Adicionar item e hora").performTextInput("Reunião da equipe")
+        app.onNodeWithContentDescription("Adicionar").performClick()
+        esperar("O que acontece nessa hora?")
+        fotografar("fluxo-rotina-item")
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperar("Escolha a hora de Reunião da equipe para salvar.")
+        app.onNodeWithText("Salvar rotina").assertIsNotEnabled()
+        app.onNodeWithContentDescription("Tirar Reunião da equipe")
+            .performScrollTo()
+            .performClick()
+        app.onNodeWithText("Salvar rotina").performClick()
+        esperar("Editar rotina")
+        app.onNodeWithText("Almoço").assertExists()
+    }
+
+    @Test
+    fun aTecnicaSeEscolheAntesDeComecar() {
+        sairDoTour()
+        casos()
+            .itens
+            .salvar(null, PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Montar a planilha")))
+        app.onNodeWithText("Tudo").performClick()
+        esperar("Montar a planilha")
+        app.onNodeWithText("Montar a planilha").performClick()
+        esperar("Começar")
+        app.onNodeWithText("Começar").performScrollTo().performClick()
+        esperar("Como você quer trabalhar?")
+        app.onNodeWithText("Pomodoro").performScrollTo().performClick()
+        app.onNodeWithText("Começar agora").performClick()
+        esperar("Mudar a técnica")
+        assertEquals(MetodoDeFoco.POMODORO, casos().foco.atual().get().metodo())
+        fotografar("fluxo-foco")
+        casos().foco.descartar()
+    }
+
+    @Test
+    fun voltarNoAnotarDesfazUmPassoPorVez() {
+        sairDoTour()
+        app.onAllNodesWithText("Anotar").onFirst().performClick()
+        esperar("Escreva do seu jeito")
+        app.onNodeWithText("Lembrete").performScrollTo().performClick()
+        esperar("Quando?")
+        app.onNodeWithContentDescription("Trocar o tipo").performClick()
+        esperar("Compromisso")
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperar("Quando?")
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperar("Destravar")
+    }
+
+    @Test
+    fun decidirComCalmaFazUmaPerguntaPorVez() {
+        sairDoTour()
+        app.onAllNodesWithText("Destravar").onFirst().performClick()
+        esperar("Decidir com calma")
+        fotografar("fluxo-destravar")
+        app.onNodeWithText("Decidir com calma").performClick()
         esperar("Quero comprar algo")
         app.onNodeWithText("Quero comprar algo").performClick()
         esperar("Você já queria isso antes de ver o produto?")
@@ -90,40 +209,49 @@ class FluxoTest {
     }
 
     @Test
-    fun oAlarmeTocaNaHoraEParaComUmToque() {
+    fun oAlarmeTocaNaHoraEParaQuandoAPessoaResponde() {
         sairDoTour()
         app.onNodeWithContentDescription("Ajustes").performClick()
-        esperar("Testar um alarme")
-        app.onNodeWithText("Testar um alarme").performScrollTo().performClick()
+        esperar("Testar um aviso")
+        app.onNodeWithText("Testar um aviso").performScrollTo().performClick()
         val avisos = app.activity.getSystemService(NotificationManager::class.java)
         fun tocando() =
             avisos.activeNotifications.firstOrNull { it.notification.channelId == "alarmes" }
         app.waitUntil(100_000) { tocando() != null }
         tocando()!!.notification.contentIntent.send()
-        esperar("Mais 10 minutos")
-        app.onAllNodesWithText("Teste de alarme").onFirst().assertExists()
+        esperar("Parar o som")
+        app.onAllNodesWithText("Teste de aviso").onFirst().assertExists()
         fotografar("fluxo-alarme")
-        app.onNodeWithText("Parar").performClick()
+        app.onNodeWithText("Já fiz").performClick()
         app.waitUntil(20_000) { tocando() == null }
     }
 
     @Test
-    fun oAvisoDeCompraAdiadaAbreAsCompras() {
+    fun aNotificacaoConversaEGuardaAResposta() {
         sairDoTour()
-        val origem = Id.novo()
-        val aviso =
-            Aviso(TipoDeAviso.DESEJO, origem, "Pedal", LocalDateTime.now(), Intensidade.LEMBRETE)
-        val notificador = NotificadorAndroidAdapter(app.activity)
-        notificador.mostrar(aviso, Mensagem.de(aviso, true))
-        val avisos = app.activity.getSystemService(NotificationManager::class.java)
-        app.waitUntil(20_000) { avisos.activeNotifications.isNotEmpty() }
-        avisos.activeNotifications
-            .first { it.notification.channelId == "lembretes" }
-            .notification
-            .contentIntent
-            .send()
-        esperar("Adicionar à lista")
-        notificador.retirar(aviso)
+        val aviso = lembrete(Passo.PERGUNTA, Intensidade.LEMBRETE)
+        mostrar(aviso)
+        app.waitUntil(20_000) { botao("Ainda não") != null }
+        botao("Ainda não")!!.actionIntent.send()
+        app.waitUntil(20_000) { botao("Ainda não") == null && botao("Já fiz") == null }
+        assertTrue(aberto(aviso))
+        mostrar(aviso)
+        app.waitUntil(20_000) { botao("Já fiz") != null }
+        botao("Já fiz")!!.actionIntent.send()
+        app.waitUntil(20_000) { !aberto(aviso) }
+    }
+
+    @Test
+    fun oCartaoApareceNaTelaQuandoAPessoaPermite() {
+        sairDoTour()
+        comando("appops set ${app.activity.packageName} SYSTEM_ALERT_WINDOW allow")
+        app.waitUntil(20_000) { Settings.canDrawOverlays(app.activity) }
+        val aviso = lembrete(Passo.INSISTENCIA, Intensidade.POP_UP)
+        mostrar(aviso)
+        esperar("Ainda é objetivo de hoje?")
+        fotografar("fluxo-cartao")
+        app.onNodeWithText("Deixar pra lá").performClick()
+        app.waitUntil(20_000) { !aberto(aviso) }
     }
 
     @Test
@@ -139,6 +267,9 @@ class FluxoTest {
         )
         assertNotNull(
             pacotes.getActivityInfo(ComponentName(contexto, "$raiz.ui.AlarmeActivity"), 0)
+        )
+        assertNotNull(
+            pacotes.getActivityInfo(ComponentName(contexto, "$raiz.ui.PopUpActivity"), 0)
         )
     }
 }

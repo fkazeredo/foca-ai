@@ -1,8 +1,9 @@
 package com.fksoftwares.focaai.application.port.in;
 
-import com.fksoftwares.focaai.domain.rotina.PlanoDeRotina;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.Recorrencia;
+import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -12,17 +13,12 @@ public interface GerenciarRotinasPort {
 
   Optional<Rotina> buscar(Id id);
 
-  Id salvar(Id id, PlanoDeRotina plano);
+  /** Grava a rotina e tudo o que está nela. Sem identificador, cria uma nova. */
+  Id salvar(Id id, Titulo nome, Recorrencia dias, List<ItemDaRotina> itens);
 
-  void concluir(Id id, LocalDate dia);
+  /** Liga ou desliga a rotina em um dia só. */
+  void ligarEm(Id id, LocalDate dia, boolean ligada);
 
-  void reabrir(Id id, LocalDate dia);
-
-  void pular(Id id, LocalDate dia);
-
-  void pausar(Id id, boolean pausada);
-
-  void alternarEtapa(Id id, LocalDate dia, int indice);
-
+  /** Leva junto o que está nela. O histórico fica. */
   void excluir(Id id);
 }

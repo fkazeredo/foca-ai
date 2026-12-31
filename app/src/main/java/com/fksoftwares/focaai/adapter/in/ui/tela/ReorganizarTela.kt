@@ -9,14 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
-import com.fksoftwares.focaai.domain.dia.Encaixe
-import com.fksoftwares.focaai.domain.dia.SugestaoDeEncaixe
-import java.time.LocalDate
+import com.fksoftwares.focaai.domain.dia.ItemDoDia
 
-/** Meu dia mudou: o que é fixo fica, o resto a pessoa decide um por um. */
+/** O que é fixo fica; o resto a pessoa decide um por um. */
 @Composable
 fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
@@ -24,48 +23,50 @@ fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador) {
         onPauseOrDispose {}
     }
     val plano = ambiente.hoje.replanejamento().observar()
-    PaginaInterna("Meu dia mudou", navegador::voltar) {
+    PaginaInterna(t(R.string.reorganizar_o_dia), navegador::voltar) {
         if (plano == null) return@PaginaInterna
-        val livres = plano.minutosLivres()
         Text(
-            if (livres.isPresent) "Você tem ${duracao(livres.asLong)} até o próximo compromisso."
-            else "Nenhum compromisso pela frente hoje.",
+            plano.livreAte().orElse(null)?.let { t(R.string.voce_tem_ate_x_livre, it.hora()) }
+                ?: t(R.string.o_resto_do_dia_esta_livre),
             style = MaterialTheme.typography.headlineSmall,
         )
-        if (plano.sugestoes().isEmpty()) {
-            Apoio("Nada para reorganizar. Seu dia está em ordem.")
+        if (plano.itens().isEmpty()) {
+            Apoio(t(R.string.nada_para_reorganizar_seu_dia_esta))
             return@PaginaInterna
         }
-        Apoio("Compromissos e tarefas com hora ficam como estão.")
-        plano.sugestoes().forEach { Sugestao(it, ambiente, navegador) }
+        Apoio(t(R.string.o_que_se_repete_e_o))
+        plano.itens().forEach { Sugestao(it, plano.cabeAgora(it), ambiente, navegador) }
     }
 }
 
 @Composable
-private fun Sugestao(sugestao: SugestaoDeEncaixe, ambiente: Ambiente, navegador: Navegador) {
-    val tarefa = sugestao.tarefa()
-    val hoje = LocalDate.now()
-    val dia = tarefa.plano().dia().orElse(hoje)
+private fun Sugestao(
+    item: ItemDoDia,
+    cabeAgora: Boolean,
+    ambiente: Ambiente,
+    navegador: Navegador,
+) {
+    val hoje = item.dia()
+    val era = item.item().plano().quando().dia().orElse(hoje)
     Cartao {
-        Text(tarefa.titulo(), style = MaterialTheme.typography.titleMedium)
+        Text(item.titulo(), style = MaterialTheme.typography.titleMedium)
         Apoio(
-            when (sugestao.encaixe()) {
-                Encaixe.CABE_AGORA -> "Cabe agora"
-                Encaixe.NAO_CABE_AGORA -> "Não cabe antes do próximo compromisso"
-                else -> "Sem duração estimada"
-            } + if (dia < hoje) ", era de ${dia.curto().lowercase()}" else ""
+            listOfNotNull(
+                    if (cabeAgora) t(R.string.cabe_agora)
+                    else t(R.string.precisa_de_mais_tempo_livre),
+                    if (era < hoje) t(R.string.era_de_x, era.curto().lowercase()) else null,
+                )
+                .joinToString(", ")
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (dia != hoje)
-                BotaoSuave("Hoje", Modifier.weight(1f)) {
-                    ambiente.hoje.mover(tarefa.id(), hoje, dia)
+            if (era != hoje)
+                BotaoSuave(t(R.string.hoje), Modifier.weight(1f)) {
+                    ambiente.hoje.mover(item.id(), hoje, era)
                 }
-            BotaoSuave("Amanhã", Modifier.weight(1f)) {
-                ambiente.hoje.mover(tarefa.id(), hoje.plusDays(1), dia)
+            BotaoSuave(t(R.string.amanha), Modifier.weight(1f)) {
+                ambiente.hoje.mover(item.id(), hoje.plusDays(1), era)
             }
         }
-        BotaoDeTexto("Abrir tarefa", Modifier.fillMaxWidth()) {
-            navegador.ir("tarefa/${tarefa.id()}")
-        }
+        BotaoDeTexto(t(R.string.abrir), Modifier.fillMaxWidth()) { navegador.ir(item.rota()) }
     }
 }

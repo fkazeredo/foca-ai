@@ -6,5 +6,5 @@ import java.time.LocalDate;
 public interface ReplanejarDiaPort {
   Replanejamento avaliar();
 
-  void mover(Id tarefa, LocalDate dia);
+  void mover(Id item, LocalDate dia);
 }

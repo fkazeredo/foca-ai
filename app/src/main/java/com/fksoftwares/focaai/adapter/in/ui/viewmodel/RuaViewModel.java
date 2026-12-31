@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.saida.Orcamento;
 import com.fksoftwares.focaai.domain.saida.Saida;
@@ -57,8 +58,8 @@ public final class RuaViewModel {
         () -> {
           carregar();
           ambiente.avisar(
-              "Gasto anotado",
-              () -> ambiente.fazer(casos.saidas::desfazerUltimoGasto, this::carregar));
+              () -> ambiente.fazer(casos.saidas::desfazerUltimoGasto, this::carregar),
+              R.string.gasto_anotado);
         });
   }
 

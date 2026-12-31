@@ -5,13 +5,12 @@ import static org.junit.Assert.*;
 import android.content.Context;
 import androidx.test.core.app.ApplicationProvider;
 import com.fksoftwares.focaai.adapter.out.persistencia.*;
-import com.fksoftwares.focaai.domain.agenda.*;
 import com.fksoftwares.focaai.domain.foco.*;
 import com.fksoftwares.focaai.domain.historico.*;
+import com.fksoftwares.focaai.domain.item.*;
 import com.fksoftwares.focaai.domain.rotina.*;
 import com.fksoftwares.focaai.domain.saida.*;
 import com.fksoftwares.focaai.domain.shared.*;
-import com.fksoftwares.focaai.domain.tarefa.*;
 import java.time.*;
 import java.util.List;
 import org.junit.After;
@@ -28,66 +27,102 @@ public class BancoTest {
     banco.close();
   }
 
-  private Tarefa tarefaCompleta() {
+  private Item tarefaCompleta() {
     var tarefa =
-        Tarefa.nova(
-            new PlanoDeTarefa(
-                new Titulo("Enviar orçamento"), hoje, LocalTime.of(15, 0), 30,
-                Prioridade.ESSENCIAL, List.of("Abrir", "Enviar"), ModoDeAviso.ALARME));
-    tarefa.alternarEtapa(0);
-    tarefa.guardarPista("Falta o anexo");
+        Item.novo(
+            PlanoDeItem.de(TipoDeItem.TAREFA, new Titulo("Enviar orçamento"))
+                .quando(Quando.em(hoje, LocalTime.of(15, 0)))
+                .avisando(ModoDeAviso.OS_DOIS)
+                .com(
+                    Detalhes.nenhum()
+                        .durando(30)
+                        .ate(hoje.plusDays(3))
+                        .com(Prioridade.ALTA)
+                        .focando(MetodoDeFoco.personalizado(40, 8, 3)))
+                .comEtapas(List.of("Abrir", "Enviar")));
+    tarefa.alternarEtapa(hoje, 0);
+    tarefa.guardarPista(hoje, "Falta o anexo");
+    tarefa.porEmPrimeiro(hoje, true);
     return tarefa;
   }
 
   @Test
   public void tarefaVoltaComEtapasPistaEConclusao() {
-    var repositorio = new TarefaRoomAdapter(banco);
+    var repositorio = new ItemRoomAdapter(banco);
     var tarefa = tarefaCompleta();
     repositorio.salvar(tarefa);
     var lida = repositorio.buscar(tarefa.id()).orElseThrow();
-    assertEquals("Falta o anexo", lida.pista());
-    assertEquals("Enviar", lida.etapas().proxima().orElseThrow());
-    assertEquals(ModoDeAviso.ALARME, lida.plano().aviso());
-    lida.concluir(hoje.atTime(15, 7));
+    assertEquals("Falta o anexo", lida.pista(hoje));
+    assertEquals("Enviar", lida.etapas(hoje).proxima().orElseThrow());
+    assertEquals(ModoDeAviso.OS_DOIS, lida.plano().aviso());
+    assertEquals(Prioridade.ALTA, lida.plano().detalhes().prioridade());
+    assertEquals(
+        MetodoDeFoco.personalizado(40, 8, 3), lida.plano().detalhes().metodo().orElseThrow());
+    assertTrue(lida.primeiraEm(hoje));
+    assertEquals(hoje.plusDays(3), lida.plano().detalhes().prazo().orElseThrow());
+    lida.concluir(hoje, hoje.atTime(15, 7));
     repositorio.salvar(lida);
-    assertEquals(hoje.atTime(15, 7), repositorio.todas().get(0).concluidaEm().orElseThrow());
+    var concluida = repositorio.todos().get(0);
+    assertEquals(hoje.atTime(15, 7), concluida.respondidoEm(hoje).orElseThrow());
     repositorio.excluir(tarefa.id());
-    assertTrue(repositorio.todas().isEmpty());
+    assertTrue(repositorio.todos().isEmpty());
   }
 
   @Test
-  public void rotinaVoltaComCadaDiaSeparado() {
-    var repositorio = new RotinaRoomAdapter(banco);
-    var origem = Id.novo();
-    var rotina =
-        Rotina.nova(
-            new PlanoDeRotina(
-                new Titulo("Treino"), hoje, Recorrencia.nosDias(java.util.Set.of(DayOfWeek.values())),
-                Gatilho.apos(origem, 30), 45, List.of("Roupa", "Água"), ModoDeAviso.NOTIFICACAO));
-    rotina.liberarApos(origem, hoje.atTime(18, 0));
-    rotina.alternarEtapa(hoje, 0);
-    rotina.pular(hoje.plusDays(1));
-    repositorio.salvar(rotina);
-    var lida = repositorio.todas().get(0);
-    assertEquals(LocalTime.of(18, 30), lida.horario(hoje).orElseThrow());
-    assertEquals("Água", lida.proximoPasso(hoje).orElseThrow());
-    assertFalse(lida.acontece(hoje.plusDays(1)));
-    assertEquals("Roupa", lida.proximoPasso(hoje.plusDays(2)).orElseThrow());
+  public void itemDaRotinaVoltaComCadaDiaSeparado() {
+    var repositorio = new ItemRoomAdapter(banco);
+    var rotina = Id.novo();
+    var marco = Id.novo();
+    var item =
+        Item.novo(
+            PlanoDeItem.de(TipoDeItem.REMEDIO, new Titulo("Vitamina"))
+                .quando(Quando.em(hoje, LocalTime.of(8, 0)).depoisDe(marco))
+                .com(Detalhes.nenhum().restando(9))
+                .naRotina(rotina));
+    item.concluir(hoje, hoje.atTime(8, 2));
+    item.adiar(hoje.plusDays(1), hoje.plusDays(1).atTime(8, 30), hoje.plusDays(1).atTime(8, 0));
+    repositorio.salvar(item);
+    var lido = repositorio.todos().get(0);
+    assertTrue(lido.feito(hoje));
+    assertEquals(8, lido.plano().detalhes().quantidade());
+    assertEquals(
+        hoje.plusDays(1).atTime(8, 30), lido.momento(hoje.plusDays(1)).orElseThrow());
+    assertEquals(1, lido.adiamentos(hoje.plusDays(1)));
+    assertEquals(rotina, lido.plano().rotina().orElseThrow());
+    assertEquals(marco, lido.plano().quando().depoisDe().orElseThrow());
   }
 
   @Test
-  public void compromissoVoltaComDiasCancelados() {
-    var repositorio = new CompromissoRoomAdapter(banco);
+  public void compromissoVoltaComPreparoETrajeto() {
+    var repositorio = new ItemRoomAdapter(banco);
     var aula =
-        Compromisso.novo(
-            new PlanoDeCompromisso(
-                new Titulo("Aula"), hoje, LocalTime.of(8, 0), LocalTime.of(9, 0),
-                Recorrencia.diaria(), 5, 20, 15, ModoDeAviso.NOTIFICACAO));
-    aula.cancelarEm(hoje.plusDays(1));
+        Item.novo(
+            PlanoDeItem.de(TipoDeItem.COMPROMISSO, new Titulo("Aula"))
+                .quando(Quando.em(hoje, LocalTime.of(8, 0)).repetindo(Recorrencia.diaria()))
+                .com(
+                    Detalhes.nenhum()
+                        .durando(60)
+                        .saindo(5, 20)
+                        .anotando("caderno")
+                        .custando(Dinheiro.reais(40))));
     repositorio.salvar(aula);
     var lida = repositorio.buscar(aula.id()).orElseThrow();
-    assertFalse(lida.ocorre(hoje.plusDays(1)));
-    assertEquals(hoje.atTime(7, 35), lida.preparaEm(hoje));
+    assertEquals(hoje.atTime(7, 35), lida.preparaEm(hoje).orElseThrow());
+    assertEquals("caderno", lida.plano().detalhes().nota());
+    assertTrue(lida.plano().repete());
+  }
+
+  @Test
+  public void rotinaVoltaComODiaDesligado() {
+    var repositorio = new RotinaRoomAdapter(banco);
+    var rotina = Rotina.nova(new Titulo("Trabalho"), Recorrencia.diaria(), hoje);
+    rotina.ligarEm(hoje, false);
+    repositorio.salvar(rotina);
+    var lida = repositorio.todas().get(0);
+    assertFalse(lida.vale(hoje));
+    assertTrue(lida.vale(hoje.plusDays(1)));
+    repositorio.excluir(rotina.id());
+    assertTrue(repositorio.todas().isEmpty());
   }
 
   @Test
@@ -96,7 +131,7 @@ public class BancoTest {
     var inicio = new Instante(1_000_000, 50_000);
     var sessao =
         SessaoDeFoco.iniciar(
-            new Titulo("Mixar"), Alvo.livre(), MetodoDeFoco.personalizado(30, 7), inicio);
+            new Titulo("Mixar"), Alvo.livre(), MetodoDeFoco.personalizado(30, 7, 3), inicio);
     repositorio.salvar(sessao);
     var lida = repositorio.aberta().orElseThrow();
     assertEquals(20 * 60, lida.restante(new Instante(1_600_000, 650_000)));
@@ -120,20 +155,30 @@ public class BancoTest {
 
   @Test
   public void copiaRestauraTudoEFalhaSemEstragarOQueExiste() {
-    var tarefas = new TarefaRoomAdapter(banco);
+    var tarefas = new ItemRoomAdapter(banco);
     var historico = new HistoricoRoomAdapter(banco);
     var tarefa = tarefaCompleta();
     tarefas.salvar(tarefa);
-    historico.registrar(tarefa.concluir(hoje.atTime(16, 0)));
+    historico.registrar(tarefa.concluir(hoje, hoje.atTime(16, 0)));
     tarefas.salvar(tarefa);
     var retrato = new RetratoDoBanco(banco);
     var copia = retrato.tirar();
     tarefas.excluir(tarefa.id());
     retrato.recolocar(copia);
-    assertEquals("Falta o anexo", tarefas.buscar(tarefa.id()).orElseThrow().pista());
+    assertEquals("Falta o anexo", tarefas.buscar(tarefa.id()).orElseThrow().pista(hoje));
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
+    var antiga =
+        copia
+            .replace("\"formato\":3", "\"formato\":2")
+            .replace("\"nota\":", "\"levar\":")
+            .replace("\"ALTA\"", "\"ESSENCIAL\"")
+            .replace("\"recorrencia\":", "\"todaVez\":0,\"naoPodeFaltar\":1,\"recorrencia\":");
+    retrato.recolocar(antiga);
+    assertEquals(
+        Prioridade.ALTA,
+        tarefas.buscar(tarefa.id()).orElseThrow().plano().detalhes().prioridade());
     var estragada = copia.replace("\"registro\":[{", "\"registro\":[{\"coluna_que_nao_existe\":1,");
     assertThrows(RuntimeException.class, () -> retrato.recolocar(estragada));
-    assertEquals(1, tarefas.todas().size());
+    assertEquals(1, tarefas.todos().size());
   }
 }

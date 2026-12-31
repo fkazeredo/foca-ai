@@ -11,7 +11,9 @@ import android.os.ParcelFileDescriptor;
 import androidx.test.core.app.ApplicationProvider;
 import com.fksoftwares.focaai.adapter.out.arquivo.ArquivoAndroidAdapter;
 import com.fksoftwares.focaai.adapter.out.persistencia.*;
-import com.fksoftwares.focaai.domain.compra.ItemDeCompra;
+import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.*;
 import java.io.File;
 import java.nio.file.Files;
@@ -21,7 +23,7 @@ import org.junit.Test;
 public class ArquivosTest {
   private final Context contexto = ApplicationProvider.getApplicationContext();
   private final Banco banco = Banco.temporario(contexto);
-  private final CompraRoomAdapter compras = new CompraRoomAdapter(banco);
+  private final ItemRoomAdapter itens = new ItemRoomAdapter(banco);
   private final ArquivoAndroidAdapter arquivos =
       new ArquivoAndroidAdapter(contexto.getContentResolver(), new RetratoDoBanco(banco));
   private final File arquivo = new File(contexto.getCacheDir(), "teste");
@@ -35,19 +37,19 @@ public class ArquivosTest {
 
   @Test
   public void aCopiaSoAbreComASenhaCertaENaoMostraOConteudo() throws Exception {
-    var compra = ItemDeCompra.novo(new Titulo("Cordas novas"));
-    compras.salvar(compra);
+    var lista = Item.novo(PlanoDeItem.de(TipoDeItem.LISTA, new Titulo("Cordas novas")));
+    itens.salvar(lista);
     arquivos.criarCopia(destino, "senha-de-teste".toCharArray());
-    compras.excluir(compra.id());
+    itens.excluir(lista.id());
 
     assertFalse(new String(Files.readAllBytes(arquivo.toPath())).contains("Cordas"));
     assertThrows(
         RegraVioladaException.class,
         () -> arquivos.restaurarCopia(destino, "outra-senha-aqui".toCharArray()));
-    assertTrue(compras.todos().isEmpty());
+    assertTrue(itens.todos().isEmpty());
 
     arquivos.restaurarCopia(destino, "senha-de-teste".toCharArray());
-    assertEquals("Cordas novas", compras.todos().get(0).nome().texto());
+    assertEquals("Cordas novas", itens.todos().get(0).titulo());
   }
 
   @Test

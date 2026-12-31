@@ -8,8 +8,8 @@ public final class Titulo {
 
   public Titulo(String texto) {
     this.texto = texto.trim();
-    exigir(!this.texto.isEmpty(), "Escreva um título");
-    exigir(this.texto.length() <= LIMITE, "Use um título com até " + LIMITE + " letras");
+    exigir(!this.texto.isEmpty(), Frase.ERRO_SEM_TITULO);
+    exigir(this.texto.length() <= LIMITE, Frase.ERRO_TITULO_LONGO, LIMITE);
   }
 
   public String texto() {

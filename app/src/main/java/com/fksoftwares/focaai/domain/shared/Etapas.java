@@ -44,7 +44,7 @@ public final class Etapas {
   }
 
   public Etapas alternar(int indice) {
-    exigir(indice >= 0 && indice < lista.size(), "Essa etapa não existe mais");
+    exigir(indice >= 0 && indice < lista.size(), Frase.ERRO_ETAPA_SUMIU);
     var nova = new ArrayList<>(lista);
     nova.set(indice, lista.get(indice).alternada());
     return new Etapas(nova);

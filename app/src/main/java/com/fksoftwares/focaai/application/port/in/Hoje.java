@@ -1,46 +1,47 @@
 package com.fksoftwares.focaai.application.port.in;
 
-import com.fksoftwares.focaai.domain.decisao.Desejo;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
+import com.fksoftwares.focaai.domain.dia.ProximaAcao;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
-import com.fksoftwares.focaai.domain.tarefa.Tarefa;
+import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.rotina.Rotina;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalLong;
+import java.util.stream.Collectors;
 
 /** Resposta para "o que eu faço agora, o que vem depois e quanto tempo eu tenho?". */
 public final class Hoje {
   private final LocalDateTime agora;
   private final Dia dia;
-  private final Optional<ItemDoDia> proximaAcao;
+  private final Dia amanha;
+  private final Optional<ProximaAcao> proximaAcao;
   private final Optional<SessaoDeFoco> sessao;
   private final boolean naRua;
   private final boolean essencial;
-  private final List<Tarefa> semData;
-  private final List<Tarefa> deAntes;
-  private final List<Desejo> paraRever;
+  private final List<Item> deAntes;
+  private final List<Rotina> desligadas;
 
   public Hoje(
       LocalDateTime agora,
       Dia dia,
-      Optional<ItemDoDia> proximaAcao,
+      Dia amanha,
+      Optional<ProximaAcao> proximaAcao,
       Optional<SessaoDeFoco> sessao,
       boolean naRua,
       boolean essencial,
-      List<Tarefa> semData,
-      List<Tarefa> deAntes,
-      List<Desejo> paraRever) {
+      List<Item> deAntes,
+      List<Rotina> desligadas) {
     this.agora = agora;
     this.dia = dia;
+    this.amanha = amanha;
     this.proximaAcao = proximaAcao;
     this.sessao = sessao;
     this.naRua = naRua;
     this.essencial = essencial;
-    this.semData = semData;
     this.deAntes = deAntes;
-    this.paraRever = paraRever;
+    this.desligadas = desligadas;
   }
 
   public LocalDateTime agora() {
@@ -51,12 +52,27 @@ public final class Hoje {
     return dia;
   }
 
-  public Optional<ItemDoDia> proximaAcao() {
-    return proximaAcao;
+  /** Só o que foi marcado para amanhã; o que a rotina repete fica de fora. */
+  public List<ItemDoDia> amanha() {
+    return amanha.itens().stream()
+        .filter(item -> item.aberto() && item.item().plano().rotina().isEmpty())
+        .collect(Collectors.toList());
   }
 
-  public OptionalLong minutosLivres() {
-    return dia.minutosLivres(agora);
+  public List<ItemDoDia> faltaConfirmar() {
+    return dia.faltaConfirmar(agora);
+  }
+
+  public List<ItemDoDia> daquiParaFrente() {
+    return dia.daquiParaFrente(agora);
+  }
+
+  public Optional<LocalDateTime> livreAte() {
+    return dia.livreAte(agora);
+  }
+
+  public Optional<ProximaAcao> proximaAcao() {
+    return proximaAcao;
   }
 
   public Optional<SessaoDeFoco> sessao() {
@@ -71,16 +87,12 @@ public final class Hoje {
     return essencial;
   }
 
-  public List<Tarefa> semData() {
-    return semData;
-  }
-
-  /** Tarefas de dias anteriores que ficaram abertas. */
-  public List<Tarefa> deAntes() {
+  /** De dias anteriores, ainda sem resposta. */
+  public List<Item> deAntes() {
     return deAntes;
   }
 
-  public List<Desejo> paraRever() {
-    return paraRever;
+  public List<Rotina> desligadas() {
+    return desligadas;
   }
 }

@@ -1,11 +1,10 @@
 package com.fksoftwares.focaai.domain.historico;
 
 public enum TipoDeRegistro {
-  TAREFA_CONCLUIDA,
-  ROTINA_CONCLUIDA,
+  FEITO,
+  PULADO,
   FOCO,
   DESCANSO,
-  ALARME_DISPENSADO,
   ADIAMENTO,
   DISTRACAO,
   SAIDA,
