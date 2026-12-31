@@ -109,7 +109,6 @@ private fun Montagem(
         CampoDeTexto(nome, t(R.string.nome_da_rotina), ditado = true) { nome = it }
         EscolhaDosDias(dias) { dias = it }
         Secao(t(R.string.o_que_faz_parte))
-        ItensDaRotina(itens, { itens = itens - it }) { editando = itens.indexOf(it) }
         AdicaoRapida(
             aoDetalhar = { editando = itens.size },
             aoAdicionar = { texto ->
@@ -119,6 +118,7 @@ private fun Montagem(
             },
         )
         if (falta != null) Apoio(t(R.string.escolha_a_hora_de_x_para, falta.titulo()))
+        ItensDaRotina(itens, { itens = itens - it }) { editando = itens.indexOf(it) }
         if (rotina != null)
             Excluir(
                 t(R.string.excluir_rotina),
@@ -210,7 +210,7 @@ private fun ItensDaRotina(
     Apoio(t(R.string.toque_em_um_item_para_mudar))
 }
 
-/** Uma linha por item: escreve, confirma e já escreve o próximo. */
+/** Escreve, confirma e já escreve o próximo. Fica acima da lista para não sair do lugar. */
 @Composable
 private fun AdicaoRapida(aoDetalhar: () -> Unit, aoAdicionar: (String) -> Unit) {
     var novo by rememberSaveable { mutableStateOf("") }
