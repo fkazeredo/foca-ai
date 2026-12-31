@@ -34,7 +34,7 @@ private fun visitar(no: SemanticsNode, defeitos: MutableList<String>) {
     val densidade = no.layoutInfo.density.density
     val textos = mutableListOf<TextLayoutResult>()
     no.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(textos)
-    textos.filter { it.hasVisualOverflow }.forEach {
+    textos.filter(::cortado).forEach {
         defeitos += "texto cortado: ${it.layoutInput.text}"
     }
     if (no.config.getOrNull(SemanticsActions.OnClick) != null) {
@@ -50,4 +50,15 @@ private fun visitar(no: SemanticsNode, defeitos: MutableList<String>) {
         }
     }
     no.children.forEach { visitar(it, defeitos) }
+}
+
+/** Compara as linhas com o espaço ocupado. `hasVisualOverflow` acusa até texto que cabe. */
+private fun cortado(texto: TextLayoutResult): Boolean {
+    val paragrafo = texto.multiParagraph
+    return paragrafo.didExceedMaxLines ||
+        paragrafo.height > texto.size.height + 1 ||
+        (0 until texto.lineCount).any {
+            texto.isLineEllipsized(it) ||
+                texto.getLineRight(it) - texto.getLineLeft(it) > texto.size.width + 1
+        }
 }

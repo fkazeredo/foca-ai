@@ -30,6 +30,7 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
+          profile: pixel_7
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest; resultado=$?; adb pull /sdcard/telas telas || true; exit $resultado
       - uses: actions/upload-artifact@v4

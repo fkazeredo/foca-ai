@@ -56,8 +56,11 @@ class FluxoTest {
         app.onNodeWithText("Já fiz").performClick()
         esperar("Desfazer")
         app.onNodeWithText("Histórico").performClick()
-        esperar("Tarefa concluída")
+        esperar("Tempo em foco")
+        app.waitForIdle()
+        app.onNode(hasScrollAction()).performScrollToNode(hasText("Tarefa concluída"))
         app.onAllNodesWithText("Separar material").onFirst().assertExists()
+        fotografar("fluxo-historico")
     }
 
     @Test
