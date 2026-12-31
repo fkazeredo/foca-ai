@@ -16,6 +16,11 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.TemaFoca
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.configuration.CasosDeUso
 import com.fksoftwares.focaai.configuration.Demonstracao
+import com.fksoftwares.focaai.domain.decisao.Alternativa
+import com.fksoftwares.focaai.domain.decisao.Caminho
+import com.fksoftwares.focaai.domain.decisao.Dilema
+import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar
+import com.fksoftwares.focaai.domain.decisao.Reflexao
 import com.fksoftwares.focaai.domain.foco.Alvo
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.item.Detalhes
@@ -34,7 +39,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-private const val CAPITULOS_DO_MANUAL = 14
+private const val CAPITULOS_DO_MANUAL = 15
 
 /** Abre todas as telas com dados de exemplo e procura texto cortado e botão pequeno. */
 class LayoutTest {
@@ -57,10 +62,30 @@ class LayoutTest {
         )
         guardar(plano(TipoDeItem.LISTA, "Mercado").comEtapas(listOf("Café", "Pão")))
         guardar(plano(TipoDeItem.LEMBRETE, "Mandar foto").quando(Quando.noDia(hoje)))
-        casos.decisoes.guardar(Titulo("Pedal de guitarra"), Dinheiro.reais(850), 48)
+        guardar(
+            plano(TipoDeItem.DESEJO, "Pedal de guitarra")
+                .quando(Quando.em(hoje.plusDays(2), LocalTime.of(19, 0)))
+                .com(Detalhes.nenhum().custando(Dinheiro.reais(850)))
+        )
+        casos.decisoes.salvarRegra(null, Dinheiro.reais(200), 1)
+        casos.decisoes.esperar(null, compra("Fone"), 24, PlanoSeVoltar.SAIR_DE_PERTO)
+        casos.decisoes.fazer(null, compra("Relógio"), "Quero para a viagem")
         casos.foco.anotar("Comprar cordas")
         return casos
     }
+
+    private fun compra(nome: String) =
+        Reflexao.reconstituir(
+            Dilema(Caminho.COMPRAR, Titulo(nome), Dinheiro.reais(850), ""),
+            listOf(
+                Alternativa.BEM,
+                Alternativa.DESCOBRI_HOJE,
+                Alternativa.TENHO_E_FUNCIONA,
+                Alternativa.ESPERAR_NAO_MUDA,
+                Alternativa.PARCELADO,
+                Alternativa.TRANQUILO,
+            ),
+        )
 
     private fun abrir(casos: CasosDeUso) {
         val ambiente = Ambiente(casos, Runnable::run, Runnable::run)
@@ -94,9 +119,13 @@ class LayoutTest {
                 "anotar-editar" to "anotar/editar/$tarefa",
                 "comecar" to "comecar/$tarefa/$hoje",
                 "rua-combinar" to "rua",
-                "minuto" to "minuto",
-                "travado" to "travado/$tarefa/$hoje",
-                "retomar" to "retomar",
+                "apoio" to "apoio",
+                "calma" to "calma",
+                "decisoes" to "decisoes",
+                "regras" to "regras",
+                "regra" to "regra/${casos.decisoes.regras().first().id()}",
+                "ideias" to "ideias",
+                "ajuda" to "ajuda/$tarefa/$hoje",
                 "reorganizar" to "reorganizar",
                 "diario" to "diario",
                 "ajustes" to "ajustes",
@@ -106,6 +135,10 @@ class LayoutTest {
         repeat(CAPITULOS_DO_MANUAL) { telas["manual-$it"] = "manual/$it" }
         Grupo.entries.forEach { telas["tudo-$it"] = "tudo/$it" }
         TipoDeItem.entries.forEach { telas["anotar-$it"] = "anotar/tipo/$it" }
+        casos.decisoes.decisoes().forEach {
+            val decisao = it.decisao()
+            telas["decisao-${decisao.escolha()}"] = "decisao/${decisao.id()}"
+        }
         itens.forEach { telas["item-${it.tipo()}"] = "item/${it.id()}/$hoje" }
         return telas
     }

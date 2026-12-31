@@ -122,8 +122,8 @@ private fun Aberto(item: ItemDoDia, ambiente: Ambiente, navegador: Navegador) {
         BotaoSuave(item.tipo().verbo(), Modifier.fillMaxWidth()) {
             ambiente.item.concluir(item, navegador::voltar)
         }
-        BotaoSuave(t(R.string.dar_o_primeiro_passo), Modifier.fillMaxWidth()) {
-            navegador.ir("travado/${item.id()}/${item.dia()}")
+        BotaoSuave(t(R.string.preciso_de_ajuda), Modifier.fillMaxWidth()) {
+            navegador.ir("ajuda/${item.id()}/${item.dia()}")
         }
         VemPrimeiro(item, ambiente)
     } else

@@ -128,9 +128,21 @@ val Passos =
             Rotinas,
         ),
         Passo(
-            R.string.nao_sabe_como_seguir,
-            R.string.toque_em_e_agora_no_alto,
-            "e-agora",
-            Rotinas,
+            R.string.apoio_no_meio_do_menu,
+            R.string.apoio_explicado,
+            "aba-apoio",
+            Hoje,
+        ),
+        Passo(
+            R.string.antes_de_agir_por_impulso,
+            R.string.decidir_com_calma_explicado,
+            "calma",
+            Quadro("apoio"),
+        ),
+        Passo(
+            R.string.o_resto_fica_aqui,
+            R.string.ajustes_no_apoio_explicado,
+            "ajustes",
+            Quadro("apoio"),
         ),
     )

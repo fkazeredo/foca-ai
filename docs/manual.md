@@ -1,24 +1,22 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 1.4.1.
+Este manual descreve a versão 1.5.0.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
-Para ler aqui no app, abra **Ajustes** e toque em **Manual**.
+Para ler aqui no app, abra a aba **Apoio**, toque em **Ajustes** e depois em **Manual**.
 
 ## Onde está cada coisa
 
 | Aba | O que mostra |
 | --- | --- |
-| Hoje | O que fazer agora, o que vem depois e o que falta confirmar |
+| Hoje | O que fazer agora, o que vem depois, o que falta confirmar e a decisão que espera por você |
 | Agenda | **Próximos**, com dia, semana e mês, e **Histórico**, com o que já aconteceu |
-| Tudo | O que está em aberto, dividido por grupo e por tipo |
+| Apoio | **Decidir com calma**, **Modo Rua**, suas regras, decisões anteriores, ideias e **Ajustes** |
+| Tudo | O que está em aberto, dividido por grupo e por tipo. Só aparecem os tipos que têm algo |
 | Rotinas | O que se repete, com os dias em que vale e os itens de cada rotina |
 
-Dois botões estão em todas as abas:
-
-- **Anotar**, amarelo, no canto de baixo. Serve para qualquer coisa nova.
-- **Próximo passo**, no alto. Serve para quando você quer seguir e não sabe como.
+O botão **Anotar**, amarelo, no canto de baixo, está em todas as abas e serve para qualquer coisa nova.
 
 O foco não tem aba. **Começar**, em uma tarefa, abre a escolha da técnica e depois o foco.
 
@@ -28,7 +26,7 @@ O foco não tem aba. **Começar**, em uma tarefa, abre a escolha da técnica e d
 2. Escreva, ou fale, em **Qual seu próximo objetivo?**
 3. Confira o tipo sugerido. Se não for esse, toque nele e escolha outro.
 4. Se quiser, escreva uma **Descrição**.
-5. Preencha só o que fizer diferença e toque em **Salvar**.
+5. Preencha só o que fizer diferença e toque em **Salvar**. Em uma tarefa, duração, técnica, etapas, prazo, o que acontece se for adiada e rotina ficam em **Mais opções**.
 
 A seta no alto volta um passo por vez.
 
@@ -109,7 +107,8 @@ Tudo o que tem hora avisa três vezes:
 | Na hora | Na hora escolhida, com notificação e alarme | Não. Os dois sempre tocam |
 
 - Em um **Compromisso** com trajeto, os avisos antes contam para a hora de sair. Na hora de começar, os dois tocam de novo se você ainda não respondeu.
-- **Acordar** nasce sem aviso antes. Se quiser, ligue a notificação ou o alarme antes na tela do item.
+- **Acordar**, **Marco do dia** e **Água, comida e pausa** nascem sem aviso antes. Se quiser, ligue a notificação ou o alarme antes em cada item.
+- Se você responde **Combinado** à notificação de antes, o alarme de antes não toca. O da hora toca sempre.
 - **Conta**, **Data especial**, **Desejo** e **Esperando alguém** têm só o dia. Eles chegam como notificação, sem alarme.
 - Quando você pede para ser avisado em outro horário, só a hora nova toca.
 
@@ -180,7 +179,10 @@ Abaixo dele:
 - **Falta confirmar:** passou há mais de 30 minutos e ficou sem resposta.
 - **Mais tarde:** o que ainda tem hora hoje.
 - **Sem hora:** o que é de hoje, sem horário.
-- **Amanhã** e **De outros dias**, que abre uma lista para decidir com calma.
+- **Amanhã:** o que foi marcado para o dia seguinte.
+- **Reorganizar o dia:** mostra o tempo que sobrou e deixa você decidir o resto, um por um. Diz também quantos itens ficaram de outros dias.
+
+Logo abaixo do cartão azul pode aparecer uma decisão, uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. A resposta é dada ali mesmo. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**.
 
 Toque no círculo à esquerda para concluir. Toque no nome para abrir.
 
@@ -249,25 +251,75 @@ Durante o foco:
 
 O relógio continua com a tela apagada. Blocos com menos de 10 segundos não entram no histórico.
 
-## Próximo passo
+## Preciso de ajuda
 
-O botão fica no alto de todas as abas. Na tela de uma tarefa, **Dar o primeiro passo** vai direto para a primeira opção.
+Fica dentro da tarefa e no cartão azul de Hoje. Serve para quando você quer começar e não consegue.
 
-| Caminho | O que faz |
+1. O app pergunta o que está impedindo você: é grande demais, não sabe por onde começar, falta energia ou perdeu o foco.
+2. Ele mostra um passo só, tirado da própria tarefa. Se há uma etapa aberta, é ela. Se não há, o app usa o tipo de trabalho que o título indica.
+3. **Começar por 5 minutos** abre o foco nesse passo.
+
+**Outro passo** troca a sugestão. **Escrever o meu** deixa você escolher.
+
+## Decidir com calma
+
+Fica em **Apoio**, no Modo Rua, no widget e nos atalhos do ícone. Serve para o momento antes de agir por impulso.
+
+| Situação | Exemplo |
 | --- | --- |
-| Dar o primeiro passo | Escolhe um passo pequeno e começa cinco minutos |
-| Voltar ao que eu fazia | Mostra onde você estava, anota o que chamou sua atenção e leva de volta |
-| Decidir com calma | Abre uma pausa e faz uma pergunta por vez antes de uma decisão |
-| Reorganizar o dia | Mostra o tempo que sobrou e deixa você decidir o resto, um por um |
-| Vou sair | Abre o Modo Rua |
+| Comprar algo | Uma promoção que acaba hoje |
+| Gastar além do combinado | O limite acabou e surgiu mais um gasto |
+| Responder no calor do momento | Uma mensagem que irritou você |
+| Desistir ou mudar algo decidido | Cancelar um plano que foi feito com calma |
+
+Primeiro vêm os fatos: o que é e quanto custa. Depois, uma pergunta por vez, com respostas prontas. A seta no alto desfaz a última resposta.
+
+### O que o app responde
+
+| Resposta | Quando aparece |
+| --- | --- |
+| Faz sentido | Os fatos a favor pesam mais, ou nada pesa contra |
+| Espere | Algo pesa contra, ou existe uma regra sua para o caso |
+| Não agora | Três ou mais fatos pesam contra, ou um deles é grave |
+
+São graves: usar dinheiro que faz falta em outra conta ou o da volta, escrever para ferir alguém e mudar algo que não tem volta.
+
+O texto é direto e usa só o que você contou. Ele fala da decisão, nunca de você. A conta é sempre a mesma, feita no aparelho, e entram nela a sua regra, o limite do Modo Rua e o seu histórico.
+
+Um exemplo, com um fone de R$ 850 descoberto hoje, com outro que funciona, sem problema em esperar e parcelado:
+
+- Não compre agora.
+- Você descobriu isso hoje.
+- O que você já tem funciona.
+- Nada acontece se você esperar.
+- Você vai assumir uma dívida por isso.
+- Isso é vontade, não necessidade.
+
+### O que dá para escolher
+
+- **Esperar até amanhã:** o app pergunta o que você vai fazer se a vontade voltar e guarda o plano com os seus motivos. No fim da espera, mostra tudo e pergunta se você ainda quer. Com uma regra sua, a espera segue os dias dela. Uma resposta com prazo espera uma hora.
+- **Desistir:** entra no histórico como uma decisão tomada.
+- **Fazer mesmo assim:** nada é bloqueado. Se o app disse para esperar, ele pede o motivo por escrito.
+
+Três dias depois de fazer, às 19:00, o app pergunta se valeu a pena. **Ainda não sei** repete a pergunta uma vez. Com três ou mais respostas, o seu histórico passa a aparecer no resultado.
+
+Quem responde **Não estou bem** não recebe mais perguntas. A tela oferece guardar a decisão para o dia seguinte, fazer uma pausa, ligar para alguém de confiança ou para o CVV, no 188.
+
+### Minhas regras
+
+Uma regra diz quanto tempo esperar antes de comprar: "Acima de R$ 200, esperar 1 dia". Crie em **Apoio**, em **Minhas regras**. Quando mais de uma serve, vale a de maior valor.
+
+A regra aparece quando pode mudar uma decisão: no resultado de Decidir com calma, na compra em espera em Hoje e no Modo Rua. Depois da segunda compra que não valeu a pena, o app sugere criar uma, se você ainda não tem nenhuma.
 
 ## Modo Rua
 
-Antes de sair, combine quanto pode gastar, quanto separar para a volta, a hora de voltar e um combinado com você. Na rua, toque no valor que gastou e veja quanto ainda dá. Suas listas abertas ficam na mesma tela.
+Fica em **Apoio**. Antes de sair, combine quanto pode gastar, quanto separar para a volta, a hora de voltar e um combinado com você. Na rua, toque no valor que gastou e veja quanto ainda dá. Suas listas abertas, a sua regra de compra e **Decidir com calma** ficam na mesma tela.
 
 Os avisos aparecem no intervalo escolhido e perto da volta. Eles nunca falam de dinheiro nem do combinado.
 
 ## Ajustes
+
+Ficam no fim da aba **Apoio**.
 
 - **Ajuda:** este manual e a demonstração.
 - **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
@@ -282,15 +334,15 @@ Os avisos aparecem no intervalo escolhido e perto da volta. Eles nunca falam de 
 
 - Nada anda sozinho. **Avançar** passa ao próximo passo e **Voltar** retorna ao anterior.
 - **Sair** fecha a qualquer momento, em qualquer passo.
-- Ela abre sozinha na primeira vez que você usa o app. Depois, fica em **Ajustes**.
+- Ela abre sozinha na primeira vez que você usa o app. Depois, fica em **Ajustes**, na aba **Apoio**.
 
 ### Fora do app
 
-O widget mostra o próximo objetivo. Segurar o ícone do app mostra atalhos.
+O widget mostra o próximo objetivo, com botões para anotar e para Decidir com calma. Segurar o ícone do app mostra atalhos.
 
 ## Vindo de outra versão
 
-A 1.3.0 mudou o jeito de guardar os dados. Um backup feito na 1.2.0 ou depois pode ser restaurado. Os da 1.1.0 não.
+A 1.5.0 mudou o jeito de guardar os dados. Antes de instalar, faça um backup; depois, restaure. Um backup feito na 1.2.0 ou depois pode ser restaurado. Os da 1.1.0 não.
 
 Na restauração de um backup da 1.2.0, o que valia uma vez só dentro de uma rotina vira um item solto.
 
@@ -298,5 +350,5 @@ Na restauração de um backup da 1.2.0, o que valia uma vez só dentro de uma ro
 
 - Agenda e alarmes são do próprio app. Ele não lê nem escreve no calendário ou no relógio do aparelho.
 - Hora, data, duração e dinheiro são escolhidos por toque.
-- O app lembra, pergunta e registra. Ele não dá nota e não decide por você.
+- O app lembra, pergunta, registra e diz o que os fatos mostram. Ele não dá nota e não decide por você.
 - O que aparece fora do app fala do objetivo, sem explicar o motivo.

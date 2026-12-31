@@ -76,6 +76,9 @@ fun duracao(minutos: Long): String =
         else -> "%dh%02d".format(minutos / 60, minutos % 60)
     }
 
+/** Um texto que começa com maiúscula, depois de dois pontos. */
+fun String.noMeioDaFrase(): String = replaceFirstChar { it.lowercase() }
+
 fun contagem(segundos: Long): String {
     val positivo = maxOf(0, segundos)
     val horas = positivo / 3600

@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.application.usecase;
 
 import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
 import com.fksoftwares.focaai.application.port.out.AgendadorDeAvisosPort;
+import com.fksoftwares.focaai.application.port.out.DecisaoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
@@ -20,6 +21,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
   private final RotinaRepositoryPort rotinas;
   private final SessaoDeFocoRepositoryPort sessoes;
   private final SaidaRepositoryPort saidas;
+  private final DecisaoRepositoryPort decisoes;
   private final PreferenciasPort preferencias;
   private final AgendadorDeAvisosPort agendador;
   private final RelogioPort relogio;
@@ -30,6 +32,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
       RotinaRepositoryPort rotinas,
       SessaoDeFocoRepositoryPort sessoes,
       SaidaRepositoryPort saidas,
+      DecisaoRepositoryPort decisoes,
       PreferenciasPort preferencias,
       AgendadorDeAvisosPort agendador,
       RelogioPort relogio) {
@@ -37,6 +40,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
     this.rotinas = rotinas;
     this.sessoes = sessoes;
     this.saidas = saidas;
+    this.decisoes = decisoes;
     this.preferencias = preferencias;
     this.agendador = agendador;
     this.relogio = relogio;
@@ -52,6 +56,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
         Fontes.de(itens.todos(), new Rotinas(rotinas.todas()))
             .comSessao(sessoes.aberta())
             .comSaida(saidas.aberta())
+            .comDecisoes(decisoes.todas())
             .comDicas(preferencias.ler().dicas()),
         aPartirDe);
   }

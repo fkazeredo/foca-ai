@@ -23,7 +23,14 @@ public final class CasosDeUso {
   public CasosDeUso(Portas p) {
     var programacao =
         new ProgramarAvisosUseCase(
-            p.itens, p.rotinas, p.sessoes, p.saidas, p.preferencias, p.agendador, p.relogio);
+            p.itens,
+            p.rotinas,
+            p.sessoes,
+            p.saidas,
+            p.decisoes,
+            p.preferencias,
+            p.agendador,
+            p.relogio);
     programarAvisos = programacao;
     itens =
         new GerenciarItensUseCase(
@@ -31,7 +38,9 @@ public final class CasosDeUso {
     rotinas =
         new GerenciarRotinasUseCase(p.rotinas, p.itens, p.relogio, p.transacao, programacao);
     agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas);
-    decisoes = new DecidirComCalmaUseCase(itens, p.historico, p.relogio);
+    decisoes =
+        new DecidirComCalmaUseCase(
+            p.decisoes, p.saidas, p.historico, p.relogio, p.transacao, programacao);
     foco =
         new ConduzirFocoUseCase(
             p.sessoes,
@@ -45,7 +54,7 @@ public final class CasosDeUso {
     saidas = new ConduzirSaidaUseCase(p.saidas, p.historico, p.relogio, p.transacao, programacao);
     hoje =
         new ConsultarHojeUseCase(
-            p.itens, p.rotinas, p.sessoes, p.saidas, p.preferencias, p.relogio);
+            p.itens, p.rotinas, p.sessoes, p.saidas, p.decisoes, p.preferencias, p.relogio);
     replanejar = new ReplanejarDiaUseCase(itens, p.rotinas, p.relogio);
     historico = new ConsultarHistoricoUseCase(p.historico, p.itens, p.arquivo, p.textos);
     diario = new RegistrarDiarioUseCase(p.diario, p.arquivo, p.relogio, p.textos);

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.Repeat
@@ -136,7 +137,8 @@ fun EditorDeItem(
         }
         CamposDoTipo(tipo, rascunho, cadastro)
         ComoChamar(tipo, rascunho, cadastro)
-        if (!naRotina) NaRotina(tipo, rascunho, cadastro)
+        if (tipo == TipoDeItem.TAREFA) MaisOpcoes(rascunho, cadastro)
+        else if (!naRotina) NaRotina(tipo, rascunho, cadastro)
     }
 }
 
@@ -206,7 +208,8 @@ private fun TipoEscolhido(tipo: TipoDeItem, aoTrocar: () -> Unit) {
 @Composable
 private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastro) {
     when (tipo) {
-        TipoDeItem.TAREFA -> CamposDaTarefa(rascunho, cadastro)
+        TipoDeItem.TAREFA,
+        TipoDeItem.LEMBRETE -> Momento(rascunho, cadastro)
         TipoDeItem.HABITO -> {
             DiaEHora(rascunho, t(R.string.hora), horaOpcional = true)
             Nota(tipo, rascunho)
@@ -216,7 +219,6 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
             DiaEHora(rascunho, t(R.string.a_que_horas))
             Duracao(t(R.string.dura_quanto), rascunho)
         }
-        TipoDeItem.LEMBRETE -> Momento(rascunho, cadastro)
         TipoDeItem.DATA_ESPECIAL -> {
             EscolhaDeDia(rascunho.diaAtual(), t(R.string.dia)) { if (it != null) rascunho.dia = it }
             Alternar(t(R.string.todo_ano), rascunho, Recorrencia.anual())
@@ -271,9 +273,30 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
     }
 }
 
+/** O que só algumas tarefas usam. Já abre quando algo aqui dentro foi preenchido. */
+@Composable
+private fun MaisOpcoes(rascunho: Rascunho, cadastro: Cadastro) {
+    var aberto by rememberSaveable { mutableStateOf(rascunho.usaMaisOpcoes()) }
+    GrupoDeLinhas(listOf(Unit)) {
+        Linha(
+            t(R.string.mais_opcoes),
+            detalhe = t(R.string.duracao_tecnica_etapas_prazo_prioridade_e),
+            aoTocar = { aberto = !aberto },
+            fim = {
+                Icon(
+                    if (aberto) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    if (aberto) t(R.string.esconder) else t(R.string.mostrar),
+                )
+            },
+        )
+    }
+    if (!aberto) return
+    CamposDaTarefa(rascunho, cadastro)
+    if (rascunho.rotina != NESTA_ROTINA) NaRotina(TipoDeItem.TAREFA, rascunho, cadastro)
+}
+
 @Composable
 private fun CamposDaTarefa(rascunho: Rascunho, cadastro: Cadastro) {
-    Momento(rascunho, cadastro)
     Duracao(t(R.string.leva_quanto_tempo), rascunho)
     EscolhaDeMetodo(rascunho.metodo?.let { MetodoDeFoco.de(it) }, cadastro.metodoPadrao) {
         rascunho.metodo = it?.codigo()

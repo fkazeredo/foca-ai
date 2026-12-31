@@ -37,7 +37,7 @@ public final class AgoraWidget extends AppWidgetProvider {
         R.id.widget_agora, AvisoIntent.telaPrincipal(contexto, "hoje"));
     tela.setOnClickPendingIntent(R.id.widget_criar, AvisoIntent.telaPrincipal(contexto, "anotar"));
     tela.setOnClickPendingIntent(
-        R.id.widget_minuto, AvisoIntent.telaPrincipal(contexto, "minuto"));
+        R.id.widget_minuto, AvisoIntent.telaPrincipal(contexto, "calma"));
     return tela;
   }
 }

@@ -20,6 +20,7 @@ public final class Andamento {
   private final String pista;
   private final LocalDateTime marcadoPara;
   private final int adiamentos;
+  private final boolean combinado;
 
   public Andamento(
       LocalDate dia,
@@ -28,7 +29,8 @@ public final class Andamento {
       Etapas etapas,
       String pista,
       LocalDateTime marcadoPara,
-      int adiamentos) {
+      int adiamentos,
+      boolean combinado) {
     this.dia = dia;
     this.estado = estado;
     this.respondidoEm = respondidoEm;
@@ -36,34 +38,43 @@ public final class Andamento {
     this.pista = pista.trim();
     this.marcadoPara = marcadoPara;
     this.adiamentos = adiamentos;
+    this.combinado = combinado;
   }
 
   static Andamento aberto(LocalDate dia, Etapas etapas) {
-    return new Andamento(dia, Estado.ABERTO, null, etapas, "", null, 0);
+    return new Andamento(dia, Estado.ABERTO, null, etapas, "", null, 0, false);
   }
 
   Andamento respondido(Estado novo, LocalDateTime agora) {
-    return new Andamento(dia, novo, agora, etapas, pista, null, adiamentos);
+    return new Andamento(dia, novo, agora, etapas, pista, null, adiamentos, false);
   }
 
   Andamento reaberto() {
-    return new Andamento(dia, Estado.ABERTO, null, etapas, pista, null, adiamentos);
+    return new Andamento(dia, Estado.ABERTO, null, etapas, pista, null, adiamentos, false);
   }
 
   Andamento com(Etapas novas) {
-    return new Andamento(dia, estado, respondidoEm, novas, pista, marcadoPara, adiamentos);
+    return new Andamento(
+        dia, estado, respondidoEm, novas, pista, marcadoPara, adiamentos, combinado);
   }
 
   Andamento comPista(String nova) {
-    return new Andamento(dia, estado, respondidoEm, etapas, nova, marcadoPara, adiamentos);
+    return new Andamento(
+        dia, estado, respondidoEm, etapas, nova, marcadoPara, adiamentos, combinado);
   }
 
   Andamento marcado(LocalDateTime quando) {
-    return new Andamento(dia, estado, respondidoEm, etapas, pista, quando, adiamentos);
+    return new Andamento(dia, estado, respondidoEm, etapas, pista, quando, adiamentos, false);
   }
 
   Andamento adiado(LocalDateTime quando) {
-    return new Andamento(dia, estado, respondidoEm, etapas, pista, quando, adiamentos + 1);
+    return new Andamento(dia, estado, respondidoEm, etapas, pista, quando, adiamentos + 1, false);
+  }
+
+  /** A pessoa já respondeu ao aviso antes desta hora. */
+  Andamento ciente() {
+    return new Andamento(
+        dia, estado, respondidoEm, etapas, pista, marcadoPara, adiamentos, true);
   }
 
   public LocalDate dia() {
@@ -93,5 +104,10 @@ public final class Andamento {
 
   public int adiamentos() {
     return adiamentos;
+  }
+
+  /** Outra hora pede outro combinado: mudar a hora desfaz. */
+  public boolean combinado() {
+    return combinado;
   }
 }

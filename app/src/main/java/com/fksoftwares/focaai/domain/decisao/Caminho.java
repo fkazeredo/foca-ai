@@ -1,26 +1,54 @@
 package com.fksoftwares.focaai.domain.decisao;
 
+import java.util.List;
+
 /** Situação que pede uma pausa, com as perguntas que ajudam a enxergar melhor. */
 public enum Caminho {
-  COMPRAR(4, 2),
-  GASTAR_MAIS(3, 2),
-  AGIR_POR_EMOCAO(3, 1),
-  REVER_COMBINADO(3, 1);
+  COMPRAR(
+      true,
+      Pergunta.COMO_ESTOU,
+      Pergunta.DESDE_QUANDO,
+      Pergunta.JA_TENHO,
+      Pergunta.SE_ESPERAR,
+      Pergunta.DE_ONDE_SAI,
+      Pergunta.VENDO_A_FATURA),
+  GASTAR_MAIS(
+      true,
+      Pergunta.COMO_ESTOU,
+      Pergunta.DINHEIRO_DA_VOLTA,
+      Pergunta.JA_PASSOU_HOJE,
+      Pergunta.SE_PARAR,
+      Pergunta.DE_ONDE_SAI,
+      Pergunta.AMANHA_CEDO),
+  RESPONDER(
+      false,
+      Pergunta.COMO_ESTOU,
+      Pergunta.PRECISA_AGORA,
+      Pergunta.O_QUE_QUER,
+      Pergunta.OUTROS_LENDO,
+      Pergunta.RELENDO_AMANHA),
+  DESISTIR(
+      false,
+      Pergunta.COMO_ESTOU,
+      Pergunta.O_QUE_MUDOU,
+      Pergunta.COMO_DECIDIU,
+      Pergunta.TEM_VOLTA,
+      Pergunta.SE_MANTIVER,
+      Pergunta.DAQUI_A_UMA_SEMANA);
 
-  private final int perguntas;
-  private final int perguntaSobreEsperar;
+  private final boolean envolveDinheiro;
+  private final List<Pergunta> perguntas;
 
-  Caminho(int perguntas, int perguntaSobreEsperar) {
-    this.perguntas = perguntas;
-    this.perguntaSobreEsperar = perguntaSobreEsperar;
+  Caminho(boolean envolveDinheiro, Pergunta... perguntas) {
+    this.envolveDinheiro = envolveDinheiro;
+    this.perguntas = List.of(perguntas);
   }
 
-  /** Quantas são. Os textos ficam nos recursos, por idioma. */
-  public int perguntas() {
+  public boolean envolveDinheiro() {
+    return envolveDinheiro;
+  }
+
+  List<Pergunta> perguntas() {
     return perguntas;
-  }
-
-  int perguntaSobreEsperar() {
-    return perguntaSobreEsperar;
   }
 }

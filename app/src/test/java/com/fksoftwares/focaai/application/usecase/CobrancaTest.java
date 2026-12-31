@@ -281,7 +281,6 @@ public class CobrancaTest {
     c.ate(LocalTime.of(14, 50));
     assertEquals(Intensidade.LEMBRETE, c.naTela.get(c.naTela.size() - 1).intensidade());
     assertEquals("Daqui a 10 min, às 15:00.", c.texto());
-    c.tocar("Combinado");
     c.ate(LocalTime.of(14, 55));
     assertEquals(Intensidade.ALARME, c.naTela.get(c.naTela.size() - 1).intensidade());
     assertEquals("Daqui a 5 min, às 15:00.", c.texto());
@@ -333,9 +332,14 @@ public class CobrancaTest {
 
   @Test
   public void oQueDeuVontadeVoltaDepoisESoltarNaoContaComoGasto() {
-    c.app.decisoes.guardar(new Titulo("Pedal"), Dinheiro.reais(600), 24);
+    var amanha = c.agora.plusHours(24);
+    c.app.itens.salvar(
+        null,
+        PlanoDeItem.de(TipoDeItem.DESEJO, new Titulo("Pedal"))
+            .quando(Quando.em(amanha.toLocalDate(), amanha.toLocalTime()))
+            .com(Detalhes.nenhum().custando(Dinheiro.reais(600))));
     var aviso = c.programados.get(0);
-    assertEquals(c.agora.plusHours(24), aviso.quando());
+    assertEquals(amanha, aviso.quando());
     c.agora = aviso.quando();
     c.app.responderAvisos.entregar(aviso);
     c.tocar("Não quero mais");
@@ -343,5 +347,19 @@ public class CobrancaTest {
         c.app.historico.consultar(Periodo.dia(c.agora.toLocalDate())).registros().get(0);
     assertEquals(TipoDeRegistro.COMPRA_DESCARTADA, registro.tipo());
     assertEquals(Dinheiro.ZERO, registro.valor());
+  }
+
+  @Test
+  public void responderAoAvisoAntesDispensaOAlarmeAntesENuncaODaHora() {
+    var id =
+        c.app.itens.salvar(
+            null,
+            PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo("Regar as plantas"))
+                .quando(Quando.em(hoje, LocalTime.of(15, 0))));
+    c.ate(LocalTime.of(14, 50));
+    assertTrue(c.chamada(id, Passo.ALARME_ANTES).isPresent());
+    c.tocar("Combinado");
+    assertTrue(c.chamada(id, Passo.ALARME_ANTES).isEmpty());
+    assertEquals(hoje.atTime(15, 0), c.chamada(id, Passo.ABERTURA).orElseThrow().quando());
   }
 }

@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.fksoftwares.focaai.adapter.`in`.ui
 
 import androidx.activity.compose.BackHandler
@@ -15,11 +13,9 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Widgets
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -28,7 +24,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -51,6 +46,7 @@ private val Abas =
     listOf(
         Aba("hoje", R.string.hoje, Icons.Rounded.Home),
         Aba("agenda", R.string.agenda, Icons.Rounded.CalendarMonth),
+        Aba("apoio", R.string.apoio, Icons.Rounded.Support),
         Aba("tudo", R.string.tudo, Icons.Rounded.Widgets),
         Aba("rotinas", R.string.rotinas, Icons.Rounded.Repeat),
     )
@@ -144,10 +140,15 @@ private fun Tela(
         "comecar" -> ComecarTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
         "item" -> ItemTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
         "foco" -> FocoTela(ambiente, navegador)
-        "retomar" -> RetomarTela(ambiente, navegador)
         "rua" -> RuaTela(ambiente, navegador)
-        "minuto" -> MinutoTela(ambiente, navegador)
-        "travado" -> TravadoTela(ambiente, navegador, id, dia(1))
+        "ajuda" -> AjudaTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
+        "apoio" -> ApoioTela(ambiente, navegador)
+        "calma" -> CalmaTela(ambiente, navegador, id)
+        "decisao" -> DecisaoTela(ambiente, navegador, id!!)
+        "decisoes" -> DecisoesTela(ambiente, navegador)
+        "regras" -> RegrasTela(ambiente, navegador)
+        "regra" -> RegraTela(ambiente, navegador, argumentos)
+        "ideias" -> IdeiasTela(navegador)
         "reorganizar" -> ReorganizarTela(ambiente, navegador)
         "diario" -> DiarioTela(ambiente, navegador)
         "ajustes" -> AjustesTela(ambiente, navegador)
@@ -161,15 +162,5 @@ private fun Tela(
 fun AppFoca(ambiente: Ambiente, navegador: Navegador) {
     BackHandler(navegador.podeVoltar) { navegador.voltar() }
     Estrutura(ambiente, navegador)
-    if (navegador.perguntando)
-        ModalBottomSheet(
-            onDismissRequest = { navegador.perguntando = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ) {
-            OpcoesDeEAgora {
-                navegador.perguntando = false
-                navegador.ir(it)
-            }
-        }
+    SugestaoDeRegra(ambiente, navegador)
 }

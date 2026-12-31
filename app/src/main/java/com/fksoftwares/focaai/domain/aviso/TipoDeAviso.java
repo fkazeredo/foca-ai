@@ -8,5 +8,7 @@ public enum TipoDeAviso {
   ULTIMA_ETAPA,
   RUA_PLANO,
   RUA_VOLTA,
+  DECISAO,
+  VALEU_A_PENA,
   DICA
 }

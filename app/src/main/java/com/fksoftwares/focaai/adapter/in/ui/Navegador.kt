@@ -2,11 +2,8 @@ package com.fksoftwares.focaai.adapter.`in`.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 
 /** Um lugar do app: "tarefa/123". O número diferencia duas visitas ao mesmo lugar. */
@@ -23,8 +20,6 @@ data class Lugar(val visita: Int, val rota: String) {
 class Navegador(inicio: List<Lugar> = listOf(Lugar(0, "hoje"))) {
     private val pilha = inicio.toMutableStateList()
     private var visitas = inicio.maxOf { it.visita }
-    /** A folha de E agora? está aberta. */
-    var perguntando by mutableStateOf(false)
 
     val atual
         get() = pilha.last()
@@ -43,7 +38,6 @@ class Navegador(inicio: List<Lugar> = listOf(Lugar(0, "hoje"))) {
 
     /** Destino vindo de fora: aviso, atalho ou widget. */
     fun chegarEm(rota: String) {
-        perguntando = false
         aba("hoje")
         ir(rota)
     }

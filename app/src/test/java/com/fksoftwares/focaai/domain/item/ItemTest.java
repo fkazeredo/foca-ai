@@ -129,11 +129,21 @@ public class ItemTest {
 
   @Test
   public void oQueELeveNaoInsiste() {
-    for (var tipo : List.of(TipoDeItem.CUIDADO, TipoDeItem.SONO, TipoDeItem.LAZER))
+    for (var tipo : List.of(TipoDeItem.SONO, TipoDeItem.LAZER))
       assertEquals(
           List.of(
               Passo.NOTIFICACAO_ANTES, Passo.ALARME_ANTES, Passo.ABERTURA, Passo.PERGUNTA),
           passos(Item.novo(plano(tipo, "Assunto").quando(segunda(16, 0)))));
+  }
+
+  @Test
+  public void oQueEDoDiaADiaSoTocaNaHora() {
+    assertEquals(
+        List.of(Passo.ABERTURA, Passo.PERGUNTA),
+        passos(Item.novo(plano(TipoDeItem.CUIDADO, "Água").quando(segunda(16, 0)))));
+    assertEquals(
+        List.of(Passo.ABERTURA),
+        passos(Item.novo(plano(TipoDeItem.MARCO, "Almoço").quando(segunda(12, 0)))));
   }
 
   @Test
@@ -253,5 +263,15 @@ public class ItemTest {
     assertThrows(RegraVioladaException.class, () -> Item.novo(plano(TipoDeItem.REMEDIO, "X")));
     assertThrows(RegraVioladaException.class, () -> Item.novo(plano(TipoDeItem.CONTA, "X")));
     assertTrue(Item.novo(plano(TipoDeItem.TAREFA, "X")).semData());
+  }
+
+  @Test
+  public void mudarAHoraDesfazOCombinado() {
+    var plano = plano(TipoDeItem.LEMBRETE, "Avisar").quando(segunda(15, 0));
+    var item = Item.novo(plano);
+    item.combinar(SEGUNDA);
+    assertFalse(passos(item).contains(Passo.ALARME_ANTES));
+    item.revisar(plano.quando(segunda(17, 0)));
+    assertTrue(passos(item).contains(Passo.ALARME_ANTES));
   }
 }

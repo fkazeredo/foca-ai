@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dicas por situação e perguntas de decidir com calma. -->
+<!-- Dicas por situação. -->
 <resources>
     <string-array name="dicas_comecar">
         <item>Abra só o arquivo necessário.</item>
@@ -138,34 +138,5 @@
         <item>Salve o trecho antes de atender outra demanda.</item>
         <item>Ao concluir, confira o resultado esperado.</item>
         <item>Se o plano mudou, escolha um ponto novo para recomeçar.</item>
-    </string-array>
-    <string name="caminho_comprar">Quero comprar algo</string>
-    <string name="caminho_comprar_orientacao">Afaste-se do produto ou feche a loja por um instante.</string>
-    <string-array name="caminho_comprar_perguntas">
-        <item>Você já queria isso antes de ver o produto?</item>
-        <item>Você já tem algo que resolve?</item>
-        <item>Esperar até amanhã traz algum problema de verdade?</item>
-        <item>Compraria sem a promoção?</item>
-    </string-array>
-    <string name="caminho_gastar_mais">Quero gastar mais do que combinei</string>
-    <string name="caminho_gastar_mais_orientacao">Guarde o cartão por um instante.</string>
-    <string-array name="caminho_gastar_mais_perguntas">
-        <item>Isso estava no que você combinou antes de sair?</item>
-        <item>O dinheiro da volta continua separado?</item>
-        <item>Parar por aqui traz algum problema de verdade?</item>
-    </string-array>
-    <string name="caminho_agir_por_emocao">Estou agindo por emoção</string>
-    <string name="caminho_agir_por_emocao_orientacao">Pare e dê um passo para trás.</string>
-    <string-array name="caminho_agir_por_emocao_perguntas">
-        <item>Você consegue se afastar um pouco?</item>
-        <item>Esperar uma hora traz algum problema de verdade?</item>
-        <item>Amanhã você faria a mesma escolha?</item>
-    </string-array>
-    <string name="caminho_rever_combinado">Quero mudar algo que decidi</string>
-    <string name="caminho_rever_combinado_orientacao">Releia o que você decidiu quando estava tranquilo.</string>
-    <string-array name="caminho_rever_combinado_perguntas">
-        <item>Mudou alguma coisa importante desde então?</item>
-        <item>Manter a decisão por hoje traz algum problema de verdade?</item>
-        <item>Você quer isso ou alguém está pressionando?</item>
     </string-array>
 </resources>

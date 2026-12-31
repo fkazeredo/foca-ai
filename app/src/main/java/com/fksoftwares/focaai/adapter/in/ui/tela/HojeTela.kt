@@ -7,9 +7,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,18 +42,14 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
     var verFeitos by rememberSaveable { mutableStateOf(false) }
     var adiando by remember { mutableStateOf<ItemDoDia?>(null) }
     val hoje = ambiente.hoje.estado().observar() ?: return
-    PaginaDeAba(
-        t(R.string.hoje),
-        sobre = hoje.dia().data().longo(),
-        acoes = {
-            BotaoEAgora(navegador)
-            IconButton({ navegador.ir("ajustes") }) {
-                Icon(Icons.Rounded.Settings, t(R.string.ajustes))
-            }
-        },
-    ) {
+    PaginaDeAba(t(R.string.hoje), sobre = hoje.dia().data().longo()) {
         if (hoje.naRua()) item(key = "rua") { FaixaDaRua(navegador) }
         item(key = "agora") { Agora(hoje, ambiente, navegador) { adiando = it } }
+        hoje.decisao().ifPresent { pauta ->
+            item(key = "decisao") {
+                CartaoDaDecisao(pauta, ambiente, navegador, ambiente.hoje::carregar)
+            }
+        }
         hoje.desligadas().forEach { rotina ->
             item(key = "desligada-${rotina.id()}") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -77,22 +72,10 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
                     ambiente.hoje.mostrarTudo()
                 }
             }
-        else {
-            lista(R.string.amanha, hoje.amanha(), ambiente, navegador)
-            if (hoje.deAntes().isNotEmpty())
-                item(key = "de-antes") {
-                    GrupoDeLinhas(listOf(hoje.deAntes().size)) { quantos ->
-                        Linha(
-                            t(R.string.de_outros_dias),
-                            detalhe = t(R.string.x_para_decidir_com_calma, quantos),
-                            aoTocar = { navegador.ir("reorganizar") },
-                            inicio = { Selo(Icons.Rounded.History, cores.alarme) },
-                            fim = { Seta() },
-                        )
-                    }
-                }
+        else lista(R.string.amanha, hoje.amanha(), ambiente, navegador)
+        item(key = "reorganizar") { Reorganizar(hoje.deAntes().size, navegador) }
+        if (!hoje.essencial())
             feitos(hoje, verFeitos, ambiente) { verFeitos = !verFeitos }
-        }
     }
     adiando?.let { item ->
         DialogoDeAdiar(item, { adiando = null }) { acao, recado ->
@@ -101,6 +84,21 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
         }
     }
 }
+
+/** Sempre no mesmo lugar: o dia pode mudar mesmo sem nada atrasado. */
+@Composable
+private fun Reorganizar(deOutrosDias: Int, navegador: Navegador) =
+    GrupoDeLinhas(listOf(deOutrosDias)) { quantos ->
+        Linha(
+            t(R.string.reorganizar_o_dia),
+            detalhe =
+                if (quantos > 0) t(R.string.x_de_outros_dias, quantos)
+                else t(R.string.o_dia_mudou_o_plano_tambem),
+            aoTocar = { navegador.ir("reorganizar") },
+            inicio = { Selo(Icons.Rounded.Refresh, cores.alarme) },
+            fim = { Seta() },
+        )
+    }
 
 @Composable
 private fun FaixaDaRua(navegador: Navegador) {
@@ -212,18 +210,18 @@ private fun Acoes(
                 ambiente.hoje.concluir(item)
             }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (item.tipo().aceitaAjuda())
+    if (item.tipo().aceitaAjuda())
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ContornoDoCartao(item.tipo().verbo(), Modifier.weight(1f)) {
                 ambiente.hoje.concluir(item)
             }
-        if (proxima.motivo() == ProximaAcao.Motivo.CHEGOU)
-            ContornoDoCartao(t(R.string.agora_nao), Modifier.weight(1f)) { aoAdiar(item) }
-        else
-            ContornoDoCartao(t(R.string.primeiro_passo), Modifier.weight(1f)) {
-                navegador.ir("travado/${item.id()}/${item.dia()}")
-            }
-    }
+            if (item.tipo() == TipoDeItem.TAREFA)
+                ContornoDoCartao(t(R.string.preciso_de_ajuda), Modifier.weight(2f)) {
+                    navegador.ir("ajuda/${item.id()}/${item.dia()}")
+                }
+        }
+    if (proxima.motivo() == ProximaAcao.Motivo.CHEGOU)
+        ContornoDoCartao(t(R.string.agora_nao), Modifier.fillMaxWidth()) { aoAdiar(item) }
 }
 
 @Composable

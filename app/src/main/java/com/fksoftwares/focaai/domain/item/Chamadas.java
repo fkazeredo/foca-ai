@@ -75,7 +75,8 @@ final class Chamadas {
     int alarme = antecedencia.alarme();
     if (notificacao > 0 && notificacao != alarme)
       chamar(Passo.NOTIFICACAO_ANTES, hora.minusMinutes(notificacao));
-    if (alarme > 0) chamar(Passo.ALARME_ANTES, hora.minusMinutes(alarme));
+    if (alarme > 0 && !item.combinado(dia))
+      chamar(Passo.ALARME_ANTES, hora.minusMinutes(alarme));
   }
 
   private void compromisso(LocalDateTime hora) {

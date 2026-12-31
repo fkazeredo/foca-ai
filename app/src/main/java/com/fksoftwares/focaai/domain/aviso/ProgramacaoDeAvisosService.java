@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.domain.aviso;
 
+import com.fksoftwares.focaai.domain.decisao.Decisao;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
@@ -34,6 +35,7 @@ public final class ProgramacaoDeAvisosService {
       if (!fontes.emFoco(item)) doItem(item, fontes.rotinas, agora, reservados, avisos);
     fontes.sessao.ifPresent(sessao -> daSessao(sessao, avisos));
     fontes.saida.ifPresent(saida -> daSaida(saida, agora, avisos));
+    for (var decisao : fontes.decisoes) daDecisao(decisao, avisos);
     if (fontes.dicas && fontes.sessao.isEmpty() && fontes.saida.isEmpty()) dicas(agora, avisos);
     return avisos.stream()
         .filter(aviso -> aviso.quando().isAfter(agora))
@@ -140,6 +142,21 @@ public final class ProgramacaoDeAvisosService {
               : TipoDeAviso.RUA_VOLTA;
       avisos.add(Aviso.geral(tipo, "", lembrete.quando(), Intensidade.DISCRETO));
     }
+  }
+
+  /** Chama uma vez, sem dizer do que se trata. Depois disso, quem lembra é a tela Hoje. */
+  private void daDecisao(Decisao decisao, List<Aviso> avisos) {
+    boolean espera = decisao.escolha() == Decisao.Escolha.ESPERAR;
+    decisao
+        .voltarEm()
+        .map(
+            hora ->
+                Aviso.geral(
+                    espera ? TipoDeAviso.DECISAO : TipoDeAviso.VALEU_A_PENA,
+                    "",
+                    hora,
+                    espera ? Intensidade.LEMBRETE : Intensidade.DISCRETO))
+        .ifPresent(avisos::add);
   }
 
   private void dicas(LocalDateTime agora, List<Aviso> avisos) {

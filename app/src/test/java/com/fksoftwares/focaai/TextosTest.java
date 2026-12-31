@@ -3,7 +3,6 @@ package com.fksoftwares.focaai;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
-import com.fksoftwares.focaai.domain.decisao.Caminho;
 import com.fksoftwares.focaai.domain.orientacao.BibliotecaDeDicas;
 import com.fksoftwares.focaai.domain.orientacao.Situacao;
 import com.fksoftwares.focaai.domain.shared.Frase;
@@ -55,14 +54,5 @@ public class TextosTest {
       assertEquals(
           BibliotecaDeDicas.sobre(situacao).size(),
           Leitura.recurso("dicas_" + situacao.name().toLowerCase(Locale.ROOT)).size());
-  }
-
-  @Test
-  public void cadaCaminhoTemTodasAsPerguntas() {
-    for (var caminho : Caminho.values())
-      assertEquals(
-          caminho.perguntas(),
-          Leitura.recurso("caminho_" + caminho.name().toLowerCase(Locale.ROOT) + "_perguntas")
-              .size());
   }
 }

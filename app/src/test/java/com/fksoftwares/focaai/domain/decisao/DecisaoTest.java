@@ -1,23 +1,236 @@
 package com.fksoftwares.focaai.domain.decisao;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
-import com.fksoftwares.focaai.domain.shared.*;
+import com.fksoftwares.focaai.Leitura;
+import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
+import com.fksoftwares.focaai.domain.shared.Dinheiro;
+import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
+import com.fksoftwares.focaai.domain.shared.Texto;
+import com.fksoftwares.focaai.domain.shared.Titulo;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 import org.junit.Test;
 
 public class DecisaoTest {
-  @Test
-  public void soSugereEsperarQuandoEsperarNaoTrazConsequencia() {
-    var r = Reflexao.sobre(Caminho.COMPRAR).responder(Resposta.NAO).responder(Resposta.NAO);
-    assertFalse(r.podeEsperar());
-    assertTrue(r.responder(Resposta.NAO).podeEsperar());
-    assertFalse(r.responder(Resposta.SIM).podeEsperar());
+  private static final LocalDateTime AGORA = LocalDateTime.of(2027, 3, 1, 20, 15, 42);
+  private static final Alternativa[] IMPULSO = {
+    Alternativa.BEM,
+    Alternativa.DESCOBRI_HOJE,
+    Alternativa.TENHO_E_FUNCIONA,
+    Alternativa.ESPERAR_NAO_MUDA,
+    Alternativa.PARCELADO,
+    Alternativa.TRANQUILO
+  };
+  private static final Alternativa[] PENSADO = {
+    Alternativa.BEM,
+    Alternativa.HA_SEMANAS,
+    Alternativa.TENHO_E_NAO_ATENDE,
+    Alternativa.ESPERAR_NAO_MUDA,
+    Alternativa.JA_SEPARADO,
+    Alternativa.TRANQUILO
+  };
+
+  private final ParecerService parecer = new ParecerService();
+
+  private static Reflexao responder(Caminho caminho, long reais, Alternativa... respostas) {
+    var reflexao =
+        Reflexao.sobre(new Dilema(caminho, new Titulo("Fone"), Dinheiro.reais(reais), ""));
+    for (var resposta : respostas) reflexao = reflexao.responder(resposta);
+    return reflexao;
+  }
+
+  private static Contexto semNada() {
+    return Contexto.de(Optional.empty(), Retrospecto.de(List.of(), Caminho.COMPRAR));
+  }
+
+  private static Contexto com(Regra regra) {
+    return Contexto.de(Optional.of(regra), Retrospecto.de(List.of(), Caminho.COMPRAR));
+  }
+
+  private static List<String> ler(List<Texto> textos) {
+    return textos.stream().map(Leitura::ler).collect(Collectors.toList());
   }
 
   @Test
-  public void pularLevaDiretoAoFimSemInventarResposta() {
-    var r = Reflexao.sobre(Caminho.COMPRAR).pular();
+  public void compraPorImpulsoRecebeUmNaoComOsFatosQueAPessoaContou() {
+    var p = parecer.avaliar(responder(Caminho.COMPRAR, 850, IMPULSO), semNada());
+    assertEquals(Veredito.NAO_AGORA, p.veredito());
+    assertEquals("Não compre agora.", Leitura.ler(p.titulo()));
+    assertEquals(
+        List.of(
+            "Você descobriu isso hoje.",
+            "O que você já tem funciona.",
+            "Nada acontece se você esperar.",
+            "Você vai assumir uma dívida por isso."),
+        ler(p.contra()));
+    assertEquals("Isso é vontade, não necessidade.", Leitura.ler(p.conclusao().orElseThrow()));
+  }
+
+  @Test
+  public void compraPensadaPassa() {
+    var p = parecer.avaliar(responder(Caminho.COMPRAR, 850, PENSADO), semNada());
+    assertEquals(Veredito.FAZ_SENTIDO, p.veredito());
+    assertTrue(p.conclusao().isEmpty());
+    assertEquals(3, p.aFavor().size());
+  }
+
+  @Test
+  public void umFatoGraveBastaMesmoComTudoAFavor() {
+    var respostas = PENSADO.clone();
+    respostas[4] = Alternativa.FAZ_FALTA;
+    var p = parecer.avaliar(responder(Caminho.COMPRAR, 90, respostas), semNada());
+    assertEquals(Veredito.NAO_AGORA, p.veredito());
+    assertEquals("Esse dinheiro faz falta em outra conta.", ler(p.contra()).get(0));
+  }
+
+  @Test
+  public void aRegraDaPessoaSeguraMesmoOQueFazSentido() {
+    var regra = Regra.nova(Dinheiro.reais(200), 3);
+    var compra = responder(Caminho.COMPRAR, 850, PENSADO);
+    var p = parecer.avaliar(compra, com(regra));
+    assertEquals(Veredito.ESPERE, p.veredito());
+    assertEquals(72, p.horasDeEspera());
+    assertTrue(p.regra().isPresent());
+    var depois = parecer.avaliar(compra, com(regra).tendoEsperado(3));
+    assertEquals(Veredito.FAZ_SENTIDO, depois.veredito());
+    assertTrue(depois.regra().isEmpty());
+  }
+
+  @Test
+  public void aRegraValeAcimaDoValorEAMaiorGanha() {
+    var regras =
+        new Regras(
+            List.of(Regra.nova(Dinheiro.reais(1000), 7), Regra.nova(Dinheiro.reais(200), 1)));
+    assertTrue(regras.para(responder(Caminho.COMPRAR, 200).dilema()).isEmpty());
+    assertEquals(1, regras.para(responder(Caminho.COMPRAR, 201).dilema()).orElseThrow().dias());
+    assertEquals(7, regras.para(responder(Caminho.COMPRAR, 5000).dilema()).orElseThrow().dias());
+    assertTrue(regras.para(responder(Caminho.RESPONDER, 0).dilema()).isEmpty());
+    assertThrows(
+        RegraVioladaException.class,
+        () -> regras.aceitar(Regra.nova(Dinheiro.reais(200), 5)));
+  }
+
+  @Test
+  public void oLimiteDoModoRuaEntraNaConta() {
+    var p =
+        parecer.avaliar(
+            responder(Caminho.COMPRAR, 100, PENSADO),
+            semNada().naRua(Optional.of(Dinheiro.reais(60))));
+    assertEquals(
+        Texto.de(Frase.PASSA_DO_LIMITE, Dinheiro.reais(40)),
+        p.contra().get(0));
+  }
+
+  @Test
+  public void aPromocaoTrazUmaPerguntaAMais() {
+    var r =
+        responder(
+            Caminho.COMPRAR,
+            100,
+            Alternativa.BEM,
+            Alternativa.HA_DIAS,
+            Alternativa.NAO_TENHO,
+            Alternativa.ACABA_A_PROMOCAO);
+    assertEquals(Pergunta.PRECO_CHEIO, r.perguntaAtual().orElseThrow());
+    assertEquals(7, r.quantasPerguntas());
+    assertEquals(6, r.voltar().quantasPerguntas());
+    assertThrows(RegraVioladaException.class, () -> r.responder(Alternativa.BEM));
+  }
+
+  @Test
+  public void quemNaoEstaBemNaoRespondeMaisNadaNemRecebeParecer() {
+    var r = responder(Caminho.RESPONDER, 0, Alternativa.NAO_ESTOU_BEM);
     assertTrue(r.terminou());
-    assertFalse(r.podeEsperar());
+    assertThrows(RegraVioladaException.class, () -> parecer.avaliar(r, semNada()));
+  }
+
+  @Test
+  public void todoCaminhoTemTextoParaCadaRespostaEParecer() {
+    for (var caminho : Caminho.values()) percorrer(responder(caminho, 50));
+  }
+
+  private void percorrer(Reflexao r) {
+    if (r.naoEstaBem()) return;
+    if (r.terminou()) {
+      var p = parecer.avaliar(r, semNada());
+      Leitura.ler(p.titulo());
+      p.contra().forEach(Leitura::ler);
+      p.aFavor().forEach(Leitura::ler);
+      if (p.veredito() == Veredito.NAO_AGORA) assertFalse(p.contra().isEmpty());
+      return;
+    }
+    var pergunta = r.perguntaAtual().orElseThrow();
+    assertFalse(Leitura.ler(pergunta.texto()).isBlank());
+    for (var resposta : pergunta.alternativas()) {
+      assertFalse(Leitura.ler(resposta.texto()).isBlank());
+      percorrer(r.responder(resposta));
+    }
+  }
+
+  @Test
+  public void aEsperaTerminaNaHoraEContaComoEsperada() {
+    var d = Decisao.sobre(responder(Caminho.COMPRAR, 850, IMPULSO), AGORA);
+    var registro = d.esperar(24, PlanoSeVoltar.SAIR_DE_PERTO, AGORA);
+    assertEquals(TipoDeRegistro.COMPRA_ADIADA, registro.tipo());
+    assertEquals(Fase.EM_ESPERA, d.fase(AGORA));
+    var fim = d.voltarEm().orElseThrow();
+    assertEquals(LocalDateTime.of(2027, 3, 2, 20, 15), fim);
+    assertEquals(Fase.FIM_DA_ESPERA, d.fase(fim));
+    assertEquals(1, d.diasAte(fim));
+    assertTrue(d.apareceEmHoje(fim.plusDays(2)));
+    assertFalse(d.apareceEmHoje(fim.plusDays(3)));
+  }
+
+  @Test
+  public void perguntaSeValeuAPenaEmTresDiasESoRepeteUmaVez() {
+    var d = Decisao.sobre(responder(Caminho.COMPRAR, 850, IMPULSO), AGORA);
+    assertEquals(Dinheiro.reais(850), d.fazer("Quero assim mesmo", AGORA).valor());
+    var hora = LocalDateTime.of(2027, 3, 4, 19, 0);
+    assertEquals(Fase.GUARDADA, d.fase(hora.minusMinutes(1)));
+    assertEquals(Fase.VALEU_A_PENA, d.fase(hora));
+    d.avaliar(Avaliacao.AINDA_NAO_SEI, hora);
+    assertEquals(hora.plusDays(3), d.voltarEm().orElseThrow());
+    d.avaliar(Avaliacao.AINDA_NAO_SEI, hora.plusDays(3));
+    assertTrue(d.voltarEm().isEmpty());
+    assertTrue(d.avaliacao().isEmpty());
+    assertThrows(
+        RegraVioladaException.class, () -> d.avaliar(Avaliacao.VALEU, hora.plusDays(4)));
+    assertThrows(RegraVioladaException.class, () -> d.naoFazer(hora));
+  }
+
+  private static Decisao avaliada(long reais, Avaliacao avaliacao, int dia) {
+    var d = Decisao.sobre(responder(Caminho.COMPRAR, reais, IMPULSO), AGORA.plusDays(dia));
+    d.fazer("", AGORA.plusDays(dia));
+    d.avaliar(avaliacao, AGORA.plusDays(dia + 3L));
+    return d;
+  }
+
+  @Test
+  public void oHistoricoFalaDasUltimasCincoEPesaQuandoAMaioriaNaoValeu() {
+    var todas = new ArrayList<Decisao>();
+    todas.add(avaliada(500, Avaliacao.NAO_VALEU, 0));
+    todas.add(avaliada(320, Avaliacao.NAO_VALEU, 1));
+    assertTrue(Retrospecto.de(todas, Caminho.COMPRAR).texto().isEmpty());
+    assertEquals(
+        Dinheiro.reais(300),
+        Retrospecto.de(todas, Caminho.COMPRAR).limiteSugerido().orElseThrow());
+    todas.add(avaliada(90, Avaliacao.VALEU, 2));
+    todas.add(avaliada(90, Avaliacao.VALEU, 3));
+    todas.add(avaliada(90, Avaliacao.NAO_VALEU, 4));
+    var r = Retrospecto.de(todas, Caminho.COMPRAR);
+    assertEquals(
+        "Das últimas 5 vezes, 3 não valeram a pena.", Leitura.ler(r.texto().orElseThrow()));
+    assertTrue(r.pesaContra());
+    todas.add(avaliada(90, Avaliacao.VALEU, 5));
+    assertFalse(Retrospecto.de(todas, Caminho.COMPRAR).pesaContra());
+    assertTrue(Retrospecto.de(todas, Caminho.RESPONDER).texto().isEmpty());
   }
 }

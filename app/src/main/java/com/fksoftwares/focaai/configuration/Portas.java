@@ -10,6 +10,7 @@ public final class Portas {
   public SessaoDeFocoRepositoryPort sessoes;
   public DistracaoRepositoryPort distracoes;
   public SaidaRepositoryPort saidas;
+  public DecisaoRepositoryPort decisoes;
   public HistoricoRepositoryPort historico;
   public DiarioRepositoryPort diario;
   public PreferenciasPort preferencias;
