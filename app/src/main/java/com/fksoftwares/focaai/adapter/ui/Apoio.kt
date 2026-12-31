@@ -130,19 +130,12 @@ fun Tela.Ajuda() {
 fun Tela.Ajustes() {
     versao
     val ctx = LocalContext.current
-    val calendario =
-        rememberLauncherForActivityResult(RequestPermission()) {
-            pref("externo", if (it) "1" else "0")
-        }
     val notificacoes = rememberLauncherForActivityResult(RequestPermission()) { versao++ }
     Opcoes(listOf("Sistema", "Claro", "Escuro"), c.opcao("tema", "Sistema")) { pref("tema", it) }
     Chave("Modo essencial", c.opcao("essencial", "0") == "1") {
         pref("essencial", if (it) "1" else "0")
     }
     Chave("Dica na tela Hoje", c.opcao("frase", "1") == "1") { pref("frase", if (it) "1" else "0") }
-    Chave("Horários da agenda do aparelho", c.opcao("externo", "0") == "1") {
-        if (it) calendario.launch(Manifest.permission.READ_CALENDAR) else pref("externo", "0")
-    }
     Chave("Ocultar títulos nos avisos", c.opcao("privado", "1") == "1") {
         pref("privado", if (it) "1" else "0")
     }

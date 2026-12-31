@@ -214,4 +214,41 @@ public class FluxosTest {
     c.encerrar(5000, true);
     assertEquals(300, Panorama.segundosPorTarefa(c, "Etapa", LocalDate.now(), 7));
   }
+
+  @Test
+  public void alarmeExigeHoraMesmoForaDaTela() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new Item("A", "Alarme", dia.toString(), "", 0, Recorrencia.UNICA, 0, 0, "B", "", true));
+  }
+
+  @Test
+  public void construtorDeFocoProtegeDuracao() {
+    assertThrows(IllegalArgumentException.class, () -> new Foco(0, -1, -5, false, 0));
+  }
+
+  @Test
+  public void edicaoDeRotinaNaoApagaEtapasDeOcorrenciaConcluida() {
+    var r = tarefa("Rotina");
+    r.alternarEtapa(dia, 0);
+    r.alternar(dia);
+    var nova =
+        r.revisar(
+            new Item(
+                "R",
+                "Rotina",
+                dia.toString(),
+                "",
+                0,
+                Recorrencia.DIARIA,
+                0,
+                0,
+                "B",
+                "Outra etapa",
+                false));
+    assertTrue(nova.feita(dia, 0));
+    assertArrayEquals(new String[] {"Abrir", "Salvar"}, nova.lista(dia));
+    assertEquals("Outra etapa", nova.proximo(dia.plusDays(1)));
+  }
 }

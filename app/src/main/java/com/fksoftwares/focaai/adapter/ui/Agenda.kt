@@ -239,7 +239,7 @@ fun Tela.Detalhes() {
     Titulo(t.titulo())
     Nota(dia(d) + "   " + t.hora() + "   ·   " + t.tipo())
     if (t.pendente(d)) {
-        t.lista().forEachIndexed { i, s ->
+        t.lista(d).forEachIndexed { i, s ->
             Chave(s, t.feita(d, i)) {
                 t.alternarEtapa(d, i)
                 salvar()
@@ -361,14 +361,6 @@ fun Tela.Calendario() {
         }
     }
     Acao("Adicionar neste dia") { novo("Evento", d) }
-    val externos by
-        produceState<List<String>>(emptyList(), d, c.opcao("externo", "0")) {
-            value =
-                if (c.opcao("externo", "0") == "1")
-                    withContext(Dispatchers.IO) { Arquivos.agenda(app, d) }
-                else emptyList()
-        }
-    externos.forEach { Nota(it) }
     val itens = a.dia(d)
     if (itens.isEmpty()) Nota("Sem itens no Foca Aí.")
     itens.zipWithNext().forEach { (x, y) ->

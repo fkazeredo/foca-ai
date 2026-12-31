@@ -14,7 +14,7 @@ O Modo Rua usa gastos manuais, com reserva para a volta. Um minuto abre uma paus
 
 O banco Room fica no armazenamento interno do app. O backup manual usa senha com criptografia autenticada. A restauração substitui o estado local. PDF e CSV exportados são legíveis por qualquer pessoa com acesso a esses arquivos. O ditado usa o reconhecedor escolhido no aparelho e solicita preferência offline. O serviço pode usar a rede conforme suas próprias configurações.
 
-A integração de agenda é opcional e só exibe intervalos ocupados. O cálculo de tempo livre usa a agenda interna. Os arquivos de teste do CI são assinados com a chave de depuração do ambiente. Antes de trocar de instalação, exporte uma cópia e guarde a senha. Uma chave diferente impede a atualização direta.
+Agenda e alarmes são geridos dentro do Foca Aí. O agendamento de avisos em segundo plano usa AlarmManager. Não há acesso ao calendário do aparelho nem criação de despertadores no app Relógio. Os arquivos de teste do CI são assinados com a chave de depuração do ambiente. Antes de trocar de instalação, exporte uma cópia e guarde a senha. Uma chave diferente impede a atualização direta.
 
 ## Desenvolvimento
 

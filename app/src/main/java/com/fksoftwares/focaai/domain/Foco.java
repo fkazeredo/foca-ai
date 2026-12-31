@@ -1,6 +1,57 @@
 package com.fksoftwares.focaai.domain;
 
-public record Foco(long inicio, long segundos, long duracao, boolean pausado, long origem) {
+public final class Foco {
+  private final long inicio;
+  private final long segundos;
+  private final long duracao;
+  private final boolean pausado;
+  private final long origem;
+
+  public Foco(long inicio, long segundos, long duracao, boolean pausado, long origem) {
+    if (duracao < 0 || segundos < 0 || origem < 0 || duracao > 0 && segundos > duracao)
+      throw new IllegalArgumentException("Tempo de sessão inválido");
+    this.inicio = inicio;
+    this.segundos = segundos;
+    this.duracao = duracao;
+    this.pausado = pausado;
+    this.origem = origem;
+  }
+
+  public long inicio() {
+    return inicio;
+  }
+
+  public long segundos() {
+    return segundos;
+  }
+
+  public long duracao() {
+    return duracao;
+  }
+
+  public boolean pausado() {
+    return pausado;
+  }
+
+  public long origem() {
+    return origem;
+  }
+
+  @Override
+  public boolean equals(Object other) {
+    return other instanceof Foco that
+        && java.util.Objects.equals(inicio, that.inicio)
+        && java.util.Objects.equals(segundos, that.segundos)
+        && java.util.Objects.equals(duracao, that.duracao)
+        && java.util.Objects.equals(pausado, that.pausado)
+        && java.util.Objects.equals(origem, that.origem);
+  }
+
+  @Override
+  public int hashCode() {
+    return java.util.Objects.hash(inicio, segundos, duracao, pausado, origem);
+  }
+
   public static Foco iniciar(long agora, long total) {
     if (total < 0) throw new IllegalArgumentException();
     return new Foco(agora, 0, total, false, 0);

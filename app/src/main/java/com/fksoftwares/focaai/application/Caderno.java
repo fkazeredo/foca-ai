@@ -5,7 +5,49 @@ import java.time.*;
 import java.util.*;
 
 public final class Caderno implements com.fksoftwares.focaai.application.port.entrada.GerirFoco {
-  public record Registro(String dia, String tipo, String detalhe, long valor) {}
+  public static final class Registro {
+    private final String dia;
+    private final String tipo;
+    private final String detalhe;
+    private final long valor;
+
+    public Registro(String dia, String tipo, String detalhe, long valor) {
+      this.dia = dia;
+      this.tipo = tipo;
+      this.detalhe = detalhe;
+      this.valor = valor;
+    }
+
+    public String dia() {
+      return dia;
+    }
+
+    public String tipo() {
+      return tipo;
+    }
+
+    public String detalhe() {
+      return detalhe;
+    }
+
+    public long valor() {
+      return valor;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      return other instanceof Registro that
+          && java.util.Objects.equals(dia, that.dia)
+          && java.util.Objects.equals(tipo, that.tipo)
+          && java.util.Objects.equals(detalhe, that.detalhe)
+          && java.util.Objects.equals(valor, that.valor);
+    }
+
+    @Override
+    public int hashCode() {
+      return java.util.Objects.hash(dia, tipo, detalhe, valor);
+    }
+  }
 
   private final Agenda agenda = new Agenda();
   private final List<Registro> registros = new ArrayList<>();

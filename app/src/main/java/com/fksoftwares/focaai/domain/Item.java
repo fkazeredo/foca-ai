@@ -4,6 +4,7 @@ import java.time.*;
 import java.util.*;
 
 public final class Item {
+  private Map<String, String> etapasConcluidas = new HashMap<>();
   private String id = UUID.randomUUID().toString();
   private final String titulo, tipo, data, hora, prioridade, etapas;
   private final int minutos, preparo, trajeto;
@@ -28,6 +29,8 @@ public final class Item {
       boolean aviso) {
     if (titulo.trim().isEmpty() || minutos < 0 || preparo < 0 || trajeto < 0)
       throw new IllegalArgumentException("Confira título e duração");
+    if ((aviso || "Alarme".equals(tipo)) && hora.isEmpty())
+      throw new IllegalArgumentException("Informe a hora do alarme");
     LocalDate.parse(data);
     if (!hora.isEmpty()) LocalTime.parse(hora);
     this.titulo = titulo.trim();
@@ -101,7 +104,9 @@ public final class Item {
 
   public void alternar(LocalDate d) {
     if (!ocorre(d)) throw new IllegalStateException("Ocorrência indisponível");
-    if (!feitas.add(d.toString())) feitas.remove(d.toString());
+    if (etapasConcluidas == null) etapasConcluidas = new HashMap<>();
+    if (feitas.add(d.toString())) etapasConcluidas.putIfAbsent(d.toString(), etapas);
+    else feitas.remove(d.toString());
   }
 
   public void pular(LocalDate d) {
@@ -112,12 +117,18 @@ public final class Item {
     return etapas.trim().isEmpty() ? new String[0] : etapas.split("\n");
   }
 
+  public String[] lista(LocalDate d) {
+    String antiga = etapasConcluidas == null ? null : etapasConcluidas.get(d.toString());
+    if (antiga == null) return lista();
+    return antiga.isEmpty() ? new String[0] : antiga.split("\n");
+  }
+
   public boolean feita(LocalDate d, int i) {
     return passos.contains(d + "/" + i);
   }
 
   public void alternarEtapa(LocalDate d, int i) {
-    if (i < 0 || i >= lista().length || !pendente(d)) throw new IllegalStateException();
+    if (i < 0 || i >= lista(d).length || !pendente(d)) throw new IllegalStateException();
     if (!passos.add(d + "/" + i)) passos.remove(d + "/" + i);
   }
 
@@ -131,7 +142,7 @@ public final class Item {
 
   public String proximo(LocalDate d) {
     if (!pista(d).trim().isEmpty()) return pista(d);
-    String[] itens = lista();
+    String[] itens = lista(d);
     for (int i = 0; i < itens.length; i++) if (!feita(d, i)) return itens[i];
     return "";
   }
@@ -146,10 +157,16 @@ public final class Item {
 
   public Item revisar(Item novo) {
     novo.id = id;
-    novo.feitas = feitas;
-    novo.pistas = pistas;
-    novo.omitidas = omitidas;
-    if (etapas.equals(novo.etapas)) novo.passos = passos;
+    novo.feitas = new HashSet<>(feitas);
+    novo.pistas = new HashMap<>(pistas);
+    novo.omitidas = new HashSet<>(omitidas);
+    if (etapasConcluidas != null) novo.etapasConcluidas.putAll(etapasConcluidas);
+    for (String dia : feitas) novo.etapasConcluidas.putIfAbsent(dia, etapas);
+    for (String passo : passos) {
+      String dia = passo.substring(0, passo.lastIndexOf('/'));
+      if (etapas.equals(novo.etapas) || novo.etapasConcluidas.containsKey(dia))
+        novo.passos.add(passo);
+    }
     return novo;
   }
 

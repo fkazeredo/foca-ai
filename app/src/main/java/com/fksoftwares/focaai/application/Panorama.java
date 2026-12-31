@@ -3,7 +3,49 @@ package com.fksoftwares.focaai.application;
 import java.time.*;
 import java.util.*;
 
-public record Panorama(int feitas, int previstas, long segundos, String texto) {
+public final class Panorama {
+  private final int feitas;
+  private final int previstas;
+  private final long segundos;
+  private final String texto;
+
+  public Panorama(int feitas, int previstas, long segundos, String texto) {
+    this.feitas = feitas;
+    this.previstas = previstas;
+    this.segundos = segundos;
+    this.texto = texto;
+  }
+
+  public int feitas() {
+    return feitas;
+  }
+
+  public int previstas() {
+    return previstas;
+  }
+
+  public long segundos() {
+    return segundos;
+  }
+
+  public String texto() {
+    return texto;
+  }
+
+  @Override
+  public boolean equals(Object other) {
+    return other instanceof Panorama that
+        && java.util.Objects.equals(feitas, that.feitas)
+        && java.util.Objects.equals(previstas, that.previstas)
+        && java.util.Objects.equals(segundos, that.segundos)
+        && java.util.Objects.equals(texto, that.texto);
+  }
+
+  @Override
+  public int hashCode() {
+    return java.util.Objects.hash(feitas, previstas, segundos, texto);
+  }
+
   public static long segundosPorTarefa(Caderno c, String titulo, LocalDate fim, int dias) {
     long segundos = 0;
     for (var r : c.registros()) {

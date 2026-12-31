@@ -4,43 +4,15 @@ import android.content.*;
 import android.graphics.*;
 import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
-import android.provider.CalendarContract.Instances;
 import com.fksoftwares.focaai.application.Caderno;
 import com.google.gson.Gson;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
-import java.time.*;
-import java.util.*;
 import javax.crypto.*;
 import javax.crypto.spec.*;
 
 public final class Arquivos {
-  public static List<String> agenda(Context ctx, LocalDate d) {
-    List<String> lista = new ArrayList<>();
-    var z = ZoneId.systemDefault();
-    try (var r =
-        Instances.query(
-            ctx.getContentResolver(),
-            new String[] {Instances.BEGIN, Instances.END},
-            d.atStartOfDay(z).toInstant().toEpochMilli(),
-            d.plusDays(1).atStartOfDay(z).toInstant().toEpochMilli())) {
-      while (r != null && r.moveToNext())
-        lista.add(hora(r.getLong(0)) + " – " + hora(r.getLong(1)) + "   Ocupado");
-    } catch (SecurityException ignored) {
-    }
-    return lista;
-  }
-
-  private static String hora(long ms) {
-    return Instant.ofEpochMilli(ms)
-        .atZone(ZoneId.systemDefault())
-        .toLocalTime()
-        .withSecond(0)
-        .withNano(0)
-        .toString();
-  }
-
   public static void exportar(Context ctx, Uri uri, String texto, boolean pdf) throws IOException {
     try (var out = ctx.getContentResolver().openOutputStream(uri, "wt")) {
       if (out == null) throw new IOException();

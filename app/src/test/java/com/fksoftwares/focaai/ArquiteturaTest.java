@@ -65,4 +65,26 @@ public class ArquiteturaTest {
         .resideInAnyPackage("com.google.gson..", "kotlin..")
         .check(classes);
   }
+
+  @Test
+  public void agendaEAlarmesPermanecemInternos() throws Exception {
+    var manifest = java.nio.file.Path.of("src/main/AndroidManifest.xml");
+    if (!java.nio.file.Files.exists(manifest))
+      manifest = java.nio.file.Path.of("app").resolve(manifest);
+    var xml = java.nio.file.Files.readString(manifest);
+    for (String permissao : java.util.List.of("READ_CALENDAR", "WRITE_CALENDAR", "SET_ALARM")) {
+      org.junit.Assert.assertFalse(permissao, xml.contains("permission." + permissao));
+    }
+    var classes = new ClassFileImporter().importPackages("com.fksoftwares.focaai.adapter");
+    noClasses()
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("android.provider.AlarmClock")
+        .check(classes);
+    noClasses()
+        .should()
+        .dependOnClassesThat()
+        .haveNameMatching("android[.]provider[.]CalendarContract.*")
+        .check(classes);
+  }
 }

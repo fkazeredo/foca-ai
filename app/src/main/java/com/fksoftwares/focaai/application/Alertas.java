@@ -18,7 +18,49 @@ public final class Alertas {
     };
   }
 
-  public record Aviso(String id, String texto, LocalDateTime quando, boolean forte) {}
+  public static final class Aviso {
+    private final String id;
+    private final String texto;
+    private final LocalDateTime quando;
+    private final boolean forte;
+
+    public Aviso(String id, String texto, LocalDateTime quando, boolean forte) {
+      this.id = id;
+      this.texto = texto;
+      this.quando = quando;
+      this.forte = forte;
+    }
+
+    public String id() {
+      return id;
+    }
+
+    public String texto() {
+      return texto;
+    }
+
+    public LocalDateTime quando() {
+      return quando;
+    }
+
+    public boolean forte() {
+      return forte;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      return other instanceof Aviso that
+          && java.util.Objects.equals(id, that.id)
+          && java.util.Objects.equals(texto, that.texto)
+          && java.util.Objects.equals(quando, that.quando)
+          && java.util.Objects.equals(forte, that.forte);
+    }
+
+    @Override
+    public int hashCode() {
+      return java.util.Objects.hash(id, texto, quando, forte);
+    }
+  }
 
   public static List<Aviso> proximos(Caderno c, LocalDateTime agora) {
     List<Aviso> lista = new ArrayList<>();
