@@ -58,7 +58,7 @@ private fun visitar(no: SemanticsNode, defeitos: MutableList<String>) {
         val altura = no.touchBoundsInRoot.height / densidade
         val visivel = no.boundsInRoot.height > 0 && no.boundsInRoot.width > 0
         val inteiro = no.size.height / densidade
-        if (visivel && inteiro > 0 && (largura < 40 || maxOf(altura, inteiro) < 44)) {
+        if (visivel && !naBordaDaRolagem(no) && inteiro > 0 && (largura < 40 || maxOf(altura, inteiro) < 44)) {
             val nome =
                 no.config.getOrNull(SemanticsProperties.ContentDescription)
                     ?: no.config.getOrNull(SemanticsProperties.Text)
@@ -66,6 +66,17 @@ private fun visitar(no: SemanticsNode, defeitos: MutableList<String>) {
         }
     }
     no.children.forEach { visitar(it, defeitos) }
+}
+
+/** Um botão cortado pela borda da rolagem aparece inteiro ao arrastar. */
+private fun naBordaDaRolagem(no: SemanticsNode): Boolean {
+    val rolagem =
+        generateSequence(no.parent) { it.parent }
+            .firstOrNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
+            ?: return false
+    val janela = rolagem.boundsInRoot
+    val toque = no.touchBoundsInRoot
+    return toque.top <= janela.top + 1 || toque.bottom >= janela.bottom - 1
 }
 
 /** Compara as linhas com o espaço ocupado. `hasVisualOverflow` acusa até texto que cabe. */
