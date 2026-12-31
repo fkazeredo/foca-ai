@@ -1,10 +1,13 @@
 package com.fksoftwares.focaai.application;
 
 import java.util.*;
+
 public final class Dicas {
-    private Dicas(){}
-    public static List<String> todas(){
-        return Collections.unmodifiableList(Arrays.asList(
+  private Dicas() {}
+
+  public static List<String> todas() {
+    return Collections.unmodifiableList(
+        Arrays.asList(
             "Abra só o arquivo necessário.",
             "Escreva o que precisa ficar pronto.",
             "Separe o primeiro material.",
@@ -125,5 +128,5 @@ public final class Dicas {
             "Salve o trecho antes de atender outra demanda.",
             "Ao concluir, confira o resultado esperado.",
             "Se o plano mudou, escolha um ponto novo para recomeçar."));
-    }
+  }
 }
