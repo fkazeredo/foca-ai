@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 1.4.0.
+Este manual descreve a versão 1.4.1.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -282,7 +282,7 @@ Os avisos aparecem no intervalo escolhido e perto da volta. Eles nunca falam de 
 
 - Nada anda sozinho. **Avançar** passa ao próximo passo e **Voltar** retorna ao anterior.
 - **Sair** fecha a qualquer momento, em qualquer passo.
-- Na primeira vez que o app abre, ela é só um convite. Você pode ir direto para **Começar a usar**.
+- Ela abre sozinha na primeira vez que você usa o app. Depois, fica em **Ajustes**.
 
 ### Fora do app
 
