@@ -33,8 +33,7 @@ public class ArquiteturaTest {
         .that()
         .resideInAPackage("..domain..")
         .should()
-        .onlyDependOnClassesThat()
-        .resideInAnyPackage("..domain..", "java..")
+        .onlyDependOnClassesThat(primitivosOuDe(RAIZ + ".domain..", "java.."))
         .check(CODIGO);
   }
 
@@ -44,8 +43,8 @@ public class ArquiteturaTest {
         .that()
         .resideInAPackage("..application..")
         .should()
-        .onlyDependOnClassesThat()
-        .resideInAnyPackage("..application..", "..domain..", "java..")
+        .onlyDependOnClassesThat(
+            primitivosOuDe(RAIZ + ".application..", RAIZ + ".domain..", "java.."))
         .check(CODIGO);
   }
 
@@ -169,6 +168,13 @@ public class ArquiteturaTest {
         .dependOnClassesThat()
         .haveNameMatching("android[.]provider[.](AlarmClock|CalendarContract).*")
         .check(CODIGO);
+  }
+
+  /** Vetores como byte[] não pertencem a pacote nenhum, mas são da linguagem. */
+  private static DescribedPredicate<JavaClass> primitivosOuDe(String... pacotes) {
+    return DescribedPredicate.<JavaClass>describe(
+            "são primitivos", classe -> classe.getBaseComponentType().isPrimitive())
+        .or(JavaClass.Predicates.resideInAnyPackage(pacotes));
   }
 
   private static ArchCondition<JavaClass> implementarUmaPortaDeEntrada() {
