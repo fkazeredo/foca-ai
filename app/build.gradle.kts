@@ -2,7 +2,7 @@ import com.android.build.api.artifact.SingleArtifact
 
 plugins {
     id("com.android.application") version "9.2.0"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.3.00"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
 }
 val versao = "2.3.0"
 val chave: String? = System.getenv("FOCA_CHAVE")
