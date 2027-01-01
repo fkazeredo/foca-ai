@@ -20,7 +20,7 @@ O botão **Anotar**, amarelo, no canto de baixo, está em todas as abas e serve 
 
 A engrenagem, no alto das cinco abas, abre **Ajustes**.
 
-O foco não tem aba. **Começar**, em uma tarefa, pergunta como você quer focar e depois abre o foco.
+O foco não tem aba. **Começar**, em uma tarefa, abre a escolha da técnica e depois o foco.
 
 ## Anotar
 
@@ -28,7 +28,7 @@ O foco não tem aba. **Começar**, em uma tarefa, pergunta como você quer focar
 2. Escreva, ou fale, em **Qual seu próximo objetivo?**
 3. Confira o tipo sugerido. Se não for esse, toque nele e escolha outro.
 4. Se quiser, escreva uma **Descrição**.
-5. Preencha só o que fizer diferença e toque em **Salvar**. Em uma tarefa, tempo, jeito de focar, etapas, prazo, o que acontece se você adiar e rotina ficam em **Mais opções**.
+5. Preencha só o que fizer diferença e toque em **Salvar**. Em uma tarefa, duração, técnica, etapas, prazo, o que acontece se for adiada e rotina ficam em **Mais opções**.
 
 A seta no alto volta um passo por vez.
 
@@ -43,7 +43,7 @@ O app reconhece dia, hora e tipo pelas palavras que você usa. Isso acontece no 
 | Aniversário do Caio | Data especial, todo ano. Falta escolher o dia |
 | Caminhar às 7h | Hábito, todo dia, às 7:00 |
 | Academia às 18h por 1h30 | Hábito, às 18:00, com 1h30 de duração |
-| Almoço das 12h às 13h | Horário fixo, às 12:00, com 1 hora |
+| Almoço das 12h às 13h | Marco do dia, às 12:00, com 1 hora |
 | Acordar às 6h30 | Acordar, todo dia, às 6:30 |
 | Pagar internet | Conta |
 | Mercado: café, pão e leite | Lista com três itens |
@@ -56,10 +56,10 @@ Almoço, academia e outros treinos já vêm com 1 hora. Café da manhã e jantar
 
 | Tipo | Grupo | Para que serve | O que ele pede |
 | --- | --- | --- | --- |
-| Tarefa | Fazer | Algo que tem começo e fim | Quando, quanto tempo leva, jeito de focar, etapas, prazo e o que acontece se você adiar |
+| Tarefa | Fazer | Algo que tem começo e fim | Quando, duração, técnica de foco, etapas, prazo e o que acontece se for adiada |
 | Hábito | Fazer | Algo que você quer repetir, como a academia | Dias, hora, duração e um mínimo |
 | Compromisso | Na agenda | Tem hora marcada | Dia, hora, duração, tempo para se arrumar, tempo até lá e o que levar |
-| Horário fixo | Na agenda | Um ponto fixo, como o almoço | Hora e duração |
+| Marco do dia | Na agenda | Um ponto fixo, como o almoço | Hora e duração |
 | Data especial | Na agenda | Aniversário e outras datas | O dia, a hora do aviso e se volta todo ano |
 | Lembrete | Lembrar | Algo rápido | Quando |
 | Conta | Lembrar | Tem vencimento | Valor, vencimento, a hora do aviso e se repete todo mês |
@@ -75,7 +75,7 @@ Almoço, academia e outros treinos já vêm com 1 hora. Café da manhã e jantar
 
 Alguns detalhes:
 
-- **Tarefa** e **Lembrete** podem ficar para **depois de** um Horário fixo ou de Acordar. O app chama cinco minutos depois da hora dele e, se você marcar que já fez, conta a partir dali.
+- **Tarefa** e **Lembrete** podem ficar para **depois de** um marco ou de Acordar. O app chama cinco minutos depois da hora dele e, se você marcar o marco como feito, conta a partir dali.
 - **Compromisso** com tempo para se arrumar ou para chegar mostra a hora de cada passo antes de você salvar.
 - **Hábito** com duração só pergunta se deu certo depois que termina.
 - **Hábito** conta quantas vezes aconteceu na semana e não fala do que faltou. **Mínimo** é o menor tamanho que você ainda considera feito, como "ler 1 página". Ele aparece no aviso.
@@ -85,20 +85,20 @@ Alguns detalhes:
 
 ## O que vem primeiro
 
-Ao criar uma tarefa, escolha o que acontece **Se eu adiar**:
+Ao criar uma tarefa, escolha o que acontece **Se for adiada**:
 
 | Resposta | O que muda |
 | --- | --- |
-| Dá problema | Fica entre as primeiras do dia |
-| Atrapalha um pouco | Sobe quando o prazo se aproxima |
-| Tudo bem | Aparece depois das outras |
+| Tem consequências | Fica entre as primeiras do dia |
+| Causa algum transtorno | Sobe quando o prazo se aproxima |
+| Não faz diferença | Aparece depois das outras |
 
 A ordem das tarefas em Hoje é esta:
 
 1. a que você marcou com **Fazer primeiro hoje**, na tela da tarefa. É uma por dia;
 2. a que já passou do prazo;
 3. a que vence hoje;
-4. a que dá problema se você adiar;
+4. a que tem consequências se for adiada;
 5. a que vence nos próximos dias;
 6. o resto.
 
@@ -116,7 +116,7 @@ Tudo o que tem hora avisa três vezes:
 
 - Em um **Compromisso** com trajeto, os avisos antes contam para a hora de sair. Na hora de começar, os dois tocam de novo se você ainda não respondeu.
 - Ao mudar os avisos de um item, **Usar sempre assim** passa a valer para os próximos. Os que já existem ficam como estão.
-- **Acordar**, **Horário fixo** e **Água, comida e pausa** nascem sem aviso antes. Se quiser, ligue a notificação ou o alarme antes em cada item.
+- **Acordar**, **Marco do dia** e **Água, comida e pausa** nascem sem aviso antes. Se quiser, ligue a notificação ou o alarme antes em cada item.
 - Se você responde **Combinado** à notificação de antes, o alarme de antes não toca. O da hora toca sempre.
 - **Conta**, **Data especial** e **Esperando alguém** também têm notificação e alarme. Neles, você escolhe a hora em **Avisar às** e quantos dias antes cada um chega: nenhum, 1, 2, 3, 5 ou 7. Conta e Data especial começam com a notificação de 1 dia antes.
 - **Conta** sem resposta toca o alarme de novo no dia seguinte.
@@ -144,7 +144,7 @@ As respostas estão na própria notificação. Quase sempre dá para resolver se
 | Remédio | Confirmar, Em 10 min ou Pular hoje | Pede a confirmação, sem mandar repetir |
 | Acordar | Já levantei ou Mais 10 min | O alarme toca de novo a cada 5 minutos, por até 30 |
 | Água, comida e pausa, Hora de dormir e Lazer | Já fiz ou mais tempo | Pergunta uma vez, 10 minutos depois |
-| Horário fixo e Desejo | Avisa | Não insiste |
+| Marco do dia e Desejo | Avisa | Não insiste |
 
 **Agora não** pergunta quando avisar de novo. Se você já adiou antes, o app pergunta o que está impedindo e sugere um passo menor.
 
@@ -157,7 +157,7 @@ Em **Remédio**, **Não lembro** não manda tomar. A tela diz para conferir ante
 Tarefa, lembrete, hábito, remédio e a hora de sair para um compromisso voltam mais três vezes:
 
 1. pergunta em uma notificação;
-2. pergunta em uma janela na frente do que você estiver usando;
+2. pergunta em uma janela por cima do que você estiver usando;
 3. deixa a notificação na barra, sem tocar.
 
 De fábrica, o intervalo é de 10 minutos. O intervalo e a quantidade mudam em **Ajustes**, em **Avisos e alarmes**. Na hora de sair, o intervalo é de 5 minutos. Tarefas e lembretes de um dia só ganham mais uma chance à noite. A hora em que começam a sua manhã e a sua noite fica em **Ajustes**, em **Meu dia**: 9:00 e 19:00, de fábrica. Respondeu, ele para na hora. A tela de cada item mostra todos os horários em **Horários dos avisos**.
@@ -191,7 +191,7 @@ O cartão azul mostra uma coisa só, nesta ordem:
 
 Abaixo dele:
 
-- **Você fez?** Passou há mais de 30 minutos e ficou sem resposta.
+- **Falta confirmar:** passou há mais de 30 minutos e ficou sem resposta.
 - **Mais tarde:** o que ainda tem hora hoje.
 - **Sem hora:** o que é de hoje, sem horário.
 - **Amanhã:** tudo o que está marcado para o dia seguinte, das rotinas e de fora delas.
@@ -205,23 +205,23 @@ Hoje se atualiza sozinha: quando você muda alguma coisa e a cada minuto, enquan
 
 O dia vira à meia-noite. Até a hora em que começa a sua manhã, Hoje também mostra o que sobrou da noite, como a hora de dormir e o que ficou sem resposta.
 
-**Estou com pouca energia**, em **Apoio**, deixa só o que tem hora, o que você escolheu fazer primeiro, o que está no prazo e o que dá problema se você adiar. No dia seguinte, tudo volta sozinho.
+**Estou com pouca energia**, em **Apoio**, deixa só o que tem hora, o que você escolheu fazer primeiro, o que está no prazo e o que tem consequências se for adiado. No dia seguinte, tudo volta sozinho.
 
 ## Agenda
 
 Em **Próximos**, o **Dia** mostra tudo em escala, com a duração de cada coisa. **Semana** e **Mês** servem para achar um dia. Se dois compromissos se sobrepõem, o app avisa.
 
-Em **Histórico**, ficam o tempo de foco, o que foi feito, pulado e adiado, cada registro com a hora. Com tempo registrado em pelo menos três dias, o app compara quanto tempo uma tarefa deveria levar com quanto levou e sugere outra quando a diferença é grande. No menu, exporte em PDF ou planilha, ou abra **Diário e observações**.
+Em **Histórico**, ficam o tempo de foco, o que foi feito, pulado e adiado, cada registro com a hora. Com tempo registrado em pelo menos três dias, o app compara a duração estimada de uma tarefa com a real e sugere outra quando a diferença é grande. No menu, exporte em PDF ou planilha, ou abra **Diário e observações**.
 
 ### Feriado ou folga
 
 1. Em **Agenda**, escolha o dia e toque em **Marcar como feriado**. O dia de hoje também pode ser marcado em **Reorganizar o dia**.
-2. Responda a **Mudar as coisas deste dia?** Com **Não**, o dia só fica marcado e tudo toca normalmente. Com **Sim**, escolha se ele usa as rotinas de sábado ou de domingo, ou ligue e desligue uma por uma.
+2. Responda a **Alterar os itens deste dia?** Com **Não**, o dia só fica marcado e os avisos continuam iguais. Com **Sim**, escolha se ele usa as rotinas de sábado ou de domingo, ou ligue e desligue uma por uma.
 3. Toque em **Marcar como feriado**.
 
 O que não é de rotina, como um dentista, continua marcado. A tela mostra cada um, para você mudar ou excluir se quiser. Se um remédio for ficar sem aviso nesse dia, o app diz qual antes de você confirmar.
 
-Para voltar atrás, abra o feriado e toque em **Não é mais feriado**. As rotinas do dia voltam a ser as de sempre. O app não busca feriados sozinho.
+Para voltar atrás, abra o feriado e toque em **Desmarcar feriado**. As rotinas do dia voltam a ser as de sempre. O app não busca feriados sozinho.
 
 ## Rotinas
 
@@ -264,28 +264,28 @@ Duas rotinas no mesmo dia:
 | O que é | Tipo | Rotina | Dias | Hora |
 | --- | --- | --- | --- | --- |
 | Regar as plantas | Lembrete | Casa | Todo dia | 19:30 |
-| Começar o trabalho | Horário fixo | Trabalho | Segunda a sexta | 9:00 |
+| Começar o trabalho | Marco | Trabalho | Segunda a sexta | 9:00 |
 | Reunião da equipe | Compromisso | Trabalho | Segunda a sexta | 10:15 |
-| Fim do expediente | Horário fixo | Trabalho | Segunda a sexta | 18:00 |
+| Fim do expediente | Marco | Trabalho | Segunda a sexta | 18:00 |
 
 ## Foco
 
-**Começar**, em uma tarefa, pergunta como você quer focar antes de o tempo correr. O que você usou por último na tarefa já vem marcado.
+**Começar**, em uma tarefa, mostra as técnicas antes de o tempo correr. A última que você usou na tarefa já vem marcada.
 
-| Jeito de focar | Foco | Pausa |
+| Técnica | Foco | Pausa |
 | --- | --- | --- |
 | Início curto | 5 min | 5 min |
-| Pomodoro | 25 min | 5 min, e 15 min na quarta rodada |
-| Até cansar | Sem limite | 1 min para cada 5 de foco |
-| Só cronômetro | Sem limite | Quando você quiser |
-| Personalizado | Você escolhe | Você escolhe, e também quantas rodadas |
+| Pomodoro | 25 min | 5 min, e 15 min no quarto bloco |
+| Flowtime | Sem limite | 1 min para cada 5 de foco |
+| Livre | Sem limite | Quando você quiser |
+| Personalizado | Você escolhe | Você escolhe, e também quantos blocos |
 
-Dá para escolher em quatro momentos:
+A técnica pode ser escolhida em quatro momentos:
 
 - **ao criar a tarefa**, em **Como dividir o tempo**;
 - **ao começar**, na tela que abre antes do foco;
-- **durante o foco**, em **Mudar o jeito de focar**. O tempo já feito fica no histórico;
-- **em Ajustes**, em **Foco**, para as tarefas em que você não escolheu. De fábrica é o Início curto.
+- **durante o foco**, em **Mudar a técnica**. O tempo já feito fica no histórico;
+- **em Ajustes**, em **Foco**, como padrão de quem não tem uma própria. De fábrica é o Início curto.
 
 Durante o foco:
 
@@ -294,7 +294,7 @@ Durante o foco:
 - **Terminei** fecha o foco e conclui a tarefa.
 - O botão de parar pergunta onde você ficou. Essa frase aparece quando você voltar.
 
-O relógio continua com a tela apagada. Rodadas com menos de 10 segundos não entram no histórico.
+O relógio continua com a tela apagada. Blocos com menos de 10 segundos não entram no histórico.
 
 ## Preciso de ajuda
 
@@ -314,10 +314,10 @@ Fica dentro da tarefa e no cartão azul de Hoje. Serve para quando você quer co
 | --- | --- |
 | Começar | Abre o foco de 5 minutos já no primeiro passo da tarefa que vem primeiro |
 | Escolher | Mostra quais tarefas cabem no tempo livre. A que você tocar passa a vir primeiro hoje |
-| Voltar de onde parei | Volta para a tarefa que você deixou pela metade, com a anotação de onde parou. Também guarda o que distraiu você |
+| Retomar | Volta para a tarefa que você deixou pela metade, com a anotação de onde parou. Também guarda o que distraiu você |
 | Reorganizar | Muda de dia o que não cabe. À noite, mostra primeiro o que já está marcado para amanhã |
 
-**Escolher** e **Voltar de onde parei** só aparecem quando fazem sentido. Em **Mais opções**:
+**Escolher** e **Retomar** só aparecem quando há o que escolher ou retomar. Em **Mais opções**:
 
 - **Estou com pouca energia:** Hoje mostra só o essencial até o dia seguinte.
 - **Não consigo parar:** mostra o foco e o lazer que estão abertos e encerra tudo de uma vez.
@@ -379,7 +379,7 @@ Quem responde **Não estou bem** não recebe mais perguntas. A tela oferece guar
 
 - Em uma loja, compartilhe o produto e escolha **Pensar antes de comprar**. O nome já vem preenchido.
 - Em uma conversa, selecione o que escreveu e toque em **Esperar antes de enviar**. Alguns apps não mostram essa opção.
-- No painel rápido do celular, toque no botão **Antes de agir**. Para incluir o botão, abra **Minhas regras** e toque em **Adicionar ao painel rápido**.
+- No painel rápido do celular, toque no bloco **Antes de agir**. Para incluir o bloco, abra **Minhas regras** e toque em **Adicionar ao painel rápido**.
 
 ## Minhas regras
 
@@ -412,7 +412,7 @@ Os quatro momentos de **Decidir com calma** dependem de você avisar, menos o ga
 
 ### Mudar uma regra
 
-Deixar mais firme vale na hora. Deixar mais leve, desligar ou excluir só vale no dia seguinte, e até lá dá para desistir da mudança em **Manter como está**.
+Deixar mais firme vale na hora. Afrouxar, desligar ou excluir só vale no dia seguinte, e até lá dá para desistir da mudança em **Manter como está**.
 
 ### Sugestões
 
@@ -434,7 +434,7 @@ Abrem pela engrenagem, no alto das cinco abas. Cada assunto mostra o valor de ag
 
 - **Avisos e alarmes:** permissões, som, antecedência dos próximos itens, intervalo e quantidade de perguntas e **Testar um aviso**.
 - **Meu dia:** a hora em que começam a sua manhã e a sua noite.
-- **Foco:** o seu jeito de focar.
+- **Foco:** a técnica padrão.
 - **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
 - **Privacidade e backup:** nome nos avisos, **Proteger a tela**, que esconde o app na lista de recentes e bloqueia capturas, e o backup, um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir. O olho, no campo da senha, mostra o que você digitou. Ao criar um backup, o app abre o arquivo de novo e confere o conteúdo. Só existe backup quando aparece **Backup salvo e conferido**, com o nome do arquivo. Antes de desinstalar o app, procure esse nome no app Arquivos ou no Drive. Para restaurar, toque em **Escolher um backup**, escolha o arquivo e digite a senha usada ao criar.
 - **Ajuda:** este manual, a demonstração e a versão do app.

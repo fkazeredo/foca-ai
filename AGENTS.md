@@ -7,6 +7,7 @@ Este texto existe em dois arquivos, `AGENTS.md` e `CLAUDE.md`, e os dois são se
 - `docs/manual.md` é a referência de como o app se comporta. Leia antes de mudar uma funcionalidade e atualize no mesmo commit da mudança.
 - O app lembra, pergunta e ajuda a decidir. O que a pessoa precisa lembrar tem notificação e alarme, e os dois são configuráveis.
 - Escreva para gente: o nome de um botão ou campo precisa fazer sentido para quem nunca viu o app. Textos em português, diretos, sem jargão e sem cobrança.
+- Não troque o nome de nada que já está na tela sem mostrar a proposta e receber um sim. Faça só o que foi pedido.
 - Uma ação principal por tela. Hora, data, duração e dinheiro são escolhidos por toque, nunca digitados.
 - A tela se atualiza sozinha depois de uma mudança. Nenhuma ação termina sem um resultado visível.
 - O dia vira à meia-noite, como no calendário.

@@ -101,7 +101,7 @@
     <string name="frase_frase_para_ligar">“Oi, %1$s. Tem dois minutos?” Uma ligação curta já conta.</string>
     <string name="frase_so_o_primeiro_gesto">Faça só o primeiro movimento. O resto vem depois.</string>
     <string name="frase_objetivo_esperando">Um item espera sua resposta</string>
-    <string name="frase_bloco_terminado">Rodada terminada</string>
+    <string name="frase_bloco_terminado">Bloco terminado</string>
     <string name="frase_qual_o_proximo_passo">Qual é o próximo passo?</string>
     <string name="frase_descanso_terminado">Descanso terminado</string>
     <string name="frase_volte_quando_quiser">Volte quando quiser</string>
@@ -157,13 +157,13 @@
     <string name="frase_erro_anotacao_resolvida">Essa anotação já foi resolvida</string>
     <string name="frase_erro_minutos_de_foco">Use de 1 a 240 minutos de foco</string>
     <string name="frase_erro_minutos_de_pausa">Use de 1 a 60 minutos de pausa</string>
-    <string name="frase_erro_blocos">Use de 1 a 12 rodadas</string>
+    <string name="frase_erro_blocos">Use de 1 a 12 blocos</string>
     <string name="frase_erro_tempo_da_sessao">O tempo da sessão não é válido</string>
     <string name="frase_erro_ja_pausada">O foco já está pausado</string>
     <string name="frase_erro_ja_em_andamento">O foco já está em andamento</string>
     <string name="frase_erro_sem_limite">Esse foco não tem limite de tempo</string>
     <string name="frase_erro_ja_descansando">Você já está descansando</string>
-    <string name="frase_erro_termine_o_bloco">Termine a rodada atual primeiro</string>
+    <string name="frase_erro_termine_o_bloco">Termine o bloco atual primeiro</string>
     <string name="frase_erro_ja_encerrada">Esse foco já terminou</string>
     <string name="frase_erro_valor_zero">Informe um valor maior que zero</string>
     <string name="frase_erro_valores_negativos">Use valores positivos</string>
