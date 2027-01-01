@@ -264,14 +264,6 @@ public final class ConversaService {
             Texto.de(Frase.CHEGOU_A_HORA),
             que(Frase.FEITO, Acao.FEITO),
             que(Frase.EM_10_MIN, Acao.EM_10_MIN));
-      case DESEJO:
-        return sobreOTitulo(
-            item,
-            dia,
-            Texto.de(Frase.AINDA_FAZ_SENTIDO),
-            que(Frase.NAO_QUERO_MAIS, Acao.SOLTAR),
-            que(Frase.ESPERAR_MAIS, Acao.EM_3_DIAS),
-            que(Frase.DECIDI_COMPRAR, Acao.FEITO));
       default:
         return lembrete(item, dia, passo, Texto.de(Frase.BOM_MOMENTO));
     }

@@ -85,13 +85,13 @@ public class ProgramacaoDeAvisosServiceTest {
   }
 
   @Test
-  public void oQuePrecisaSerLembradoTocaAlarmeEODesejoNao() {
+  public void oQuePrecisaSerLembradoTocaAlarme() {
     for (var tipo : TipoDeItem.values()) {
       if (tipo.ficaGuardado() || tipo == TipoDeItem.HABITO) continue;
       boolean toca =
           programar(NENHUMA, Item.novo(plano(tipo, "A", 9, 0))).stream()
               .anyMatch(aviso -> aviso.intensidade() == Intensidade.ALARME);
-      assertEquals(tipo.name(), tipo != TipoDeItem.DESEJO, toca);
+      assertTrue(tipo.name(), toca);
     }
   }
 

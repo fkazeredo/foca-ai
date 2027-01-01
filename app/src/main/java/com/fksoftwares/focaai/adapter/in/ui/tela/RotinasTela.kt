@@ -18,7 +18,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
-import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Tudo
+import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.RotinasViewModel.Painel
 import com.fksoftwares.focaai.domain.item.Item
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.rotina.Rotina
@@ -29,13 +29,13 @@ import java.util.Optional
 @Composable
 fun RotinasTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
-        ambiente.tudo.carregar()
+        ambiente.rotinas.carregar()
         onPauseOrDispose {}
     }
     var aberta by rememberSaveable { mutableStateOf<String?>(null) }
-    val tudo = ambiente.tudo.estado().observar() ?: return
+    val painel = ambiente.rotinas.painel().observar() ?: return
     PaginaDeAba(t(R.string.rotinas), navegador) {
-        if (tudo.rotinas.isEmpty())
+        if (painel.rotinas.isEmpty())
             item(key = "sem-rotinas") {
                 Vazio(
                     t(R.string.monte_o_que_se_repete),
@@ -45,12 +45,12 @@ fun RotinasTela(ambiente: Ambiente, navegador: Navegador) {
                     navegador.ir("rotina-form")
                 }
             }
-        tudo.rotinas.forEachIndexed { indice, rotina ->
+        painel.rotinas.forEachIndexed { indice, rotina ->
             val id = rotina.id().valor()
             item(key = "rotina-$id") {
                 CartaoDaRotina(
                     rotina,
-                    tudo,
+                    painel,
                     id == aberta,
                     ambiente,
                     navegador,
@@ -60,7 +60,7 @@ fun RotinasTela(ambiente: Ambiente, navegador: Navegador) {
                 }
             }
         }
-        if (tudo.rotinas.isNotEmpty())
+        if (painel.rotinas.isNotEmpty())
             item(key = "nova") {
                 BotaoSuave(t(R.string.nova_rotina), Modifier.fillMaxWidth()) {
                     navegador.ir("rotina-form")
@@ -73,7 +73,7 @@ fun RotinasTela(ambiente: Ambiente, navegador: Navegador) {
 @Composable
 private fun CartaoDaRotina(
     rotina: Rotina,
-    tudo: Tudo,
+    painel: Painel,
     aberta: Boolean,
     ambiente: Ambiente,
     navegador: Navegador,
@@ -81,7 +81,7 @@ private fun CartaoDaRotina(
     aoTocar: () -> Unit,
 ) {
     val itens =
-        tudo.itens
+        painel.itens
             .filter { it.plano().rotina() == Optional.of(rotina.id()) }
             .sortedBy {
                 val quando = it.plano().quando()
@@ -93,8 +93,8 @@ private fun CartaoDaRotina(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
         Column(Modifier.animateContentSize()) {
-            Cabecalho(rotina, itens.size, tudo, aberta, ambiente, aoTocar)
-            if (aberta) ItensEAcoes(rotina, itens, tudo, navegador)
+            Cabecalho(rotina, itens.size, painel, aberta, ambiente, aoTocar)
+            if (aberta) ItensEAcoes(rotina, itens, painel, navegador)
         }
     }
 }
@@ -103,7 +103,7 @@ private fun CartaoDaRotina(
 private fun ItensEAcoes(
     rotina: Rotina,
     itens: List<Item>,
-    tudo: Tudo,
+    painel: Painel,
     navegador: Navegador,
 ) {
     itens.forEach { item ->
@@ -111,7 +111,7 @@ private fun ItensEAcoes(
             Modifier.padding(horizontal = 18.dp),
             color = MaterialTheme.colorScheme.outlineVariant,
         )
-        ItemDaLista(item) { navegador.ir("item/${item.id()}/${tudo.hoje}") }
+        ItemDaLista(item) { navegador.ir("item/${item.id()}/${painel.hoje}") }
     }
     FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
         BotaoDeTexto(t(R.string.editar_rotina)) { navegador.ir("rotina-form/${rotina.id()}") }
@@ -163,7 +163,7 @@ fun ordemNaRotina(hora: LocalTime?, madrugada: Boolean): Int =
 private fun Cabecalho(
     rotina: Rotina,
     quantos: Int,
-    tudo: Tudo,
+    painel: Painel,
     aberta: Boolean,
     ambiente: Ambiente,
     aoTocar: () -> Unit,
@@ -181,8 +181,8 @@ private fun Cabecalho(
         },
         fim = {
             Switch(
-                rotina.vale(tudo.hoje),
-                { ambiente.tudo.ligarRotina(rotina.id(), tudo.hoje, it) },
+                rotina.vale(painel.hoje),
+                { ambiente.rotinas.ligar(rotina.id(), painel.hoje, it) },
                 Modifier.semantics { contentDescription = descricao },
             )
         },

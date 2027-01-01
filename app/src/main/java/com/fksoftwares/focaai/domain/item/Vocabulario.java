@@ -30,7 +30,6 @@ public final class Vocabulario {
           TipoDeItem.SONO,
           TipoDeItem.LAZER,
           TipoDeItem.LISTA,
-          TipoDeItem.DESEJO,
           TipoDeItem.COMPROMISSO,
           TipoDeItem.REFEICAO,
           TipoDeItem.MARCO,
@@ -43,6 +42,10 @@ public final class Vocabulario {
   /** Estes aparecem em qualquer lugar da frase. Os outros, só no começo. */
   private static final Set<TipoDeItem> NO_MEIO_DA_FRASE =
       Set.of(TipoDeItem.DATA_ESPECIAL, TipoDeItem.COMPROMISSO);
+
+  /** Comprar isto é repor o que acaba: não há o que perguntar. */
+  private static final Set<TipoDeItem> SEMPRE_SE_REPOE =
+      Set.of(TipoDeItem.REMEDIO, TipoDeItem.CUIDADO, TipoDeItem.PET);
 
   private static final List<Palavras> DIAS =
       List.of(
@@ -80,6 +83,8 @@ public final class Vocabulario {
   }
 
   private final Map<TipoDeItem, Pattern> tipos;
+  private final Pattern desejo;
+  private final Pattern compra;
   private final Map<String, DayOfWeek> dias;
   private final String hoje;
   private final String amanha;
@@ -94,6 +99,8 @@ public final class Vocabulario {
 
   private Vocabulario(
       Map<TipoDeItem, Pattern> tipos,
+      Pattern desejo,
+      Pattern compra,
       Map<String, DayOfWeek> dias,
       String hoje,
       String amanha,
@@ -106,6 +113,8 @@ public final class Vocabulario {
       Pattern ligacao,
       Map<Pattern, List<Frase>> primeirosPassos) {
     this.tipos = tipos;
+    this.desejo = desejo;
+    this.compra = compra;
     this.dias = dias;
     this.hoje = hoje;
     this.amanha = amanha;
@@ -133,6 +142,8 @@ public final class Vocabulario {
     var amanha = palavras.apply(Palavras.AMANHA);
     return new Vocabulario(
         tipos,
+        comeca(palavras.apply(Palavras.DESEJO)),
+        comeca(palavras.apply(Palavras.COMPRAR)),
         dias,
         hoje,
         amanha,
@@ -223,6 +234,21 @@ public final class Vocabulario {
         .filter(pista -> pista.getValue().matcher(texto).find())
         .map(Map.Entry::getKey)
         .findFirst();
+  }
+
+  Compra compra(String texto) {
+    if (desejo.matcher(texto).find()) return Compra.DESEJO;
+    var comprar = compra.matcher(texto);
+    if (!comprar.find()) return Compra.NAO;
+    return tipo(texto.substring(comprar.end()).trim()).filter(SEMPRE_SE_REPOE::contains).isPresent()
+        ? Compra.NAO
+        : Compra.PERGUNTAR;
+  }
+
+  /** "Quero um fone novo" é sobre "fone novo". */
+  String oQueComprar(String texto) {
+    var resto = compra.matcher(desejo.matcher(texto).replaceFirst("").trim()).replaceFirst("").trim();
+    return resto.isEmpty() ? texto : resto;
   }
 
   /** Vazio quando o título não diz que tipo de trabalho é. */

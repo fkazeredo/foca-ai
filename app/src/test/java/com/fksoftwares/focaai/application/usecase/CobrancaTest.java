@@ -352,25 +352,6 @@ public class CobrancaTest {
   }
 
   @Test
-  public void oQueDeuVontadeVoltaDepoisESoltarNaoContaComoGasto() {
-    var amanha = c.agora.plusHours(24);
-    c.app.itens.salvar(
-        null,
-        PlanoDeItem.de(TipoDeItem.DESEJO, new Titulo("Pedal"))
-            .quando(Quando.em(amanha.toLocalDate(), amanha.toLocalTime()))
-            .com(Detalhes.nenhum().custando(Dinheiro.reais(600))));
-    var aviso = c.programados.get(0);
-    assertEquals(amanha, aviso.quando());
-    c.agora = aviso.quando();
-    c.app.responderAvisos.entregar(aviso);
-    c.tocar("Não quero mais");
-    var registro =
-        c.app.historico.consultar(Periodo.dia(c.agora.toLocalDate())).registros().get(0);
-    assertEquals(TipoDeRegistro.COMPRA_DESCARTADA, registro.tipo());
-    assertEquals(Dinheiro.ZERO, registro.valor());
-  }
-
-  @Test
   public void responderAoAvisoAntesDispensaOAlarmeAntesENuncaODaHora() {
     var id =
         c.app.itens.salvar(

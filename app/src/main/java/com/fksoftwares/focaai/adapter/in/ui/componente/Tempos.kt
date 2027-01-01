@@ -79,6 +79,29 @@ fun EscolhaDeDuracao(
         }
 }
 
+/** Um prazo em dias. */
+@Composable
+fun DialogoDeDias(
+    titulo: String,
+    atalhos: List<Int>,
+    minimo: Int,
+    maximo: Int,
+    aoFechar: () -> Unit,
+    aoEscolher: (Int) -> Unit,
+) =
+    DialogoDeTempo(
+        titulo,
+        0,
+        atalhos.map { it * Tempo.UM_DIA },
+        maximo * Tempo.UM_DIA,
+        { null },
+        aoFechar,
+        minimo * Tempo.UM_DIA,
+        listOf(Unidade.DIAS),
+    ) {
+        aoEscolher(it / Tempo.UM_DIA)
+    }
+
 @Composable
 private fun DialogoDeTempo(
     titulo: String,
@@ -87,9 +110,11 @@ private fun DialogoDeTempo(
     maximo: Int,
     efeito: @Composable (Int) -> String?,
     aoFechar: () -> Unit,
+    minimo: Int = 1,
+    unidades: List<Unidade> =
+        Unidade.entries.filter { it != Unidade.DIAS || maximo > Tempo.UM_DIA },
     aoEscolher: (Int) -> Unit,
 ) {
-    val unidades = Unidade.entries.filter { it != Unidade.DIAS || maximo > Tempo.UM_DIA }
     var campos by rememberSaveable { mutableStateOf(ArrayList(emCampos(inicial, unidades))) }
     var escolhida by rememberSaveable { mutableStateOf(primeira(inicial, unidades)) }
     /** O número que já existia continua à vista; o primeiro digitado toma o lugar dele. */
@@ -128,6 +153,10 @@ private fun DialogoDeTempo(
                             Tempo.emPalavras(maximo.toLong()).ler(),
                         )
                         total == 0 -> t(R.string.toque_em_um_campo_e_escolha)
+                        total < minimo -> t(
+                            R.string.no_minimo_x,
+                            Tempo.emPalavras(minimo.toLong()).ler(),
+                        )
                         else -> efeito(total) ?: Tempo.emPalavras(total.toLong()).ler()
                     }
                 )
@@ -139,7 +168,7 @@ private fun DialogoDeTempo(
             }
         },
         confirmButton = {
-            TextButton({ aoEscolher(total) }, enabled = total in 1..maximo) {
+            TextButton({ aoEscolher(total) }, enabled = total in minimo..maximo) {
                 Text(t(R.string.pronto))
             }
         },
@@ -159,7 +188,7 @@ private fun emCampos(minutos: Int, unidades: List<Unidade>): List<Int> {
 /** Abre no campo que a pessoa usou da última vez. */
 private fun primeira(minutos: Int, unidades: List<Unidade>): Unidade =
     unidades.zip(emCampos(minutos, unidades)).firstOrNull { it.second > 0 }?.first
-        ?: Unidade.MINUTOS
+        ?: unidades.last()
 
 @Composable
 private fun Campo(

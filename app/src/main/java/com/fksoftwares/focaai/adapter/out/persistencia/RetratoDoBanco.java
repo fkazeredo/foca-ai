@@ -16,12 +16,13 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 12;
+  private static final int FORMATO = 13;
 
   /** O da versão 1.2, o mais antigo que ainda pode ser restaurado. */
   private static final int FORMATO_MAIS_ANTIGO = 2;
@@ -90,6 +91,7 @@ public final class RetratoDoBanco {
             for (var antiga : List.of("dose", "estoque")) inserir(escrita, tabelas, antiga);
             Migracoes.deixarOEstoque(escrita, Migracoes.DIAS_DE_SOBRA);
           }
+          if (formato < 13) Migracoes.levarDesejos(escrita, LocalDateTime.now());
         });
   }
 
@@ -99,7 +101,7 @@ public final class RetratoDoBanco {
   }
 
   private void atualizar(JsonObject tabelas, int formato) {
-    if (formato == 11) return;
+    if (formato >= 11) return;
     tabelas.add("plano", new JsonArray());
     if (formato == 10) return;
     tabelas.add("remedio_em_falta", new JsonArray());
@@ -156,6 +158,9 @@ public final class RetratoDoBanco {
   /** Dormir e lazer já tinham um aviso antes, no lugar do tempo para se arrumar. */
   private void trocarModoPorAntecedencia(JsonObject item) {
     item.remove("aviso");
+    item.addProperty("notificacaoAntes", 0);
+    item.addProperty("alarmeAntes", 0);
+    if (item.get("tipo").getAsString().equals(Migracoes.DESEJO)) return;
     var tipo = TipoDeItem.valueOf(item.get("tipo").getAsString());
     var inicial = tipo.antecedenciaInicial(Antecedencia.padrao());
     item.addProperty("notificacaoAntes", inicial.notificacao());

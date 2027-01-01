@@ -82,6 +82,7 @@ fun HistoricoTela(
         t(R.string.agenda),
         navegador,
         acoes = {
+            Lupa(navegador)
             MenuDoHistorico(ambiente, navegador, periodo)
         },
     ) {

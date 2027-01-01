@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -27,7 +28,15 @@ public final class InterpretacaoService {
     var lista = LISTA.matcher(limpo);
     if (lista.matches())
       return new Interpretacao(
-          TipoDeItem.LISTA, true, maiuscula(lista.group(1)), null, null, 0, separar(lista.group(2)));
+          TipoDeItem.LISTA,
+          true,
+          maiuscula(lista.group(1)),
+          null,
+          null,
+          0,
+          separar(lista.group(2)),
+          Compra.NAO,
+          "");
     var periodo = vocabulario.periodo().matcher(limpo);
     if (periodo.find()) {
       var de = hora(periodo.group(1), periodo.group(2), periodo.group(3));
@@ -45,14 +54,25 @@ public final class InterpretacaoService {
     var hora = comeca == null ? hora(limpo) : comeca;
     var data = data(limpo, hoje);
     var tipo = vocabulario.tipo(limpo);
+    var titulo = titulo(limpo, comeca == null ? hora : null, data);
     return new Interpretacao(
         tipo.orElse(TipoDeItem.TAREFA),
         tipo.isPresent(),
-        titulo(limpo, comeca == null ? hora : null, data),
+        titulo,
         data,
         hora,
         minutos == 0 ? vocabulario.duracaoComum(limpo) : minutos,
-        List.of());
+        List.of(),
+        compra(limpo, tipo),
+        maiuscula(vocabulario.oQueComprar(titulo)));
+  }
+
+  /** "Comprar ingresso do show" já tem um tipo mais certo do que a pergunta. */
+  private Compra compra(String texto, Optional<TipoDeItem> tipo) {
+    var compra = vocabulario.compra(texto);
+    return compra == Compra.PERGUNTAR && !tipo.equals(Optional.of(TipoDeItem.LEMBRETE))
+        ? Compra.NAO
+        : compra;
   }
 
   private int minutos(Matcher duracao) {

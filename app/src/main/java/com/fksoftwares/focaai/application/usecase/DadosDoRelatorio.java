@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.application.usecase;
 
+import com.fksoftwares.focaai.domain.decisao.Decisao;
 import com.fksoftwares.focaai.domain.diario.Observacao;
 import com.fksoftwares.focaai.domain.diario.RegistroDoDia;
 import com.fksoftwares.focaai.domain.item.Item;
@@ -19,6 +20,10 @@ final class DadosDoRelatorio {
   final List<RegistroDoDia> diario;
   final List<Observacao> observacoes;
   final List<Ocorrencia> ocorrencias;
+
+  /** As compras feitas no período em que a pessoa já disse se valeram a pena. */
+  final List<Decisao> compras;
+
   final List<Item> itens;
 
   /** O primeiro dia com o plano gravado. */
@@ -29,6 +34,7 @@ final class DadosDoRelatorio {
       List<RegistroDoDia> diario,
       List<Observacao> observacoes,
       List<Ocorrencia> ocorrencias,
+      List<Decisao> compras,
       List<Item> itens,
       Optional<LocalDate> desde) {
     this.atual = evolucao.get(evolucao.size() - 1);
@@ -36,6 +42,7 @@ final class DadosDoRelatorio {
     this.diario = diario;
     this.observacoes = observacoes;
     this.ocorrencias = ocorrencias;
+    this.compras = compras;
     this.itens = itens;
     this.desde = desde;
   }

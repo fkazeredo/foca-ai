@@ -44,19 +44,19 @@ const val DUPLICAR = "duplicar"
 @Composable
 fun RotinaForm(ambiente: Ambiente, navegador: Navegador, id: String?, duplicar: Boolean) {
     LaunchedEffect(id) {
-        ambiente.tudo.carregar()
+        ambiente.rotinas.carregar()
         ambiente.item.prepararCadastro(null)
     }
     DisposableEffect(id) { onDispose { ambiente.item.fecharCadastro() } }
-    val tudo = ambiente.tudo.estado().observar() ?: return
+    val painel = ambiente.rotinas.painel().observar() ?: return
     val cadastro = ambiente.item.cadastro().observar() ?: return
-    val rotina = tudo.rotinas.firstOrNull { it.id().valor() == id }
+    val rotina = painel.rotinas.firstOrNull { it.id().valor() == id }
     if (id != null && rotina == null) return
     Montagem(
         ambiente,
         navegador,
         rotina,
-        tudo.itens.filter { rotina?.tem(it) == true },
+        painel.itens.filter { rotina?.tem(it) == true },
         cadastro,
         duplicar,
     )
@@ -129,7 +129,7 @@ private fun Montagem(
                 Modifier.fillMaxWidth(),
                 ativo = nome.isNotBlank() && falta == null,
             ) {
-                ambiente.tudo.salvarRotina(
+                ambiente.rotinas.salvar(
                     envio,
                     rotina?.id()?.takeIf { !duplicar },
                     nome,
@@ -177,7 +177,7 @@ private fun Montagem(
                     ),
                 ),
             ) {
-                ambiente.tudo.excluirRotina(rotina.id(), it, navegador::voltar)
+                ambiente.rotinas.excluir(rotina.id(), it, navegador::voltar)
             }
     }
 }

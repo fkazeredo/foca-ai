@@ -11,6 +11,7 @@ import com.fksoftwares.focaai.application.port.out.SaidaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.application.port.out.TransacaoPort;
 import com.fksoftwares.focaai.domain.decisao.Avaliacao;
+import com.fksoftwares.focaai.domain.decisao.ComprasEmEspera;
 import com.fksoftwares.focaai.domain.decisao.Contexto;
 import com.fksoftwares.focaai.domain.decisao.Decisao;
 import com.fksoftwares.focaai.domain.decisao.Parecer;
@@ -60,23 +61,61 @@ public final class DecidirComCalmaUseCase implements DecidirComCalmaPort {
 
   @Override
   public Parecer avaliar(Id decisao, Reflexao reflexao) {
+    return parecer.avaliar(reflexao, contexto(decisao, reflexao));
+  }
+
+  private Contexto contexto(Id decisao, Reflexao reflexao) {
     var dilema = reflexao.dilema();
     int esperados = decisao == null ? 0 : exigir(decisao).minutosAte(relogio.agora());
-    return parecer.avaliar(
-        reflexao,
-        Contexto.de(
-                combinados.regras().para(dilema.impulso(relogio.agora())), Retrospecto.de(decisoes.todas(), dilema.caminho()))
-            .naRua(
-                saidas
-                    .aberta()
-                    .filter(saida -> saida.orcamento().temLimite())
-                    .map(Saida::disponivel))
-            .tendoEsperado(esperados));
+    return Contexto.de(
+            combinados.regras().para(dilema.impulso(relogio.agora())),
+            Retrospecto.de(decisoes.todas(), dilema.caminho()))
+        .naRua(
+            saidas
+                .aberta()
+                .filter(saida -> saida.orcamento().temLimite())
+                .map(Saida::disponivel))
+        .tendoEsperado(esperados);
   }
 
   @Override
   public void esperar(Id decisao, Reflexao reflexao, int minutos, PlanoSeVoltar plano) {
-    escolher(decisao, reflexao, d -> d.esperar(minutos, plano, relogio.agora()));
+    int espera = Math.max(minutos, minimoDeEspera(decisao, reflexao));
+    escolher(
+        decisao,
+        reflexao,
+        d -> {
+          var registro = d.esperar(espera, plano, relogio.agora());
+          comprasEmEspera().receber(d);
+          return registro;
+        });
+  }
+
+  /** Quem não está bem não precisa de regra: a decisão só espera. */
+  private int minimoDeEspera(Id decisao, Reflexao reflexao) {
+    return reflexao.naoEstaBem() ? 0 : parecer.minimo(reflexao, contexto(decisao, reflexao));
+  }
+
+  @Override
+  public void trocar(Id sai, Reflexao entra, int minutos, PlanoSeVoltar plano) {
+    transacao.executar(
+        () -> {
+          desistir(sai);
+          esperar(null, entra, minutos, plano);
+        });
+  }
+
+  @Override
+  public void esperarMais(Id id, int dias) {
+    var decisao = exigir(id);
+    decisao.esperarMais(dias, relogio.agora());
+    decisoes.salvar(decisao);
+    avisos.programar();
+  }
+
+  @Override
+  public ComprasEmEspera comprasEmEspera() {
+    return ComprasEmEspera.de(decisoes.todas());
   }
 
   @Override

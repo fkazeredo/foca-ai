@@ -4,6 +4,7 @@ import androidx.annotation.StringRes;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.R;
+import com.fksoftwares.focaai.application.port.in.Guardados;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Acao;
@@ -16,6 +17,7 @@ import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -96,15 +98,38 @@ public final class ItemViewModel {
       String envio,
       Id id,
       Supplier<List<PlanoDeItem>> planos,
-      @StringRes int recado,
       Runnable aoSalvar) {
+    var salvos = new AtomicReference<List<PlanoDeItem>>();
     ambiente.umaVez(
         envio,
-        () -> planos.get().forEach(plano -> casos.itens.salvar(id, plano)),
         () -> {
-          ambiente.avisar(recado);
+          salvos.set(planos.get());
+          salvos.get().forEach(plano -> casos.itens.salvar(id, plano));
+        },
+        () -> {
+          dizerOndeFicou(salvos.get().get(0));
           aoSalvar.run();
         });
+  }
+
+  /** O que tem dia já aparece nele. O resto fica atrás de um botão de Hoje, e o recado diz qual. */
+  private void dizerOndeFicou(PlanoDeItem plano) {
+    Guardados.Parte.de(plano.tipo(), plano.quando().dia().isPresent())
+        .ifPresentOrElse(
+            parte -> ambiente.avisar(guardadoEm(parte), "guardados/" + parte),
+            () -> ambiente.avisar(R.string.salvo));
+  }
+
+  @StringRes
+  private static int guardadoEm(Guardados.Parte parte) {
+    switch (parte) {
+      case LISTAS:
+        return R.string.guardado_em_listas;
+      case IDEIAS:
+        return R.string.guardado_em_ideias;
+      default:
+        return R.string.guardado_em_sem_data;
+    }
   }
 
   /** O que se repete muda até onde a pessoa escolheu. */

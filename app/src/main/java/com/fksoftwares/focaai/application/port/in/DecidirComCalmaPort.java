@@ -1,6 +1,7 @@
 package com.fksoftwares.focaai.application.port.in;
 
 import com.fksoftwares.focaai.domain.decisao.Avaliacao;
+import com.fksoftwares.focaai.domain.decisao.ComprasEmEspera;
 import com.fksoftwares.focaai.domain.decisao.Parecer;
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar;
 import com.fksoftwares.focaai.domain.decisao.Reflexao;
@@ -13,7 +14,16 @@ public interface DecidirComCalmaPort {
   /** Diz o que os fatos mostram. Não grava nada. */
   Parecer avaliar(Id decisao, Reflexao reflexao);
 
+  /** Em uma compra, vale pelo menos o que a regra da pessoa pede. */
   void esperar(Id decisao, Reflexao reflexao, int minutos, PlanoSeVoltar plano);
+
+  /** Para quando o limite de compras em espera está cheio: uma sai, e esta fica no lugar dela. */
+  void trocar(Id sai, Reflexao entra, int minutos, PlanoSeVoltar plano);
+
+  /** Soma dias a uma compra que ainda está em espera. */
+  void esperarMais(Id decisao, int dias);
+
+  ComprasEmEspera comprasEmEspera();
 
   void naoFazer(Id decisao, Reflexao reflexao);
 

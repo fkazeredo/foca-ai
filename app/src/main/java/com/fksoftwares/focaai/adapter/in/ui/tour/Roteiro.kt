@@ -27,6 +27,7 @@ private val Escrito = Quadro("anotar", Momento.INICIO, escrito = true)
 private val Hoje = Quadro("hoje")
 private val EmFoco = Quadro("foco", Momento.EM_FOCO)
 private val ComAvisos = Quadro("hoje", Momento.COM_AVISOS)
+private val ComGuardados = Quadro("hoje", Momento.COM_GUARDADOS)
 private val Rotinas = Quadro("rotinas")
 
 /** Tudo acontece nas telas de verdade, com dados de exemplo. */
@@ -88,7 +89,7 @@ val Passos =
         ),
         Passo(
             R.string.lembrou_de_outra_coisa,
-            R.string.anote_aqui_e_continue_depois_ela,
+            R.string.anote_aqui_e_continue_depois_ela_2,
             "anotar-no-foco",
             EmFoco,
         ),
@@ -97,6 +98,12 @@ val Passos =
             R.string.o_app_olha_os_proximos_dias_2,
             "sobreposicoes",
             ComAvisos,
+        ),
+        Passo(
+            R.string.listas_e_ideias_ficam_aqui,
+            R.string.e_tambem_as_tarefas_sem_data,
+            "guardados",
+            ComGuardados,
         ),
         Passo(
             R.string.a_agenda_tem_o_dia_inteiro,
@@ -108,6 +115,12 @@ val Passos =
             R.string.seu_dia_hora_a_hora,
             R.string.tudo_junto_com_a_duracao_de,
             "agenda-dia",
+            Quadro("agenda"),
+        ),
+        Passo(
+            R.string.a_lupa_acha_pelo_nome,
+            R.string.escreva_um_pedaco_do_nome_ela,
+            "procurar",
             Quadro("agenda"),
         ),
         Passo(
@@ -154,7 +167,7 @@ val Passos =
         ),
         Passo(
             R.string.antes_de_agir_por_impulso_2,
-            R.string.diga_o_que_voce_esta_para,
+            R.string.diga_o_que_voce_esta_para_2,
             "impulsos",
             Quadro("calma"),
         ),

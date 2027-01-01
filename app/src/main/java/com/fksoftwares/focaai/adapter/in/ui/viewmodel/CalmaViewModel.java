@@ -7,6 +7,7 @@ import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.application.port.in.DecisaoEmPauta;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.decisao.Avaliacao;
+import com.fksoftwares.focaai.domain.decisao.ComprasEmEspera;
 import com.fksoftwares.focaai.domain.decisao.Parecer;
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar;
 import com.fksoftwares.focaai.domain.decisao.Reflexao;
@@ -18,9 +19,11 @@ public final class CalmaViewModel {
   /** O que a aba Apoio mostra sobre decisões. */
   public static final class Painel {
     public final List<DecisaoEmPauta> decisoes;
+    public final ComprasEmEspera compras;
 
-    Painel(List<DecisaoEmPauta> decisoes) {
+    Painel(List<DecisaoEmPauta> decisoes, ComprasEmEspera compras) {
       this.decisoes = decisoes;
+      this.compras = compras;
     }
   }
 
@@ -49,7 +52,8 @@ public final class CalmaViewModel {
 
   public void carregar() {
     ambiente.ler(
-        () -> new Painel(casos.decisoes.decisoes()), painel::postValue);
+        () -> new Painel(casos.decisoes.decisoes(), casos.decisoes.comprasEmEspera()),
+        painel::postValue);
   }
 
   public void abrir(Id decisao) {
@@ -68,17 +72,28 @@ public final class CalmaViewModel {
     ambiente.ler(() -> casos.decisoes.avaliar(decisao, reflexao), parecer::postValue);
   }
 
+  /** @param sai a compra que dá lugar a esta, quando o limite está cheio; nula nos outros casos */
   public void esperar(
       String envio,
       Id decisao,
       Reflexao reflexao,
       int minutos,
       PlanoSeVoltar plano,
+      Id sai,
       Runnable depois) {
     ambiente.umaVez(
         envio,
-        () -> casos.decisoes.esperar(decisao, reflexao, minutos, plano),
+        () -> {
+          if (sai == null) casos.decisoes.esperar(decisao, reflexao, minutos, plano);
+          else casos.decisoes.trocar(sai, reflexao, minutos, plano);
+        },
         avisando(R.string.decisao_em_espera, depois));
+  }
+
+  public void esperarMais(Id decisao, int dias, Runnable depois) {
+    ambiente.fazer(
+        () -> casos.decisoes.esperarMais(decisao, dias),
+        avisando(R.string.resposta_guardada, depois));
   }
 
   public void naoFazer(String envio, Id decisao, Reflexao reflexao, Runnable depois) {

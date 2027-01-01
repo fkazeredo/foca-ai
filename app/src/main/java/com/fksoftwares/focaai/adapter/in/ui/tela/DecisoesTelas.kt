@@ -10,6 +10,10 @@ import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -36,7 +40,7 @@ fun AvisoDeDecisao(
     aoResponder: () -> Unit,
 ) {
     val decisao = pauta.decisao()
-    val resumo = decisao.reflexao().dilema().resumo()
+    val resumo = decisao.resumo()
     fun avaliar(avaliacao: Avaliacao) =
         ambiente.calma.responder(decisao.id(), avaliacao, aoResponder)
     LinhaDeAviso(
@@ -48,8 +52,9 @@ fun AvisoDeDecisao(
         when (pauta.fase()) {
             Fase.FIM_DA_ESPERA ->
                 listOf(
-                    t(R.string.desisti) to { ambiente.calma.desistir(decisao.id(), aoResponder) },
-                    t(R.string.decidir_de_novo) to { navegador.ir("calma/${decisao.id()}") },
+                    decisao.naoQuerMais() to
+                        { ambiente.calma.desistir(decisao.id(), aoResponder) },
+                    decisao.aindaQuer() to { navegador.ir("calma/${decisao.id()}") },
                 )
             Fase.VALEU_A_PENA ->
                 listOf(
@@ -60,6 +65,15 @@ fun AvisoDeDecisao(
         },
     )
 }
+
+@Composable
+private fun Decisao.naoQuerMais() =
+    if (compra()) t(R.string.nao_quero_mais) else t(R.string.desisti)
+
+/** Querer ainda não é comprar: leva às mesmas perguntas, agora com o tempo que passou. */
+@Composable
+private fun Decisao.aindaQuer() =
+    if (compra()) t(R.string.ainda_quero) else t(R.string.decidir_de_novo)
 
 @Composable
 private fun Avaliar(decisao: Decisao, ambiente: Ambiente, aoResponder: () -> Unit) {
@@ -113,14 +127,18 @@ fun DecisaoTela(ambiente: Ambiente, navegador: Navegador, id: String) {
             Fase.FIM_DA_ESPERA,
             Fase.EM_ESPERA -> {
                 BotaoPrincipal(
-                    reflexao.dilema().caminho().naoFazer(),
+                    if (decisao.compra()) decisao.naoQuerMais()
+                    else reflexao.dilema().caminho().naoFazer(),
                     Modifier.fillMaxWidth(),
                 ) {
                     ambiente.calma.desistir(decisao.id(), navegador::voltar)
                 }
-                BotaoSuave(t(R.string.decidir_de_novo), Modifier.fillMaxWidth()) {
-                    navegador.trocar("calma/${decisao.id()}")
-                }
+                if (decisao.compra() && pauta.fase() == Fase.EM_ESPERA)
+                    EsperarMais(decisao, ambiente, navegador::voltar)
+                else
+                    BotaoSuave(decisao.aindaQuer(), Modifier.fillMaxWidth()) {
+                        navegador.trocar("calma/${decisao.id()}")
+                    }
             }
             else ->
                 if (decisao.razao().isNotEmpty())
@@ -133,6 +151,17 @@ fun DecisaoTela(ambiente: Ambiente, navegador: Navegador, id: String) {
             ambiente.calma.excluir(decisao.id(), navegador::voltar)
         }
     }
+}
+
+/** A espera de uma compra pode crescer, e nunca diminuir. */
+@Composable
+private fun EsperarMais(decisao: Decisao, ambiente: Ambiente, depois: () -> Unit) {
+    var aberto by rememberSaveable { mutableStateOf(false) }
+    BotaoSuave(t(R.string.esperar_mais), Modifier.fillMaxWidth()) { aberto = !aberto }
+    if (aberto)
+        EscolhaDeEspera(decisao.voltarEm().get().toLocalDate()) {
+            ambiente.calma.esperarMais(decisao.id(), it, depois)
+        }
 }
 
 /** Durante a espera, a mensagem fica fechada. Depois, dá para copiar e enviar. */
@@ -181,7 +210,7 @@ fun DecisoesTela(ambiente: Ambiente, navegador: Navegador) {
 fun ListaDeDecisoes(decisoes: List<DecisaoEmPauta>, navegador: Navegador) =
     GrupoDeLinhas(decisoes) { pauta ->
         Linha(
-            pauta.decisao().reflexao().dilema().resumo(),
+            pauta.decisao().resumo(),
             detalhe = pauta.situacao(),
             aoTocar = { navegador.ir("decisao/${pauta.decisao().id()}") },
             fim = { Seta() },

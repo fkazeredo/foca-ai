@@ -36,8 +36,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
-import com.fksoftwares.focaai.domain.dia.ItemDoDia
-import com.fksoftwares.focaai.domain.item.TipoDeItem
+import com.fksoftwares.focaai.application.port.`in`.Guardados
 import com.fksoftwares.focaai.domain.regra.Momento
 import com.fksoftwares.focaai.domain.regra.Termos
 import com.fksoftwares.focaai.domain.saida.Saida
@@ -51,7 +50,7 @@ private val ValoresRapidos = listOf(10L, 20L, 30L, 50L)
 fun RuaTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
         ambiente.rua.carregar()
-        ambiente.tudo.carregar()
+        ambiente.guardados.carregar()
         ambiente.regras.carregar()
         onPauseOrDispose {}
     }
@@ -176,11 +175,8 @@ private fun regraDeGasto(ambiente: Ambiente): Termos? =
 /** O que a pessoa saiu para comprar, a um toque. */
 @Composable
 private fun ListasAbertas(ambiente: Ambiente, navegador: Navegador) {
-    val tudo = ambiente.tudo.estado().observar() ?: return
     val listas =
-        tudo.itens
-            .filter { it.tipo() == TipoDeItem.LISTA && it.aberto(tudo.hoje) }
-            .map { ItemDoDia(it, tudo.hoje) }
+        ambiente.guardados.estado().observar()?.itens(Guardados.Parte.LISTAS).orEmpty()
     if (listas.isEmpty()) return
     Secao(t(R.string.suas_listas))
     GrupoDeLinhas(listas) { lista ->

@@ -14,6 +14,7 @@ public final class Parecer {
   private final Texto regra;
   private final Texto historico;
   private final int minutosDeEspera;
+  private final int minimoDeEspera;
 
   Parecer(
       Veredito veredito,
@@ -23,7 +24,8 @@ public final class Parecer {
       Texto conclusao,
       Texto regra,
       Texto historico,
-      int minutosDeEspera) {
+      int minutosDeEspera,
+      int minimoDeEspera) {
     this.veredito = veredito;
     this.titulo = titulo;
     this.contra = List.copyOf(contra);
@@ -32,6 +34,7 @@ public final class Parecer {
     this.regra = regra;
     this.historico = historico;
     this.minutosDeEspera = minutosDeEspera;
+    this.minimoDeEspera = minimoDeEspera;
   }
 
   public Veredito veredito() {
@@ -67,5 +70,10 @@ public final class Parecer {
   /** Quanto vale a pena esperar neste caso. */
   public int minutosDeEspera() {
     return minutosDeEspera;
+  }
+
+  /** Uma compra não espera menos que isto. Nas outras decisões, é zero. */
+  public int minimoDeEspera() {
+    return minimoDeEspera;
   }
 }

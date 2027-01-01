@@ -1,8 +1,9 @@
 package com.fksoftwares.focaai.application.usecase;
 
 import com.fksoftwares.focaai.application.port.out.TextosPort;
-import com.fksoftwares.focaai.domain.diario.RegistroDoDia;
+import com.fksoftwares.focaai.domain.decisao.Avaliacao;
 import com.fksoftwares.focaai.domain.diario.RegistroDoDia.Nivel;
+import com.fksoftwares.focaai.domain.diario.RegistroDoDia;
 import com.fksoftwares.focaai.domain.historico.Periodo;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.item.Item;
@@ -10,10 +11,10 @@ import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.regra.Ocorrencia;
 import com.fksoftwares.focaai.domain.relatorio.Contagem;
 import com.fksoftwares.focaai.domain.relatorio.Desfecho;
-import com.fksoftwares.focaai.domain.relatorio.Documento;
 import com.fksoftwares.focaai.domain.relatorio.Documento.Barra;
 import com.fksoftwares.focaai.domain.relatorio.Documento.Linha;
 import com.fksoftwares.focaai.domain.relatorio.Documento.Parte;
+import com.fksoftwares.focaai.domain.relatorio.Documento;
 import com.fksoftwares.focaai.domain.relatorio.FaixaDeHoras;
 import com.fksoftwares.focaai.domain.relatorio.Relatorio;
 import com.fksoftwares.focaai.domain.relatorio.Secao;
@@ -394,6 +395,12 @@ final class RedatorDoRelatorio {
         Linha.SEM_BARRA);
   }
 
+  private static long valeram(DadosDoRelatorio dados) {
+    return dados.compras.stream()
+        .filter(compra -> compra.avaliacao().equals(Optional.of(Avaliacao.VALEU)))
+        .count();
+  }
+
   private List<Linha> decisoes(DadosDoRelatorio dados) {
     var linhas = new ArrayList<Linha>();
     var relatorio = dados.atual;
@@ -405,8 +412,11 @@ final class RedatorDoRelatorio {
     contar(
         linhas,
         Frase.RELATORIO_DESISTENCIAS,
-        relatorio.quantos(TipoDeRegistro.COMPRA_DESCARTADA)
-            + relatorio.quantos(TipoDeRegistro.DECISAO_DESCARTADA));
+        relatorio.quantos(TipoDeRegistro.DECISAO_DESCARTADA));
+    contar(
+        linhas,
+        Frase.RELATORIO_COMPRAS_QUE_PASSARAM,
+        relatorio.quantos(TipoDeRegistro.COMPRA_DESCARTADA));
     int compras = relatorio.quantos(TipoDeRegistro.COMPRA_FEITA);
     if (compras > 0)
       linhas.add(
@@ -415,6 +425,11 @@ final class RedatorDoRelatorio {
               "" + compras,
               ler(Frase.DATA, relatorio.valor(TipoDeRegistro.COMPRA_FEITA)),
               Linha.SEM_BARRA));
+    if (!dados.compras.isEmpty())
+      linhas.add(
+          Linha.simples(
+              ler(Frase.RELATORIO_COMPRAS_QUE_VALERAM),
+              ler(Frase.RELATORIO_DE, valeram(dados), dados.compras.size())));
     if (relatorio.quantos(TipoDeRegistro.SAIDA) > 0)
       linhas.add(
           Linha.simples(

@@ -17,12 +17,16 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tour.Passos
 import com.fksoftwares.focaai.adapter.out.aviso.NotificadorAndroidAdapter
 import com.fksoftwares.focaai.adapter.out.persistencia.Banco
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent
+import com.fksoftwares.focaai.application.port.`in`.Guardados
 import com.fksoftwares.focaai.application.port.`in`.ItemDaRotina
 import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.aviso.Aviso
 import com.fksoftwares.focaai.domain.aviso.Intensidade
 import com.fksoftwares.focaai.domain.aviso.TipoDeAviso
+import com.fksoftwares.focaai.domain.decisao.Caminho
+import com.fksoftwares.focaai.domain.decisao.Dilema
 import com.fksoftwares.focaai.domain.decisao.Fase
+import com.fksoftwares.focaai.domain.decisao.Reflexao
 import com.fksoftwares.focaai.domain.historico.Periodo
 import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.Antecedencia
@@ -33,6 +37,7 @@ import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.regra.Momento
+import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Recorrencia
@@ -122,7 +127,7 @@ class FluxoTest {
         app.onNodeWithText(texto).performScrollTo().performClick()
     }
 
-    /** A última aba fica ao lado das outras: é preciso deslizar a barra até ela. */
+    /** Com letra grande, a barra desliza. */
     private fun abrirAba(nome: String) =
         app.onNodeWithText(nome).performScrollTo().performClick()
 
@@ -135,6 +140,8 @@ class FluxoTest {
     @After
     fun limpar() {
         casos().itens.listar().forEach { casos().itens.excluir(it.id()) }
+        casos().decisoes.decisoes().forEach { casos().decisoes.excluir(it.decisao().id()) }
+        casos().foco.distracoes().forEach { casos().foco.descartarDistracao(it.id()) }
     }
 
     private fun casos() = FocaAiApplication.de(app.activity).casos()
@@ -790,7 +797,7 @@ class FluxoTest {
         casos()
             .itens
             .salvar(null, PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Montar a planilha")))
-        abrirAba("Tudo")
+        abrirSemData()
         esperar("Montar a planilha")
         app.onNodeWithText("Montar a planilha").performClick()
         esperar("Começar")
@@ -857,29 +864,141 @@ class FluxoTest {
     fun decidirComCalmaDizNaoEGuardaAEspera() {
         comecar()
         compraPorImpulso()
-        tocar("Esperar até amanhã")
+        tocar("Colocar em espera")
+        esperar("Esperar quanto tempo?")
+        semDefeitos()
+        fotografar("fluxo-calma-quanto-tempo")
+        tocar("15 dias")
         tocar("Reler os meus motivos aqui")
         esperar("O que você precisa agora?")
-        app.onNodeWithText("Hoje").performClick()
-        esperar("Fone, R$\u00A0850,00")
+        val emEspera = hasText("1 compra em espera")
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(emEspera)
+        app.onNode(emEspera).performClick()
+        esperar("Fone")
+        app.onNodeWithText("Fone").performClick()
+        esperar("Não quero mais")
+        app.onNodeWithText("Ainda quero").assertDoesNotExist()
         semDefeitos()
         fotografar("fluxo-calma-em-espera")
         assertEquals(Fase.EM_ESPERA, casos().decisoes.decisoes().first().fase())
-        casos().decisoes.decisoes().forEach { casos().decisoes.excluir(it.decisao().id()) }
     }
 
     @Test
     fun doisToquesGuardamUmaDecisaoSo() {
         comecar()
         compraPorImpulso()
-        tocar("Esperar até amanhã")
+        tocar("Colocar em espera")
+        tocar("1 dia")
         esperar("Reler os meus motivos aqui")
         app.onNodeWithText("Reler os meus motivos aqui").performScrollTo().performTouchInput {
             doubleClick()
         }
         esperar("O que você precisa agora?")
         assertEquals(1, casos().decisoes.decisoes().size)
-        casos().decisoes.decisoes().forEach { casos().decisoes.excluir(it.decisao().id()) }
+    }
+
+    private fun comprasEmEspera(vararg nomes: String) =
+        nomes.forEach { nome ->
+            val dilema = Dilema(Caminho.COMPRAR, Titulo(nome), Dinheiro.reais(300), "")
+            casos().decisoes.esperar(null, Reflexao.sobre(dilema), 24 * 60, null)
+        }
+
+    @Test
+    fun comTresComprasEmEsperaUmaSaiParaOutraEntrar() {
+        comecar()
+        comprasEmEspera("Pedal", "Cadeira", "Relógio")
+        compraPorImpulso()
+        tocar("Colocar em espera")
+        tocar("1 mês")
+        tocar("Reler os meus motivos aqui")
+        esperar("Você já tem 3 compras em espera")
+        semDefeitos()
+        fotografar("fluxo-calma-qual-sai")
+        tocar("Cadeira")
+        esperar("O que você precisa agora?")
+        val nomes =
+            casos().decisoes.comprasEmEspera().todas().map {
+                it.reflexao().dilema().assunto().texto()
+            }
+        assertEquals(setOf("Pedal", "Relógio", "Fone"), nomes.toSet())
+    }
+
+    @Test
+    fun comprarPerguntaSeEReporOuAlgoNovo() {
+        comecar()
+        app.onAllNodesWithText("Anotar").onFirst().performClick()
+        esperar("Escreva em uma frase")
+        app.onNodeWithText("Escreva em uma frase").performTextInput("Comprar um fone")
+        esperar("O que é essa compra?")
+        fecharTeclado()
+        semDefeitos()
+        fotografar("fluxo-comprar-o-que-e")
+        tocar("Algo novo")
+        esperar("Quanto custa?")
+        app.onNodeWithText("Fone").assertExists()
+        assertTrue(casos().itens.listar().none { it.titulo().contains("fone", true) })
+    }
+
+    @Test
+    fun oQueNaoTemDiaFicaNosBotoesDeHoje() {
+        comecar()
+        app.onNodeWithText("Listas 1").assertDoesNotExist()
+        app.onAllNodesWithText("Anotar").onFirst().performClick()
+        esperar("Escreva em uma frase")
+        app.onNodeWithText("Escreva em uma frase").performTextInput("Mercado: café, pão")
+        esperar("Salvar")
+        fecharTeclado()
+        app.onNodeWithText("Salvar").performClick()
+        esperar("Guardado em Listas")
+        app.onNodeWithText("Ver").performClick()
+        esperar("Terminei a lista")
+        app.onNodeWithContentDescription("Concluir Café").performClick()
+        app.waitUntil(20_000) {
+            val lista = casos().guardados.consultar().itens(Guardados.Parte.LISTAS).first()
+            lista.item().etapas(lista.dia()).feitas() == 1
+        }
+        semDefeitos()
+        fotografar("fluxo-listas")
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperar("Listas 1")
+        fotografar("fluxo-hoje-com-listas")
+        app.onNodeWithText("Listas 1").performClick()
+        tocar("Terminei a lista")
+        esperar("Nada guardado aqui agora.")
+    }
+
+    @Test
+    fun aLupaDaAgendaAchaPeloNome() {
+        comecar()
+        casos()
+            .itens
+            .salvar(
+                null,
+                PlanoDeItem.de(TipoDeItem.COMPROMISSO, Titulo("Reunião da equipe"))
+                    .quando(Quando.em(LocalDate.now().plusDays(40), LocalTime.of(10, 0))),
+            )
+        abrirAba("Agenda")
+        app.onNodeWithContentDescription("Procurar na agenda").performClick()
+        esperar("Escreva um pedaço do nome")
+        app.onNodeWithText("Escreva um pedaço do nome").performTextInput("reuniao")
+        esperar("Reunião da equipe")
+        fecharTeclado()
+        semDefeitos()
+        fotografar("fluxo-procurar")
+        app.onNodeWithText("Reunião da equipe").performClick()
+        esperar("Já fui")
+    }
+
+    /** O que foi anotado sem data fica atrás de um botão de Hoje. */
+    private fun abrirSemData() {
+        abrirAba("Apoio")
+        esperar("O que você precisa agora?")
+        abrirAba("Hoje")
+        val botao = app.onAllNodesWithText("Sem data ", substring = true)
+        app.waitUntil(20_000) {
+            botao.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        botao.onFirst().performClick()
     }
 
     @Test
@@ -980,7 +1099,7 @@ class FluxoTest {
     @Test
     fun ajustesEstaNoMesmoLugarEmTodasAsAbas() {
         comecar()
-        listOf("Agenda", "Rotinas", "Apoio", "Relatórios", "Tudo", "Hoje").forEach { aba ->
+        listOf("Agenda", "Rotinas", "Apoio", "Relatórios", "Hoje").forEach { aba ->
             abrirAba(aba)
             app.waitForIdle()
             app.onNodeWithContentDescription("Ajustes").assertExists()
@@ -1023,7 +1142,7 @@ class FluxoTest {
         casos()
             .itens
             .salvar(null, PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Enviar o orçamento")))
-        abrirAba("Tudo")
+        abrirSemData()
         tocar("Enviar o orçamento")
         tocar("Preciso de ajuda")
         esperar("O que está impedindo você agora?")

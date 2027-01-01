@@ -26,8 +26,7 @@ public final class SobreposicaoService {
           TipoDeItem.PET,
           TipoDeItem.CONTA,
           TipoDeItem.DATA_ESPECIAL,
-          TipoDeItem.ESPERANDO,
-          TipoDeItem.DESEJO);
+          TipoDeItem.ESPERANDO);
 
   /** Feitos no meio do expediente, não disputam a hora com ele. */
   private static final Set<TipoDeItem> CABEM_EM_UM_MARCO =

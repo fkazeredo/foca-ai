@@ -115,7 +115,7 @@ private fun semVoltar(): OnBackPressedDispatcherOwner {
 
 @Composable
 private fun Cenario(quadro: Quadro) {
-    val anotacao = t(R.string.comprar_cordas)
+    val anotacao = t(R.string.ligar_para_o_caio)
     val contexto = LocalContext.current
     val casos = remember {
         val idioma = FocaAiApplication.idioma(contexto)

@@ -1,10 +1,8 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.componente
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,11 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
@@ -49,9 +41,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -371,47 +360,6 @@ fun <T> Segmentos(
                 Text(nome, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
-    }
-}
-
-/** Divide uma tela em partes. Cada aba tem a largura do próprio nome, e a barra desliza. */
-@Composable
-fun <T> AbasDeslizantes(
-    abas: List<Pair<T, String>>,
-    escolhida: T,
-    modifier: Modifier = Modifier,
-    aoEscolher: (T) -> Unit,
-) {
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()) {
-        abas.forEach { (valor, nome) -> Aba(nome, valor == escolhida) { aoEscolher(valor) } }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun Aba(nome: String, marcada: Boolean, aoTocar: () -> Unit) {
-    val principal = MaterialTheme.colorScheme.primary
-    val vista = remember { BringIntoViewRequester() }
-    LaunchedEffect(marcada) { if (marcada) vista.bringIntoView() }
-    Box(
-        Modifier.bringIntoViewRequester(vista)
-            .selectable(marcada, role = Role.Tab, onClick = aoTocar)
-            .drawBehind {
-                val traco = 3.dp.toPx()
-                val baixo = Offset(0f, size.height - traco)
-                if (marcada) drawRect(principal, baixo, Size(size.width, traco))
-            }
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            nome,
-            style = MaterialTheme.typography.titleSmall,
-            color = if (marcada) principal else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false,
-        )
     }
 }
 

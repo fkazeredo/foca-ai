@@ -18,6 +18,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tela.FreioTela
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.TemaFoca
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.EscolhasDoDia
+import com.fksoftwares.focaai.application.port.`in`.Guardados
 import com.fksoftwares.focaai.configuration.CasosDeUso
 import com.fksoftwares.focaai.configuration.Demonstracao
 import com.fksoftwares.focaai.configuration.FocaAiApplication
@@ -28,7 +29,6 @@ import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar
 import com.fksoftwares.focaai.domain.decisao.Reflexao
 import com.fksoftwares.focaai.domain.foco.Alvo
 import com.fksoftwares.focaai.domain.item.Detalhes
-import com.fksoftwares.focaai.domain.item.Grupo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
 import com.fksoftwares.focaai.domain.item.TipoDeItem
@@ -86,11 +86,9 @@ class LayoutTest {
         )
         guardar(plano(TipoDeItem.LISTA, "Mercado").comEtapas(listOf("Café", "Pão")))
         guardar(plano(TipoDeItem.LEMBRETE, "Mandar foto").quando(Quando.noDia(hoje)))
-        guardar(
-            plano(TipoDeItem.DESEJO, "Pedal de guitarra")
-                .quando(Quando.em(hoje.plusDays(2), LocalTime.of(19, 0)))
-                .com(Detalhes.nenhum().custando(Dinheiro.reais(850)))
-        )
+        guardar(plano(TipoDeItem.LISTA, "Mala").quando(Quando.noDia(hoje)))
+        guardar(plano(TipoDeItem.IDEIA, "Gravar um vídeo com um nome bem comprido para caber"))
+        guardar(plano(TipoDeItem.TAREFA, "Trocar a lâmpada"))
         casos.regras.salvar(
             null,
             Termos.de(Momento.DORMIR, "Apago a luz").depoisDas(LocalTime.of(23, 0)),
@@ -169,6 +167,7 @@ class LayoutTest {
                 "comecar" to "comecar/$tarefa/$hoje",
                 "rua-combinar" to "rua",
                 "apoio" to "apoio",
+                "procurar" to "procurar",
                 "calma" to "calma",
                 "decisoes" to "decisoes",
                 "regras" to "regras",
@@ -198,7 +197,7 @@ class LayoutTest {
             )
         Assunto.entries.forEach { telas["ajustes-$it"] = "ajustes/$it" }
         repeat(CAPITULOS_DO_MANUAL) { telas["manual-$it"] = "manual/$it" }
-        Grupo.entries.forEach { telas["tudo-$it"] = "tudo/$it" }
+        Guardados.Parte.entries.forEach { telas["guardados-$it"] = "guardados/$it" }
         TipoDeItem.entries.forEach { telas["anotar-$it"] = "anotar/tipo/$it" }
         casos.decisoes.decisoes().forEach {
             val decisao = it.decisao()
