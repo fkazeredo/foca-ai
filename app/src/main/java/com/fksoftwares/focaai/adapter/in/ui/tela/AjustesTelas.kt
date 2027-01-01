@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -376,6 +377,9 @@ private fun pendencias(contexto: Context): List<Pendencia> {
     }
 }
 
+/** A menor senha que o backup aceita. */
+private const val TAMANHO_DA_SENHA = 10
+
 @Composable
 fun CopiaTela(ambiente: Ambiente, navegador: Navegador) {
     var senha by remember { mutableStateOf("") }
@@ -383,21 +387,45 @@ fun CopiaTela(ambiente: Ambiente, navegador: Navegador) {
         rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) {
             if (it != null) ambiente.ajustes.criarCopia(it.toString(), senha)
         }
-    val restaurar =
-        rememberLauncherForActivityResult(OpenDocument()) {
-            if (it != null) ambiente.ajustes.restaurarCopia(it.toString(), senha)
-        }
     PaginaInterna(t(R.string.backup), navegador::voltar) {
         Apoio(t(R.string.anote_a_senha_em_outro_lugar))
         CampoDeSenha(senha, t(R.string.senha_com_pelo_menos_10_caracteres)) { senha = it }
-        val pronta = senha.length >= 10
-        BotaoPrincipal(t(R.string.criar_backup), Modifier.fillMaxWidth(), ativo = pronta) {
+        BotaoPrincipal(
+            t(R.string.criar_backup),
+            Modifier.fillMaxWidth(),
+            ativo = senha.length >= TAMANHO_DA_SENHA,
+        ) {
             criar.launch("foca_ai_backup.foca")
         }
-        Secao(t(R.string.restaurar))
-        Apoio(t(R.string.os_dados_de_agora_sao_trocados))
-        BotaoSuave(t(R.string.escolher_um_backup), Modifier.fillMaxWidth()) {
-            if (pronta) restaurar.launch(arrayOf("*/*"))
+        Restauracao(ambiente, senha)
+    }
+}
+
+/** Primeiro o arquivo, depois a senha dele: o botão de escolher abre sempre. */
+@Composable
+private fun Restauracao(ambiente: Ambiente, jaDigitada: String) {
+    var arquivo by rememberSaveable { mutableStateOf<String?>(null) }
+    var senha by remember { mutableStateOf("") }
+    val escolher =
+        rememberLauncherForActivityResult(OpenDocument()) {
+            if (it != null) {
+                arquivo = it.toString()
+                senha = jaDigitada
+            }
         }
+    Secao(t(R.string.restaurar))
+    Apoio(t(R.string.os_dados_de_agora_sao_trocados))
+    BotaoSuave(t(R.string.escolher_um_backup), Modifier.fillMaxWidth()) {
+        escolher.launch(arrayOf("*/*"))
+    }
+    val origem = arquivo ?: return
+    Apoio(t(R.string.arquivo_escolhido_agora_digite_a_senha))
+    CampoDeSenha(senha, t(R.string.senha_deste_backup)) { senha = it }
+    BotaoPrincipal(
+        t(R.string.restaurar_este_backup),
+        Modifier.fillMaxWidth(),
+        ativo = senha.length >= TAMANHO_DA_SENHA,
+    ) {
+        ambiente.ajustes.restaurarCopia(origem, senha)
     }
 }

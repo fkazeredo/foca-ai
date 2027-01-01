@@ -1,0 +1,93 @@
+package com.fksoftwares.focaai
+
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.core.app.ActivityOptionsCompat
+import com.fksoftwares.focaai.adapter.`in`.ui.Lugar
+import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
+import com.fksoftwares.focaai.adapter.`in`.ui.tela.CopiaTela
+import com.fksoftwares.focaai.adapter.`in`.ui.tema.TemaFoca
+import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.adapter.out.memoria.ArquivoMemoriaAdapter
+import com.fksoftwares.focaai.application.port.out.ArquivoPort
+import com.fksoftwares.focaai.application.port.out.RelogioPort
+import com.fksoftwares.focaai.configuration.CasosDeUso
+import com.fksoftwares.focaai.configuration.PortasEmMemoria
+import com.fksoftwares.focaai.domain.foco.Instante
+import com.fksoftwares.focaai.domain.preferencia.Preferencias
+import java.time.LocalDateTime
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+private const val ARQUIVO = "content://exemplo/foca_ai_backup.foca"
+
+/** Quem acabou de instalar de novo ainda não digitou senha nenhuma. */
+class CopiaTest {
+    @get:Rule val tela = createComposeRule()
+
+    private val restaurados = mutableListOf<Pair<String, String>>()
+
+    private val relogio =
+        object : RelogioPort {
+            override fun agora(): LocalDateTime = LocalDateTime.of(2026, 12, 31, 10, 0)
+
+            override fun instante() = Instante(1_000_000, 0)
+        }
+
+    private val arquivos =
+        object : ArquivoPort by ArquivoMemoriaAdapter() {
+            override fun restaurarCopia(origem: String, senha: CharArray) {
+                restaurados += origem to String(senha)
+            }
+        }
+
+    /** Faz o papel do seletor do Android e devolve sempre o mesmo arquivo. */
+    private val seletor =
+        object : ActivityResultRegistryOwner {
+            override val activityResultRegistry =
+                object : ActivityResultRegistry() {
+                    override fun <I, O> onLaunch(
+                        requestCode: Int,
+                        contract: ActivityResultContract<I, O>,
+                        input: I,
+                        options: ActivityOptionsCompat?,
+                    ) {
+                        dispatchResult(requestCode, Uri.parse(ARQUIVO))
+                    }
+                }
+        }
+
+    @Test
+    fun oArquivoSeEscolheAntesDaSenha() {
+        val portas = PortasEmMemoria.silenciosas(relogio)
+        portas.arquivo = arquivos
+        val ambiente = Ambiente(CasosDeUso(portas), Runnable::run, Runnable::run)
+        tela.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides seletor) {
+                TemaFoca(Preferencias.iniciais()) {
+                    CopiaTela(ambiente, Navegador(listOf(Lugar(0, "copia"))))
+                }
+            }
+        }
+        tela.onNodeWithText("Escolher um backup").performScrollTo().performClick()
+        tela.onNodeWithText("Restaurar este backup").assertIsNotEnabled()
+        tela.onNodeWithText("Senha deste backup").performScrollTo().performTextInput("exemplo-1234")
+        tela.onNodeWithText("Restaurar este backup").assertIsEnabled()
+        assertEquals("", tela.defeitosDeLayout().joinToString("\n"))
+        tela.onNodeWithText("Restaurar este backup").performScrollTo().performClick()
+        tela.waitForIdle()
+        assertEquals(listOf(ARQUIVO to "exemplo-1234"), restaurados)
+    }
+}

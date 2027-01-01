@@ -411,7 +411,7 @@ Abrem pela engrenagem, no alto das cinco abas. Cada assunto mostra o valor de ag
 - **Meu dia:** a hora em que começam a sua manhã e a sua noite.
 - **Foco:** a técnica padrão.
 - **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
-- **Privacidade e backup:** nome nos avisos, **Proteger a tela**, que esconde o app na lista de recentes e bloqueia capturas, e o backup, um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir. O olho, no campo da senha, mostra o que você digitou.
+- **Privacidade e backup:** nome nos avisos, **Proteger a tela**, que esconde o app na lista de recentes e bloqueia capturas, e o backup, um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir. O olho, no campo da senha, mostra o que você digitou. Para restaurar, toque em **Escolher um backup**, escolha o arquivo e digite a senha usada ao criar.
 - **Ajuda:** este manual, a demonstração e a versão do app.
 
 ### Demonstração

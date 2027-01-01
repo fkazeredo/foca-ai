@@ -802,4 +802,7 @@
     <string name="duplicar_rotina">Duplicar rotina</string>
     <string name="escolha_os_dias_em_que_a">Escolha os dias em que a cópia vale.</string>
     <string name="x_tambem_vale_x_o_que">%1$s também vale: %2$s. O que estiver nas duas avisa duas vezes.</string>
+    <string name="arquivo_escolhido_agora_digite_a_senha">Arquivo escolhido. Agora digite a senha usada para criar este backup.</string>
+    <string name="senha_deste_backup">Senha deste backup</string>
+    <string name="restaurar_este_backup">Restaurar este backup</string>
 </resources>
