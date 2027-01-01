@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.configuration;
 
 import com.fksoftwares.focaai.application.port.in.*;
 import com.fksoftwares.focaai.application.usecase.*;
+import com.fksoftwares.focaai.domain.item.Vocabulario;
 
 /** Monta os casos de uso. Quem usa enxerga somente as portas de entrada. */
 public final class CasosDeUso {
@@ -23,7 +24,11 @@ public final class CasosDeUso {
   public final ProgramarAvisosPort programarAvisos;
   public final ResponderAvisosPort responderAvisos;
 
+  /** O que o app reconhece enquanto a pessoa escreve. */
+  public final Vocabulario vocabulario;
+
   public CasosDeUso(Portas p) {
+    vocabulario = p.vocabulario;
     var programacao =
         new ProgramarAvisosUseCase(
             p.itens,

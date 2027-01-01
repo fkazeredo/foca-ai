@@ -7,6 +7,7 @@ import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
@@ -14,7 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Lock
@@ -26,23 +26,22 @@ import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.AjustesViewModel
+import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.AjustesViewModel.Restauracao
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.preferencia.Preferencias
 import com.fksoftwares.focaai.domain.preferencia.Preferencias.Tema
@@ -380,36 +379,89 @@ private fun pendencias(contexto: Context): List<Pendencia> {
     }
 }
 
+/** A menor senha que o backup aceita. */
+private const val TAMANHO_DA_SENHA = 10
+
 @Composable
 fun CopiaTela(ambiente: Ambiente, navegador: Navegador) {
     var senha by remember { mutableStateOf("") }
     val criar =
         rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) {
-            if (it != null) ambiente.ajustes.criarCopia(it.toString(), senha)
+            ambiente.ajustes.criarCopia(it?.toString())
         }
-    val restaurar =
-        rememberLauncherForActivityResult(OpenDocument()) {
-            if (it != null) ambiente.ajustes.restaurarCopia(it.toString(), senha)
-        }
+    val arquivo = t(R.string.arquivo_do_backup)
     PaginaInterna(t(R.string.backup), navegador::voltar) {
         Apoio(t(R.string.anote_a_senha_em_outro_lugar))
-        TextField(
-            senha,
-            { senha = it },
+        CampoDeSenha(senha, t(R.string.senha_com_pelo_menos_10_caracteres)) { senha = it }
+        BotaoPrincipal(
+            t(R.string.criar_backup),
             Modifier.fillMaxWidth(),
-            label = { Text(t(R.string.senha_com_pelo_menos_10_caracteres)) },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        )
-        val pronta = senha.length >= 10
-        BotaoPrincipal(t(R.string.criar_backup), Modifier.fillMaxWidth(), ativo = pronta) {
-            criar.launch("foca_ai_backup.foca")
+            ativo = senha.length >= TAMANHO_DA_SENHA,
+        ) {
+            ambiente.ajustes.prepararCopia(senha)
+            criar.launch(arquivo)
         }
-        Secao(t(R.string.restaurar))
-        Apoio(t(R.string.os_dados_de_agora_sao_trocados))
-        BotaoSuave(t(R.string.escolher_um_backup), Modifier.fillMaxWidth()) {
-            if (pronta) restaurar.launch(arrayOf("*/*"))
-        }
+        ambiente.ajustes.copiaConferida().observar()?.let { CopiaConferida(Uri.parse(it)) }
+        Restaurar(ambiente, navegador, senha)
     }
+}
+
+/** Fica na tela, porque é disso que depende poder desinstalar sem perder nada. */
+@Composable
+private fun CopiaConferida(arquivo: Uri) {
+    val contexto = LocalContext.current
+    val nome = remember(arquivo) { nomeDoArquivo(contexto, arquivo) }
+    Destaque {
+        Text(t(R.string.backup_salvo_e_conferido), style = MaterialTheme.typography.titleMedium)
+        Text(t(R.string.arquivo_x, nome))
+        Text(t(R.string.antes_de_desinstalar_o_app_procure))
+    }
+}
+
+private fun nomeDoArquivo(contexto: Context, arquivo: Uri): String =
+    contexto.contentResolver
+        .query(arquivo, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        ?: arquivo.lastPathSegment.orEmpty()
+
+/** Primeiro o arquivo, depois a senha dele: o botão de escolher abre sempre. */
+@Composable
+private fun Restaurar(ambiente: Ambiente, navegador: Navegador, jaDigitada: String) {
+    var arquivo by rememberSaveable { mutableStateOf<String?>(null) }
+    var senha by remember { mutableStateOf("") }
+    val escolher =
+        rememberLauncherForActivityResult(OpenDocument()) {
+            if (it != null) {
+                ambiente.ajustes.esquecerRestauracao()
+                arquivo = it.toString()
+                senha = jaDigitada
+            }
+        }
+    Secao(t(R.string.restaurar))
+    Apoio(t(R.string.os_dados_de_agora_sao_trocados))
+    BotaoSuave(t(R.string.escolher_um_backup), Modifier.fillMaxWidth()) {
+        escolher.launch(arrayOf("*/*"))
+    }
+    val origem = arquivo ?: return
+    Apoio(t(R.string.arquivo_escolhido_agora_digite_a_senha))
+    CampoDeSenha(senha, t(R.string.senha_deste_backup)) { senha = it }
+    val andamento = ambiente.ajustes.restauracao().observar()
+    val restaurando = andamento == Restauracao.EM_ANDAMENTO
+    BotaoPrincipal(
+        if (restaurando) t(R.string.restaurando) else t(R.string.restaurar_este_backup),
+        Modifier.fillMaxWidth(),
+        ativo = senha.length >= TAMANHO_DA_SENHA && !restaurando,
+    ) {
+        ambiente.ajustes.restaurarCopia(origem, senha)
+    }
+    if (andamento == Restauracao.PRONTA)
+        Destaque {
+            Text(t(R.string.seus_dados_voltaram), style = MaterialTheme.typography.titleMedium)
+            BotaoSuave(t(R.string.ver_hoje)) { navegador.aba("hoje") }
+        }
+    if (andamento == Restauracao.RECUSADA)
+        Destaque {
+            Text(t(R.string.nao_deu_para_restaurar), style = MaterialTheme.typography.titleMedium)
+            Text(t(R.string.a_senha_nao_e_a_deste))
+        }
 }

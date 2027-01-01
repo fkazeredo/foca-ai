@@ -183,8 +183,9 @@
     <string name="frase_erro_sem_foco">Nenhum foco em andamento</string>
     <string name="frase_erro_anotacao_sumiu">Essa anotação não existe mais</string>
     <string name="frase_erro_senha_ou_arquivo">Confira a senha e o arquivo. Seus dados não mudaram.</string>
+    <string name="frase_erro_copia_nao_conferiu">O arquivo não pôde ser conferido, então não conta como backup. Salve em Downloads.</string>
     <string name="frase_erro_nao_gravou">Não foi possível salvar nesse lugar. Escolha outra pasta.</string>
-    <string name="frase_so_o_minimo">A versão mínima já conta: %1$s.</string>
+    <string name="frase_so_o_minimo">O mínimo já conta: %1$s.</string>
     <string name="frase_cada_vez_conta">Cada vez conta, mesmo que seja curta.</string>
     <string name="frase_hoje_nao">Hoje não</string>
     <string name="frase_ja_cuidou">Está na hora.</string>
@@ -426,4 +427,14 @@
     <string name="frase_erro_imprevisto_sem_relato">Escreva o que aconteceu.</string>
     <string name="frase_erro_manha_e_noite">A manhã começa depois das 4:00 e antes da noite.</string>
     <string name="frase_erro_intervalo_das_perguntas">Escolha de 1 a 3 vezes, com intervalo de 5 a 60 minutos.</string>
+    <string name="frase_demo_tarefa">Revisar proposta</string>
+    <string name="frase_demo_descricao">Confirmar o valor do frete antes de enviar.</string>
+    <string name="frase_demo_etapa_1">Abrir o arquivo</string>
+    <string name="frase_demo_etapa_2">Conferir a seção 3</string>
+    <string name="frase_demo_compromisso">Reunião</string>
+    <string name="frase_demo_compromisso_fora">Ensaio</string>
+    <string name="frase_demo_rotina">Trabalho</string>
+    <string name="frase_demo_marco">Fim do expediente</string>
+    <string name="frase_demo_feito">Enviar orçamento</string>
+    <string name="frase_relatorio_duracao">(%1$s min)</string>
 </resources>

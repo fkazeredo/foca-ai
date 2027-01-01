@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As palavras que o app reconhece ao anotar. Separe com | e mantenha as aspas, que guardam os espaços. -->
+<resources>
+    <string name="palavras_ideia">"ideia"</string>
+    <string name="palavras_data_especial">"aniversário|bodas"</string>
+    <string name="palavras_esperando">"esperando|aguardando|esperar resposta|cobrar"</string>
+    <string name="palavras_conta">"pagar|boleto|fatura|aluguel|conta d[aeo]|mensalidade"</string>
+    <string name="palavras_remedio">"remédio|vitamina|comprimido|tomar (?:o |a )?(?:remédio|vitamina|comprimido)"</string>
+    <string name="palavras_cuidado">"beber|água|tomar água|comer|lanche|lanchar|alongar|descansar|respirar"</string>
+    <string name="palavras_acordar">"acordar|despertar|levantar da cama"</string>
+    <string name="palavras_sono">"dormir|deitar|hora de dormir|ir para a cama"</string>
+    <string name="palavras_lazer">"jogar|jogo|assistir|série|filme|parar de (?:jogar|assistir|ver)"</string>
+    <string name="palavras_lista">"lista|mercado|mala"</string>
+    <string name="palavras_desejo">"quero (?:um|uma|comprar)|queria"</string>
+    <string name="palavras_compromisso">"dentista|médic[oa]|consulta|exame|reunião|ensaio|show|aula|encontro|entrevista|voo"</string>
+    <string name="palavras_marco">"almoço|almoçar|jantar|começar o trabalho|fim do expediente"</string>
+    <string name="palavras_lembrete">"ligar|telefonar|mandar|responder|avisar|comprar|levar|buscar|pegar|lembrar|devolver"</string>
+    <string name="palavras_habito">"caminhar|correr|treinar|academia|ler|meditar|estudar|praticar"</string>
+    <string name="palavras_segunda">"segunda"</string>
+    <string name="palavras_terca">"terça"</string>
+    <string name="palavras_quarta">"quarta"</string>
+    <string name="palavras_quinta">"quinta"</string>
+    <string name="palavras_sexta">"sexta"</string>
+    <string name="palavras_sabado">"sábado"</string>
+    <string name="palavras_domingo">"domingo"</string>
+    <string name="palavras_hoje">"hoje"</string>
+    <string name="palavras_amanha">"amanhã"</string>
+    <string name="palavras_antes_do_dia">"na |no "</string>
+    <string name="palavras_depois_do_dia">"-feira"</string>
+    <string name="palavras_antes_da_hora">"às|as|à"</string>
+    <string name="palavras_horas">"h"</string>
+    <string name="palavras_entre_itens">",|;| e "</string>
+    <string name="palavras_ligar_para">"(?i:ligar|telefonar) (?:pr[oa]|para(?: [oa])?|ao|à)"</string>
+    <string name="palavras_passo_de_ligar">"ligar|telefonar"</string>
+    <string name="palavras_passo_de_enviar">"enviar|mandar|responder|avisar|e-mail|mensagem"</string>
+    <string name="palavras_passo_de_revisar">"revisar|conferir|corrigir|verificar"</string>
+    <string name="palavras_passo_de_escrever">"escrever|redigir|fazer (?:a|o) (?:relatório|texto|proposta)"</string>
+    <string name="palavras_passo_de_estudar">"estudar|ler|aprender|pesquisar"</string>
+    <string name="palavras_passo_de_arrumar">"limpar|arrumar|organizar|lavar|guardar|faxina"</string>
+    <string name="palavras_passo_de_pagar">"pagar|comprar|boleto"</string>
+    <string name="palavras_passo_de_programar">"programar|implementar|desenvolver|testar|código"</string>
+    <string name="palavras_passo_de_treinar">"treinar|correr|caminhar|academia"</string>
+</resources>

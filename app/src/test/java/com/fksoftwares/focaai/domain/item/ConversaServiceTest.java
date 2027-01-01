@@ -13,7 +13,7 @@ import org.junit.Test;
 public class ConversaServiceTest {
   private static final LocalDate DIA = LocalDate.of(2027, 1, 4);
   private static final LocalDateTime AGORA = DIA.atTime(17, 5);
-  private final ConversaService conversas = new ConversaService(Vocabulario.portugues());
+  private final ConversaService conversas = new ConversaService(Leitura.vocabulario());
 
   private Item item(TipoDeItem tipo, String titulo) {
     return Item.novo(

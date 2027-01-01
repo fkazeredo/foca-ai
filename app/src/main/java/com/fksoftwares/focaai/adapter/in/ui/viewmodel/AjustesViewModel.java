@@ -15,9 +15,19 @@ import java.time.LocalDateTime;
 import java.util.function.UnaryOperator;
 
 public final class AjustesViewModel {
+  /** Em que ponto está a volta de um backup. */
+  public enum Restauracao {
+    EM_ANDAMENTO,
+    PRONTA,
+    RECUSADA,
+  }
+
   private final Ambiente ambiente;
   private final CasosDeUso casos;
   private final MutableLiveData<Preferencias> preferencias = new MutableLiveData<>();
+  private final MutableLiveData<String> copiaConferida = new MutableLiveData<>();
+  private final MutableLiveData<Restauracao> restauracao = new MutableLiveData<>();
+  private String senhaDaCopia = "";
 
   AjustesViewModel(Ambiente ambiente, CasosDeUso casos) {
     this.ambiente = ambiente;
@@ -46,22 +56,58 @@ public final class AjustesViewModel {
         () -> casos.preferencias.salvar(mudanca.apply(casos.preferencias.ler())), () -> {});
   }
 
-  public void criarCopia(String destino, String senha) {
+  /** Onde ficou o backup que acabou de ser conferido. Nulo quando não há um. */
+  public LiveData<String> copiaConferida() {
+    return copiaConferida;
+  }
+
+  /** Guarda a senha enquanto o Android pergunta onde salvar: a tela pode ser refeita no meio. */
+  public void prepararCopia(String senha) {
+    senhaDaCopia = senha;
+    copiaConferida.setValue(null);
+  }
+
+  /** @param destino nulo quando a pessoa saiu sem escolher onde salvar */
+  public void criarCopia(String destino) {
+    var senha = senhaDaCopia;
+    senhaDaCopia = "";
+    if (destino == null) {
+      ambiente.avisar(R.string.nenhum_backup_foi_criado);
+      return;
+    }
     ambiente.fazer(
         () -> casos.copia.criar(destino, senha.toCharArray()),
         () -> {
           preferencias.setValue(atuais());
-          ambiente.avisar(R.string.backup_salvo);
+          copiaConferida.setValue(destino);
         });
   }
 
   public void restaurarCopia(String origem, String senha) {
+    restauracao.setValue(Restauracao.EM_ANDAMENTO);
     ambiente.fazer(
-        () -> casos.copia.restaurar(origem, senha.toCharArray()),
+        () -> {
+          try {
+            casos.copia.restaurar(origem, senha.toCharArray());
+          } catch (RuntimeException falha) {
+            restauracao.postValue(Restauracao.RECUSADA);
+            throw falha;
+          }
+        },
         () -> {
           preferencias.setValue(atuais());
-          ambiente.avisar(R.string.dados_restaurados);
+          restauracao.setValue(Restauracao.PRONTA);
         });
+  }
+
+  /** Nulo enquanto nenhum backup foi aberto para restaurar. */
+  public LiveData<Restauracao> restauracao() {
+    return restauracao;
+  }
+
+  /** Outro arquivo foi escolhido: o resultado do anterior sai da tela. */
+  public void esquecerRestauracao() {
+    restauracao.setValue(null);
   }
 
   /** Um lembrete de verdade no próximo minuto, com todos os jeitos de chamar. */

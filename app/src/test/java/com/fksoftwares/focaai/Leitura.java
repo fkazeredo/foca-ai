@@ -1,5 +1,7 @@
 package com.fksoftwares.focaai;
 
+import com.fksoftwares.focaai.domain.item.Palavras;
+import com.fksoftwares.focaai.domain.item.Vocabulario;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import java.io.File;
@@ -50,7 +52,28 @@ public final class Leitura {
   }
 
   private static String limpo(String texto) {
-    return texto.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n");
+    return semAspas(texto).replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n");
+  }
+
+  /** No Android, as aspas em volta guardam os espaços das pontas. */
+  private static String semAspas(String texto) {
+    boolean entreAspas =
+        texto.length() > 1 && texto.startsWith("\"") && texto.endsWith("\"");
+    return entreAspas ? texto.substring(1, texto.length() - 1) : texto;
+  }
+
+  public static Vocabulario vocabulario() {
+    return Vocabulario.de(Leitura::de);
+  }
+
+  private static String de(Palavras palavras) {
+    return texto("palavras_", palavras);
+  }
+
+  private static String texto(String prefixo, Enum<?> chave) {
+    return recurso(prefixo + chave.name().toLowerCase(Locale.ROOT)).stream()
+        .findFirst()
+        .orElseThrow(() -> new AssertionError("Sem texto para " + chave));
   }
 
   public static List<String> recurso(String nome) {
@@ -58,9 +81,7 @@ public final class Leitura {
   }
 
   public static String de(Frase frase) {
-    return recurso("frase_" + frase.name().toLowerCase(Locale.ROOT)).stream()
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("Sem texto para " + frase));
+    return texto("frase_", frase);
   }
 
   public static String ler(Texto texto) {

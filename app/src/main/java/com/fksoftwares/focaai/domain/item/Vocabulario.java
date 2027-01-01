@@ -2,15 +2,76 @@ package com.fksoftwares.focaai.domain.item;
 
 import com.fksoftwares.focaai.domain.shared.Frase;
 import java.time.DayOfWeek;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
-/** As palavras que o app reconhece em um idioma. Cada idioma novo entra aqui com as suas. */
+/** As palavras que o app reconhece no idioma da pessoa, prontas para procurar em um texto. */
 public final class Vocabulario {
   private static final int IGNORAR = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
+
+  /** Quando duas pistas servem, vale a que vem antes. */
+  private static final List<TipoDeItem> ORDEM_DOS_TIPOS =
+      List.of(
+          TipoDeItem.IDEIA,
+          TipoDeItem.DATA_ESPECIAL,
+          TipoDeItem.ESPERANDO,
+          TipoDeItem.CONTA,
+          TipoDeItem.REMEDIO,
+          TipoDeItem.CUIDADO,
+          TipoDeItem.ACORDAR,
+          TipoDeItem.SONO,
+          TipoDeItem.LAZER,
+          TipoDeItem.LISTA,
+          TipoDeItem.DESEJO,
+          TipoDeItem.COMPROMISSO,
+          TipoDeItem.MARCO,
+          TipoDeItem.LEMBRETE,
+          TipoDeItem.HABITO);
+
+  /** Estes aparecem em qualquer lugar da frase. Os outros, só no começo. */
+  private static final Set<TipoDeItem> NO_MEIO_DA_FRASE =
+      Set.of(TipoDeItem.DATA_ESPECIAL, TipoDeItem.COMPROMISSO);
+
+  private static final List<Palavras> DIAS =
+      List.of(
+          Palavras.SEGUNDA,
+          Palavras.TERCA,
+          Palavras.QUARTA,
+          Palavras.QUINTA,
+          Palavras.SEXTA,
+          Palavras.SABADO,
+          Palavras.DOMINGO);
+
+  private static final Map<Palavras, List<Frase>> PASSOS = new EnumMap<>(Palavras.class);
+
+  static {
+    PASSOS.put(
+        Palavras.PASSO_DE_LIGAR, List.of(Frase.PASSO_ABRIR_CONTATO, Frase.PASSO_O_QUE_DIZER));
+    PASSOS.put(
+        Palavras.PASSO_DE_ENVIAR,
+        List.of(
+            Frase.PASSO_ABRIR_CONVERSA, Frase.PASSO_PRIMEIRA_FRASE, Frase.PASSO_JUNTAR_ANEXOS));
+    PASSOS.put(
+        Palavras.PASSO_DE_REVISAR, List.of(Frase.PASSO_PONTO_CERTO, Frase.PASSO_UMA_PAGINA));
+    PASSOS.put(
+        Palavras.PASSO_DE_ESCREVER, List.of(Frase.PASSO_ABRIR_ARQUIVO, Frase.PASSO_TOPICOS));
+    PASSOS.put(
+        Palavras.PASSO_DE_ESTUDAR, List.of(Frase.PASSO_ABRIR_MATERIAL, Frase.PASSO_UM_PARAGRAFO));
+    PASSOS.put(
+        Palavras.PASSO_DE_ARRUMAR, List.of(Frase.PASSO_UM_CANTO, Frase.PASSO_CINCO_COISAS));
+    PASSOS.put(
+        Palavras.PASSO_DE_PAGAR, List.of(Frase.PASSO_ABRIR_COBRANCA, Frase.PASSO_CONFERIR_VALOR));
+    PASSOS.put(
+        Palavras.PASSO_DE_PROGRAMAR,
+        List.of(Frase.PASSO_ABRIR_PROJETO, Frase.PASSO_RODAR, Frase.PASSO_CASO_SIMPLES));
+    PASSOS.put(Palavras.PASSO_DE_TREINAR, List.of(Frase.PASSO_ROUPA, Frase.PASSO_TENIS));
+  }
 
   private final Map<TipoDeItem, Pattern> tipos;
   private final Map<String, DayOfWeek> dias;
@@ -43,101 +104,56 @@ public final class Vocabulario {
     this.primeirosPassos = primeirosPassos;
   }
 
-  /** Enquanto só existe um idioma, qualquer código cai no português. */
-  public static Vocabulario de(String idioma) {
-    return portugues();
-  }
-
-  public static Vocabulario portugues() {
+  /** @param palavras o que cada grupo diz no idioma da pessoa */
+  public static Vocabulario de(Function<Palavras, String> palavras) {
     var tipos = new LinkedHashMap<TipoDeItem, Pattern>();
-    tipos.put(TipoDeItem.IDEIA, comeca("ideia"));
-    tipos.put(TipoDeItem.DATA_ESPECIAL, contem("aniversário|bodas"));
-    tipos.put(TipoDeItem.ESPERANDO, comeca("esperando|aguardando|esperar resposta|cobrar"));
-    tipos.put(
-        TipoDeItem.CONTA, comeca("pagar|boleto|fatura|aluguel|conta d[aeo]|mensalidade"));
-    tipos.put(
-        TipoDeItem.REMEDIO,
-        comeca(
-            "remédio|vitamina|comprimido|tomar (?:o |a )?(?:remédio|vitamina|comprimido)"));
-    tipos.put(
-        TipoDeItem.CUIDADO,
-        comeca("beber|água|tomar água|comer|lanche|lanchar|alongar|descansar|respirar"));
-    tipos.put(TipoDeItem.ACORDAR, comeca("acordar|despertar|levantar da cama"));
-    tipos.put(TipoDeItem.SONO, comeca("dormir|deitar|hora de dormir|ir para a cama"));
-    tipos.put(
-        TipoDeItem.LAZER,
-        comeca("jogar|jogo|assistir|série|filme|parar de (?:jogar|assistir|ver)"));
-    tipos.put(TipoDeItem.LISTA, comeca("lista|mercado|mala"));
-    tipos.put(TipoDeItem.DESEJO, comeca("quero (?:um|uma|comprar)|queria"));
-    tipos.put(
-        TipoDeItem.COMPROMISSO,
-        contem(
-            "dentista|médic[oa]|consulta|exame|reunião|ensaio|show|aula|encontro|entrevista|voo"));
-    tipos.put(
-        TipoDeItem.MARCO,
-        comeca("almoço|almoçar|jantar|começar o trabalho|fim do expediente"));
-    tipos.put(
-        TipoDeItem.LEMBRETE,
-        comeca(
-            "ligar|telefonar|mandar|responder|avisar|comprar|levar|buscar|pegar|lembrar|devolver"));
-    tipos.put(
-        TipoDeItem.HABITO, comeca("caminhar|correr|treinar|academia|ler|meditar|estudar|praticar"));
+    for (var tipo : ORDEM_DOS_TIPOS) {
+      var doTipo = palavras.apply(Palavras.valueOf(tipo.name()));
+      tipos.put(tipo, NO_MEIO_DA_FRASE.contains(tipo) ? contem(doTipo) : comeca(doTipo));
+    }
     var dias = new LinkedHashMap<String, DayOfWeek>();
-    dias.put("segunda", DayOfWeek.MONDAY);
-    dias.put("terça", DayOfWeek.TUESDAY);
-    dias.put("quarta", DayOfWeek.WEDNESDAY);
-    dias.put("quinta", DayOfWeek.THURSDAY);
-    dias.put("sexta", DayOfWeek.FRIDAY);
-    dias.put("sábado", DayOfWeek.SATURDAY);
-    dias.put("domingo", DayOfWeek.SUNDAY);
+    for (var dia : DayOfWeek.values())
+      dias.put(palavras.apply(DIAS.get(dia.ordinal())), dia);
+    var hoje = palavras.apply(Palavras.HOJE);
+    var amanha = palavras.apply(Palavras.AMANHA);
     return new Vocabulario(
         tipos,
         dias,
-        "hoje",
-        "amanhã",
-        Pattern.compile(
-            "\\s*(?:na |no )?(?<!\\p{L})(hoje|amanhã|"
-                + String.join("|", dias.keySet())
-                + ")(?:-feira)?(?!\\p{L})",
-            IGNORAR),
-        Pattern.compile(
-            "\\s*(?:às|as|à)?\\s*\\b(\\d{1,2})(?:h(\\d{2})?|:(\\d{2}))(?!\\d)", IGNORAR),
-        Pattern.compile(",|;| e "),
-        Pattern.compile("(?i:ligar|telefonar) (?:pr[oa]|para(?: [oa])?|ao|à) (\\p{Lu}\\p{L}+)"),
-        primeirosPassos());
+        hoje,
+        amanha,
+        dia(palavras, hoje + "|" + amanha + "|" + String.join("|", dias.keySet())),
+        hora(palavras),
+        Pattern.compile(palavras.apply(Palavras.ENTRE_ITENS)),
+        Pattern.compile(palavras.apply(Palavras.LIGAR_PARA) + " (\\p{Lu}\\p{L}+)"),
+        primeirosPassos(palavras));
+  }
+
+  private static Pattern dia(Function<Palavras, String> palavras, String dias) {
+    return Pattern.compile(
+        "\\s*(?:"
+            + palavras.apply(Palavras.ANTES_DO_DIA)
+            + ")?(?<!\\p{L})("
+            + dias
+            + ")(?:"
+            + palavras.apply(Palavras.DEPOIS_DO_DIA)
+            + ")?(?!\\p{L})",
+        IGNORAR);
+  }
+
+  private static Pattern hora(Function<Palavras, String> palavras) {
+    return Pattern.compile(
+        "\\s*(?:"
+            + palavras.apply(Palavras.ANTES_DA_HORA)
+            + ")?\\s*\\b(\\d{1,2})(?:(?:"
+            + palavras.apply(Palavras.HORAS)
+            + ")(\\d{2})?|:(\\d{2}))(?!\\d)",
+        IGNORAR);
   }
 
   /** O gesto que abre cada tipo de trabalho, reconhecido pelo começo do título. */
-  private static Map<Pattern, List<Frase>> primeirosPassos() {
+  private static Map<Pattern, List<Frase>> primeirosPassos(Function<Palavras, String> palavras) {
     var passos = new LinkedHashMap<Pattern, List<Frase>>();
-    passos.put(
-        comeca("ligar|telefonar"),
-        List.of(Frase.PASSO_ABRIR_CONTATO, Frase.PASSO_O_QUE_DIZER));
-    passos.put(
-        comeca("enviar|mandar|responder|avisar|e-mail|mensagem"),
-        List.of(
-            Frase.PASSO_ABRIR_CONVERSA, Frase.PASSO_PRIMEIRA_FRASE, Frase.PASSO_JUNTAR_ANEXOS));
-    passos.put(
-        comeca("revisar|conferir|corrigir|verificar"),
-        List.of(Frase.PASSO_PONTO_CERTO, Frase.PASSO_UMA_PAGINA));
-    passos.put(
-        comeca("escrever|redigir|fazer (?:a|o) (?:relatório|texto|proposta)"),
-        List.of(Frase.PASSO_ABRIR_ARQUIVO, Frase.PASSO_TOPICOS));
-    passos.put(
-        comeca("estudar|ler|aprender|pesquisar"),
-        List.of(Frase.PASSO_ABRIR_MATERIAL, Frase.PASSO_UM_PARAGRAFO));
-    passos.put(
-        comeca("limpar|arrumar|organizar|lavar|guardar|faxina"),
-        List.of(Frase.PASSO_UM_CANTO, Frase.PASSO_CINCO_COISAS));
-    passos.put(
-        comeca("pagar|comprar|boleto"),
-        List.of(Frase.PASSO_ABRIR_COBRANCA, Frase.PASSO_CONFERIR_VALOR));
-    passos.put(
-        comeca("programar|implementar|desenvolver|testar|código"),
-        List.of(Frase.PASSO_ABRIR_PROJETO, Frase.PASSO_RODAR, Frase.PASSO_CASO_SIMPLES));
-    passos.put(
-        comeca("treinar|correr|caminhar|academia"),
-        List.of(Frase.PASSO_ROUPA, Frase.PASSO_TENIS));
+    PASSOS.forEach((grupo, frases) -> passos.put(comeca(palavras.apply(grupo)), frases));
     return passos;
   }
 

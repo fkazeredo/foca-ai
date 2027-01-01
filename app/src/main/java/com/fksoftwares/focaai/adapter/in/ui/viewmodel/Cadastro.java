@@ -5,6 +5,7 @@ import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
 import com.fksoftwares.focaai.domain.item.Antecedencia;
+import com.fksoftwares.focaai.domain.item.Vocabulario;
 import com.fksoftwares.focaai.domain.preferencia.Preferencias;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Ritmo;
@@ -31,7 +32,16 @@ public final class Cadastro {
 
   public final Ritmo ritmo;
 
-  Cadastro(Item item, List<Rotina> rotinas, Hoje hoje, Preferencias preferencias) {
+  /** Reconhece tipo, dia e hora enquanto a pessoa escreve. */
+  public final Vocabulario vocabulario;
+
+  Cadastro(
+      Item item,
+      List<Rotina> rotinas,
+      Hoje hoje,
+      Preferencias preferencias,
+      Vocabulario vocabulario) {
+    this.vocabulario = vocabulario;
     this.metodoPadrao = preferencias.metodo();
     this.antecedenciaPadrao = preferencias.antecedencia();
     this.ritmo = preferencias.ritmo();

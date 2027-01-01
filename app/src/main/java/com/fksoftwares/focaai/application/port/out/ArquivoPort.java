@@ -6,6 +6,7 @@ public interface ArquivoPort {
 
   void gravarTexto(String destino, String texto);
 
+  /** Só termina bem depois de abrir o arquivo de novo e conferir o conteúdo. */
   void criarCopia(String destino, char[] senha);
 
   /** Só troca os dados atuais depois de abrir e validar a cópia inteira. */

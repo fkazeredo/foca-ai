@@ -10,15 +10,18 @@ import com.fksoftwares.focaai.domain.item.Detalhes;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
+import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
+import com.fksoftwares.focaai.domain.shared.Texto;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.function.Function;
 
 /** O aplicativo de verdade, com dados de exemplo e sem tocar em nada da pessoa. */
 public final class Demonstracao {
@@ -34,8 +37,9 @@ public final class Demonstracao {
   }
 
   /** @param anotacao o que a pessoa teria acabado de anotar */
-  public static CasosDeUso montar(LocalDate hoje, Momento momento, String anotacao) {
-    var casos = montar(hoje);
+  public static CasosDeUso montar(
+      LocalDate hoje, Momento momento, String anotacao, Idioma idioma) {
+    var casos = montar(hoje, idioma);
     if (momento == Momento.INICIO) return casos;
     casos.itens.salvar(
         null, plano(TipoDeItem.LEMBRETE, anotacao).quando(Quando.em(hoje, LocalTime.of(18, 5))));
@@ -49,47 +53,48 @@ public final class Demonstracao {
     return casos;
   }
 
-  public static CasosDeUso montar(LocalDate hoje) {
+  public static CasosDeUso montar(LocalDate hoje, Idioma idioma) {
+    Function<Frase, String> dizer = frase -> idioma.textos.ler(Texto.de(frase));
     var relogio = new RelogioParado(hoje.atTime(HORA_DE_EXEMPLO));
-    var portas = PortasEmMemoria.silenciosas(relogio);
+    var portas = PortasEmMemoria.silenciosas(relogio, idioma);
     var casos = new CasosDeUso(portas);
     casos.itens.salvar(
         null,
-        plano(TipoDeItem.TAREFA, "Revisar proposta")
+        plano(TipoDeItem.TAREFA, dizer.apply(Frase.DEMO_TAREFA))
             .quando(Quando.noDia(hoje))
             .com(
                 Detalhes.nenhum()
                     .durando(30)
                     .com(Prioridade.ALTA)
-                    .descrevendo("Confirmar o valor do frete antes de enviar."))
-            .comEtapas(List.of("Abrir o arquivo", "Conferir a seção 3")));
+                    .descrevendo(dizer.apply(Frase.DEMO_DESCRICAO)))
+            .comEtapas(List.of(dizer.apply(Frase.DEMO_ETAPA_1), dizer.apply(Frase.DEMO_ETAPA_2))));
     casos.itens.salvar(
         null,
-        plano(TipoDeItem.COMPROMISSO, "Reunião")
+        plano(TipoDeItem.COMPROMISSO, dizer.apply(Frase.DEMO_COMPROMISSO))
             .quando(Quando.em(hoje, LocalTime.of(14, 0)))
             .com(Detalhes.nenhum().durando(60)));
     casos.itens.salvar(
         null,
-        plano(TipoDeItem.COMPROMISSO, "Ensaio")
+        plano(TipoDeItem.COMPROMISSO, dizer.apply(Frase.DEMO_COMPROMISSO_FORA))
             .quando(Quando.em(hoje, LocalTime.of(19, 30)))
             .com(Detalhes.nenhum().durando(150).saindo(0, 40)));
     casos.rotinas.salvar(
         null,
-        new Titulo("Trabalho"),
+        new Titulo(dizer.apply(Frase.DEMO_ROTINA)),
         Recorrencia.diaria(),
         List.of(
             new ItemDaRotina(
                 null,
-                plano(TipoDeItem.MARCO, "Fim do expediente")
+                plano(TipoDeItem.MARCO, dizer.apply(Frase.DEMO_MARCO))
                     .quando(Quando.em(hoje, LocalTime.of(18, 0))))));
     int[] minutosPorDia = {95, 40, 70, 55, 25, 50};
     for (int i = 0; i < minutosPorDia.length; i++)
       portas.historico.registrar(
           Registro.de(
-                  TipoDeRegistro.FOCO, "Revisar proposta", hoje.minusDays(i + 1L).atTime(10, 5))
+                  TipoDeRegistro.FOCO, dizer.apply(Frase.DEMO_TAREFA), hoje.minusDays(i + 1L).atTime(10, 5))
               .durando(minutosPorDia[i] * 60L));
     portas.historico.registrar(
-        Registro.de(TipoDeRegistro.FEITO, "Enviar orçamento", hoje.atTime(11, 20)));
+        Registro.de(TipoDeRegistro.FEITO, dizer.apply(Frase.DEMO_FEITO), hoje.atTime(11, 20)));
     return casos;
   }
 

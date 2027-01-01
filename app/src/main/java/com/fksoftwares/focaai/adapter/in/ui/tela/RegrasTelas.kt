@@ -279,7 +279,7 @@ private fun Espera(momento: Momento, espera: Int, aoEscolher: (Int) -> Unit) {
         else
             listOf(
                 30 to t(R.string.n_30_min),
-                UMA_HORA to "1 h",
+                UMA_HORA to duracao(UMA_HORA.toLong()),
                 UM_DIA to t(R.string.n_1_dia),
                 2 * UM_DIA to t(R.string.n_2_dias),
             )

@@ -115,6 +115,7 @@ private fun Observacoes(ambiente: Ambiente) {
         rememberLauncherForActivityResult(CreateDocument("application/pdf")) {
             if (it != null) ambiente.historico.exportarObservacoes(escolhidas, it.toString())
         }
+    val arquivo = t(R.string.arquivo_das_observacoes)
     Apoio(t(R.string.anote_o_que_voce_quer_contar))
     CampoDeTexto(texto, t(R.string.o_que_aconteceu), linhas = 3) { texto = it }
     BotaoPrincipal(t(R.string.salvar), Modifier.fillMaxWidth(), ativo = texto.isNotBlank()) {
@@ -144,6 +145,6 @@ private fun Observacoes(ambiente: Ambiente) {
     }
     if (escolhidas.isNotEmpty())
         BotaoSuave(t(R.string.exportar_escolhidas_em_pdf), Modifier.fillMaxWidth()) {
-            exportar.launch("foca_ai_observacoes.pdf")
+            exportar.launch(arquivo)
         }
 }

@@ -60,9 +60,12 @@ fun AnotarTela(
     val cadastro = ambiente.item.cadastro().observar() ?: return
     if (cadastro.item?.id()?.valor() != editando) return
     val rascunho =
-        rememberSaveable(saver = Rascunho.Salvo) {
+        rememberSaveable(saver = Rascunho.salvo(cadastro.vocabulario)) {
             val tipo = if (editando == null) valor else argumentos.getOrNull(2)
-            (cadastro.item?.let { Rascunho.de(it) } ?: Rascunho()).apply {
+            val palavras = cadastro.vocabulario
+            val rascunho =
+                cadastro.item?.let { Rascunho.de(it, palavras) } ?: Rascunho(palavras)
+            rascunho.apply {
                 if (tipo != null) this.tipo = TipoDeItem.valueOf(tipo)
             }
         }

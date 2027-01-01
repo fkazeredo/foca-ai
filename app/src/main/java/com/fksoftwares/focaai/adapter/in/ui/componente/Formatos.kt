@@ -62,7 +62,7 @@ fun LocalDate.curto(): String =
 
 @Composable
 fun LocalDate.mes(): String =
-    no(if (year == LocalDate.now().year) "MMMM" else t(R.string.formato_mes_e_ano))
+    no(t(if (year == LocalDate.now().year) R.string.formato_mes else R.string.formato_mes_e_ano))
 
 @Composable
 fun Dinheiro.texto(): String = Textos.dinheiro(LocalContext.current, this)
@@ -72,8 +72,8 @@ fun Dinheiro.texto(): String = Textos.dinheiro(LocalContext.current, this)
 fun duracao(minutos: Long): String =
     when {
         minutos < 60 -> t(R.string.minutos, minutos)
-        minutos % 60 == 0L -> "${minutos / 60}h"
-        else -> "%dh%02d".format(minutos / 60, minutos % 60)
+        minutos % 60 == 0L -> t(R.string.duracao_em_horas, minutos / 60)
+        else -> t(R.string.duracao_em_horas_e_minutos, minutos / 60, minutos % 60)
     }
 
 /** Um texto que começa com maiúscula, depois de dois pontos. */

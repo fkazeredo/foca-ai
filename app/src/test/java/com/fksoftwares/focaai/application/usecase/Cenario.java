@@ -21,9 +21,8 @@ final class Cenario implements RelogioPort, AgendadorDeAvisosPort, NotificadorPo
   final CasosDeUso app = new CasosDeUso(portas());
 
   private Portas portas() {
-    var portas = PortasEmMemoria.com(this, this, this);
-    portas.textos = Leitura::ler;
-    return portas;
+    return PortasEmMemoria.com(
+        this, this, this, new Idioma(Leitura::ler, Leitura.vocabulario()));
   }
 
   void avancar(long minutos) {
