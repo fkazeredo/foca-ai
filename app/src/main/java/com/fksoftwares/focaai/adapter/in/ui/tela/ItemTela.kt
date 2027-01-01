@@ -95,7 +95,11 @@ private fun Respondido(item: ItemDoDia, ambiente: Ambiente) {
     Cartao {
         Text(
             item.respondidoEm().orElse(null)?.hora().orEmpty().let {
-                if (item.feito()) t(R.string.feito_as_x, it) else t(R.string.pulado_as_x, it)
+                when {
+                    item.item().fora(item.dia()) -> t(R.string.fora_deste_dia)
+                    item.feito() -> t(R.string.feito_as_x, it)
+                    else -> t(R.string.pulado_as_x, it)
+                }
             },
             style = MaterialTheme.typography.titleMedium,
         )

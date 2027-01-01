@@ -20,7 +20,7 @@ import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 7;
+  private static final int FORMATO = 8;
 
   /** O da versão 1.2, o mais antigo que ainda pode ser restaurado. */
   private static final int FORMATO_MAIS_ANTIGO = 2;
@@ -37,6 +37,8 @@ public final class RetratoDoBanco {
           "saida",
           "gasto",
           "registro",
+          "planejado",
+          "fechamento",
           "decisao",
           "regra",
           "ocorrencia",
@@ -78,11 +80,14 @@ public final class RetratoDoBanco {
               escrita.insert(
                   tabela, SQLiteDatabase.CONFLICT_ABORT, valores(linha.getAsJsonObject()));
           }
-          if (formato < FORMATO) Migracoes.corrigirDias(escrita, LocalDate.now());
+          if (formato < 7) Migracoes.corrigirDias(escrita, LocalDate.now());
+          if (formato < 8) Migracoes.marcarMadrugadas(escrita);
         });
   }
 
   private void atualizar(JsonObject tabelas, int formato) {
+    for (var nova : List.of("planejado", "fechamento")) tabelas.add(nova, new JsonArray());
+    if (formato == 7) return;
     tabelas.add("feriado", new JsonArray());
     if (formato == 6) return;
     if (formato < 5) trazerDaVersao14(tabelas, formato);

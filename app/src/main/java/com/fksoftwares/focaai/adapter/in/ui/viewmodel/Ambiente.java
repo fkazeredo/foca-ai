@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.fksoftwares.focaai.R;
+import com.fksoftwares.focaai.application.port.in.FecharDiasPort;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import java.util.Set;
@@ -17,11 +18,14 @@ import java.util.function.Supplier;
 public final class Ambiente extends ViewModel {
   private final Executor segundoPlano;
   private final Executor telaPrincipal;
+  private final FecharDiasPort dias;
   private final Set<String> enviados = ConcurrentHashMap.newKeySet();
   private final MutableLiveData<Recado> recado = new MutableLiveData<>();
 
   public final HojeViewModel hoje;
   public final AgendaViewModel agenda;
+  public final DiaViewModel dia;
+  public final RelatorioViewModel relatorio;
   public final TudoViewModel tudo;
   public final ItemViewModel item;
   public final FocoViewModel foco;
@@ -36,8 +40,11 @@ public final class Ambiente extends ViewModel {
   public Ambiente(CasosDeUso casos, Executor segundoPlano, Executor telaPrincipal) {
     this.segundoPlano = segundoPlano;
     this.telaPrincipal = telaPrincipal;
+    dias = casos.dias;
     hoje = new HojeViewModel(this, casos);
     agenda = new AgendaViewModel(this, casos);
+    dia = new DiaViewModel(this, casos);
+    relatorio = new RelatorioViewModel(this, casos);
     tudo = new TudoViewModel(this, casos);
     item = new ItemViewModel(this, casos);
     foco = new FocoViewModel(this, casos);
@@ -70,11 +77,15 @@ public final class Ambiente extends ViewModel {
     recado.postValue(Recado.recusa(recusa.motivo()));
   }
 
-  /** Grava fora da tela e atualiza Hoje. Em caso de recusa, explica e não chama o passo seguinte. */
+  /**
+   * Guarda o plano dos dias que terminaram, grava fora da tela e atualiza Hoje. Em caso de recusa,
+   * explica e não chama o passo seguinte.
+   */
   void fazer(Runnable acao, Runnable aoConseguir) {
     segundoPlano.execute(
         () -> {
           try {
+            dias.fechar();
             acao.run();
           } catch (RegraVioladaException recusa) {
             recusar(recusa);

@@ -7,7 +7,9 @@ Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lemb
 - **Hoje** mostra uma coisa para fazer agora, o que vem depois e o que falta confirmar.
 - **Agenda** tem dia, semana e mês, e guarda o que já foi feito, com hora e tempo de foco.
 - **Tudo** reúne dezesseis tipos, de tarefa e compromisso a hábito, conta e acordar, cada um com seus campos.
-- **Rotinas** são conjuntos com dias próprios, montados com seus itens em uma tela só. Várias podem valer no mesmo dia, e uma pode nascer da cópia de outra.
+- **Rotinas** são conjuntos com dias próprios, montados com seus itens em uma tela só. Várias podem valer no mesmo dia, uma pode nascer da cópia de outra e uma sem dia fixo entra só quando você escolhe.
+- **Reorganizar o dia** e **Feriado** deixam escolher, em qualquer data, quais rotinas e itens valem e a que horas.
+- **Relatórios** mostra o planejado e o feito por semana, mês e ano, e exporta em PDF ou planilha só o que você marcar.
 - **Anotar** aceita texto livre e sugere o tipo. Dentro da tarefa, **Preciso de ajuda** mostra um primeiro passo.
 - **Apoio** começa, retoma ou reorganiza o dia em dois toques e reúne o Modo Rua e **Decidir com calma**, que faz perguntas e diz, sem rodeios, se é hora de comprar, responder ou mudar de plano.
 - **Minhas regras** põe um combinado seu na frente do impulso, com no máximo duas exceções por semana.
@@ -18,7 +20,7 @@ A agenda e os alarmes são do próprio app. Ele não lê o calendário nem o rel
 
 ## Instalar
 
-O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_9_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
+O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_10_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
 
 Os dados ficam no aparelho. Em Ajustes, o backup gera um arquivo protegido por senha.
 

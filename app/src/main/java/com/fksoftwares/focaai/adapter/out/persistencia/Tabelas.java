@@ -1,6 +1,7 @@
 package com.fksoftwares.focaai.adapter.out.persistencia;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
@@ -19,6 +20,9 @@ final class Tabelas {
     public String depoisDe;
     public String recorrencia;
     public String rotina;
+    @ColumnInfo(defaultValue = "0")
+    public boolean madrugada;
+
     public int notificacaoAntes;
     public int alarmeAntes;
     public int minutos;
@@ -140,6 +144,34 @@ final class Tabelas {
     public String referencia;
     public long segundos;
     public long centavos;
+    public String doDia;
+
+    @ColumnInfo(defaultValue = "")
+    @NonNull
+    public String assunto = "";
+  }
+
+  /** O plano de um dia que já terminou. */
+  @Entity(
+      tableName = "planejado",
+      primaryKeys = {"dia", "item"})
+  static class PlanejadoLinha {
+    @NonNull public String dia = "";
+    @NonNull public String item = "";
+    public String titulo;
+    public String assunto;
+    public String rotina;
+    public String previsto;
+    public int minutos;
+    public boolean repete;
+  }
+
+  /** Até que dia o plano já foi guardado, e desde quando. */
+  @Entity(tableName = "fechamento")
+  static class FechamentoLinha {
+    @PrimaryKey public int id = 1;
+    public String desde;
+    public String ate;
   }
 
   @Entity(tableName = "diario")

@@ -14,9 +14,17 @@ import com.fksoftwares.focaai.adapter.out.persistencia.*;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
+import com.fksoftwares.focaai.domain.relatorio.Contagem;
+import com.fksoftwares.focaai.domain.relatorio.Documento;
+import com.fksoftwares.focaai.domain.relatorio.Documento.Barra;
+import com.fksoftwares.focaai.domain.relatorio.Documento.Linha;
+import com.fksoftwares.focaai.domain.relatorio.Documento.Parte;
+import com.fksoftwares.focaai.domain.relatorio.Secao;
 import com.fksoftwares.focaai.domain.shared.*;
 import java.io.File;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.After;
 import org.junit.Test;
 
@@ -62,6 +70,27 @@ public class ArquivosTest {
   @Test
   public void oPdfQuebraEmPaginasComTexto() throws Exception {
     arquivos.gravarPdf(destino, "Tarefa concluída às 15:07\n".repeat(150));
+    conferirPaginas();
+  }
+
+  @Test
+  public void oRelatorioQuebraEmPaginasComGraficoETexto() throws Exception {
+    var barras = List.of(new Barra("seg.", new Contagem(2, 4)), new Barra("ter.", new Contagem(0, 0)));
+    var linhas = new ArrayList<Linha>();
+    for (int i = 0; i < 60; i++) linhas.add(new Linha("Vitamina " + i, "1 de 2", "1 pulado", 50));
+    arquivos.gravarRelatorio(
+        destino,
+        new Documento(
+            "Relatório",
+            "4 jan. a 10 jan.",
+            "Feito no Foca Aí",
+            List.of(
+                new Parte(Secao.PLANEJADO_E_FEITO, "Planejado e feito", "", List.of(), barras),
+                new Parte(Secao.ITENS, "Por item", "Os que mais se repetem", linhas, List.of()))));
+    conferirPaginas();
+  }
+
+  private void conferirPaginas() throws Exception {
     try (var pdf =
         new PdfRenderer(
             ParcelFileDescriptor.open(arquivo, ParcelFileDescriptor.MODE_READ_ONLY))) {

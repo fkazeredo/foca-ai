@@ -17,12 +17,14 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tour.Passos
 import com.fksoftwares.focaai.adapter.out.aviso.NotificadorAndroidAdapter
 import com.fksoftwares.focaai.adapter.out.persistencia.Banco
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent
+import com.fksoftwares.focaai.application.port.`in`.ItemDaRotina
 import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.aviso.Aviso
 import com.fksoftwares.focaai.domain.aviso.Intensidade
 import com.fksoftwares.focaai.domain.aviso.TipoDeAviso
 import com.fksoftwares.focaai.domain.decisao.Fase
 import com.fksoftwares.focaai.domain.historico.Periodo
+import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
@@ -33,6 +35,7 @@ import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -114,6 +117,10 @@ class FluxoTest {
         esperar(texto)
         app.onNodeWithText(texto).performScrollTo().performClick()
     }
+
+    /** A última aba fica ao lado das outras: é preciso deslizar a barra até ela. */
+    private fun abrirAba(nome: String) =
+        app.onNodeWithText(nome).performScrollTo().performClick()
 
     private fun semDefeitos() {
         app.waitForIdle()
@@ -331,7 +338,7 @@ class FluxoTest {
         app.onNodeWithText("Marcar como feriado").performClick()
         tocar("Sim")
         esperar("Expediente")
-        app.onNodeWithContentDescription("Expediente").performScrollTo().performClick()
+        marcar("Expediente")
         semDefeitos()
         fotografar("fluxo-feriado")
         app.onNodeWithText("Marcar como feriado").performClick()
@@ -343,6 +350,93 @@ class FluxoTest {
         esperar("Marcar como feriado")
         assertTrue(casos().rotinas.buscar(expediente).get().vale(hoje))
         casos().rotinas.excluir(expediente)
+    }
+
+    /** Marca ou desmarca a caixa de uma rotina ou de um item. */
+    private fun marcar(nome: String) =
+        app.onNodeWithContentDescription(nome).performScrollTo().performClick()
+
+    private fun abrirPorFora(rota: String) =
+        app.runOnUiThread { app.activity.startActivity(AvisoIntent.abrir(app.activity, rota)) }
+
+    @Test
+    fun qualquerHoraPodeSerDeMadrugadaNoFimDoDia() {
+        comecar()
+        app.onAllNodesWithText("Anotar").onFirst().performClick()
+        esperar("Escreva em uma frase")
+        app.onNodeWithText("Escreva em uma frase").performTextInput("Ligar para o Caio às 5h")
+        fecharTeclado()
+        tocar("De madrugada, no fim do dia")
+        semDefeitos()
+        fotografar("fluxo-madrugada")
+        app.onNodeWithText("Salvar").performClick()
+        fun anotado() = casos().itens.listar().filter { it.titulo().startsWith("Ligar") }
+        app.waitUntil(20_000) { anotado().isNotEmpty() }
+        val quando = anotado().single().plano().quando()
+        assertTrue(quando.madrugada())
+        val dia = quando.dia().get()
+        assertEquals(dia.plusDays(1).atTime(5, 0), quando.momento(dia).get())
+    }
+
+    @Test
+    fun reorganizarEscolheRotinasEItensDeQualquerDia() {
+        comecar()
+        val dia = LocalDate.now().plusDays(5)
+        fun plano(titulo: String, hora: Int) =
+            PlanoDeItem.de(TipoDeItem.LEMBRETE, Titulo(titulo))
+                .quando(Quando.em(dia, LocalTime.of(hora, 0)))
+        casos().itens.salvar(null, plano("Regar as plantas", 10))
+        val viagem =
+            casos()
+                .rotinas
+                .salvar(
+                    null,
+                    Titulo("Viagem"),
+                    Recorrencia.nenhuma(),
+                    listOf(ItemDaRotina(null, plano("Fazer a mala", 8))),
+                )
+        abrirPorFora("reorganizar/$dia")
+        esperar("Itens do dia")
+        marcar("Regar as plantas")
+        marcar("Viagem")
+        esperar("Fazer a mala")
+        app.onNodeWithText("Fazer a mala").performScrollTo().performClick()
+        esperar("Hora só neste dia")
+        semDefeitos()
+        fotografar("fluxo-reorganizar-item")
+        app.onNodeWithText("Pronto").performClick()
+        semDefeitos()
+        fotografar("fluxo-reorganizar")
+        app.onNodeWithText("Salvar").performClick()
+        fun noDia(data: LocalDate) =
+            casos().agenda.consultar(Periodo.dia(data)).single().itens().map { it.titulo() }
+        app.waitUntil(20_000) { noDia(dia) == listOf("Fazer a mala") }
+        assertTrue(noDia(dia.plusDays(1)).isEmpty())
+        casos().rotinas.excluir(viagem)
+    }
+
+    @Test
+    fun oRelatorioMostraOFeitoEEscolheOQueExportar() {
+        comecar()
+        val hoje = LocalDate.now()
+        val id =
+            casos()
+                .itens
+                .salvar(
+                    null,
+                    PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Separar as notas"))
+                        .quando(Quando.noDia(hoje)),
+                )
+        casos().itens.responder(id, hoje, Acao.FEITO)
+        abrirAba("Relatórios")
+        esperar("Planejado e feito")
+        semDefeitos()
+        fotografar("fluxo-relatorios")
+        app.onNodeWithText("Exportar relatório").performClick()
+        tocar("Saúde")
+        esperar("Salvar PDF")
+        semDefeitos()
+        fotografar("fluxo-relatorio-exportar")
     }
 
     private fun duplicarParaSexta() {
@@ -395,7 +489,7 @@ class FluxoTest {
         casos()
             .itens
             .salvar(null, PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Montar a planilha")))
-        app.onNodeWithText("Tudo").performClick()
+        abrirAba("Tudo")
         esperar("Montar a planilha")
         app.onNodeWithText("Montar a planilha").performClick()
         esperar("Começar")
@@ -532,7 +626,7 @@ class FluxoTest {
 
     private fun tentarAdiar(aviso: Aviso) {
         val rota = "freio/${aviso.item().get()}/${aviso.dia().get()}/AMANHA"
-        app.runOnUiThread { app.activity.startActivity(AvisoIntent.abrir(app.activity, rota)) }
+        abrirPorFora(rota)
         esperar("Sua regra")
     }
 
@@ -583,10 +677,10 @@ class FluxoTest {
     }
 
     @Test
-    fun ajustesEstaNoMesmoLugarNasCincoAbas() {
+    fun ajustesEstaNoMesmoLugarEmTodasAsAbas() {
         comecar()
-        listOf("Agenda", "Apoio", "Tudo", "Rotinas", "Hoje").forEach { aba ->
-            app.onNodeWithText(aba).performClick()
+        listOf("Agenda", "Rotinas", "Apoio", "Relatórios", "Tudo", "Hoje").forEach { aba ->
+            abrirAba(aba)
             app.waitForIdle()
             app.onNodeWithContentDescription("Ajustes").assertExists()
         }
@@ -628,7 +722,7 @@ class FluxoTest {
         casos()
             .itens
             .salvar(null, PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Enviar o orçamento")))
-        app.onNodeWithText("Tudo").performClick()
+        abrirAba("Tudo")
         tocar("Enviar o orçamento")
         tocar("Preciso de ajuda")
         esperar("O que está impedindo você agora?")

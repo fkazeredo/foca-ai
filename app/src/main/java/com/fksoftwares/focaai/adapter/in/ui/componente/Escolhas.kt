@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -194,6 +197,37 @@ fun EscolhaDeHora(
             aoEscolher(it)
             aberto = false
         }
+}
+
+/**
+ * Diz que a hora é a madrugada que fecha o dia, e mostra quando vai tocar de verdade.
+ *
+ * @param dia nulo quando o item se repete nos dias de uma rotina
+ */
+@Composable
+fun CaixaDeMadrugada(
+    marcada: Boolean,
+    hora: LocalTime,
+    dia: LocalDate?,
+    aoMudar: (Boolean) -> Unit,
+) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(marcada, role = Role.Checkbox, onValueChange = aoMudar),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Checkbox(marcada, null, Modifier.padding(start = 12.dp))
+            Text(t(R.string.de_madrugada_no_fim_do_dia), style = MaterialTheme.typography.bodyLarge)
+        }
+        if (marcada)
+            Apoio(
+                if (dia == null) t(R.string.toca_as_x_do_dia_seguinte, hora.texto())
+                else t(R.string.toca_x_as_x, dia.plusDays(1).curto(), hora.texto())
+            )
+    }
 }
 
 fun proximaHoraCheia(): LocalTime =

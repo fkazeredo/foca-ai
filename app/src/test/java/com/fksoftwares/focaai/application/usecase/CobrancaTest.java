@@ -46,7 +46,7 @@ public class CobrancaTest {
     c.tocar("Já fiz");
     assertTrue(c.app.itens.buscar(id).orElseThrow().feito(hoje));
     assertTrue(c.programados.isEmpty());
-    assertEquals(List.of(TipoDeRegistro.FEITO), historico());
+    assertEquals(List.of(TipoDeRegistro.FEITO, TipoDeRegistro.INICIADO), historico());
   }
 
   @Test
@@ -97,7 +97,7 @@ public class CobrancaTest {
     c.ate(LocalTime.of(10, 50));
     c.tocar("Desistir");
     assertTrue(c.app.itens.buscar(id).isEmpty());
-    assertEquals(List.of(TipoDeRegistro.PULADO), historico());
+    assertEquals(List.of(TipoDeRegistro.ABANDONADO), historico());
   }
 
   @Test

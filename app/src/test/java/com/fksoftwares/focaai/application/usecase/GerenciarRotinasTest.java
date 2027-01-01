@@ -48,7 +48,13 @@ public class GerenciarRotinasTest {
     return new ItemDaRotina(
         null,
         PlanoDeItem.de(tipo, new Titulo(titulo))
-            .quando(Quando.em(cenario.agora.toLocalDate(), LocalTime.of(hora, 0))));
+            .quando(
+                Quando.em(cenario.agora.toLocalDate(), LocalTime.of(hora, 0))
+                    .deMadrugada(hora < 4)));
+  }
+
+  private String noCartao() {
+    return cenario.app.hoje.consultar().proximaAcao().orElseThrow().item().titulo();
   }
 
   private List<String> hoje() {
@@ -84,7 +90,8 @@ public class GerenciarRotinasTest {
         Recorrencia.diaria(),
         List.of(
             novo(TipoDeItem.REMEDIO, "Vitamina", 2), novo(TipoDeItem.ACORDAR, "Acordar", 8)));
-    assertEquals(List.of("Vitamina", "Acordar", "Vitamina"), hoje());
+    assertEquals("Vitamina", noCartao());
+    assertEquals(List.of("Acordar", "Vitamina"), hoje());
   }
 
   @Test
@@ -100,8 +107,8 @@ public class GerenciarRotinasTest {
     cenario.agora = LocalDateTime.of(2027, 1, 1, 1, 52);
     var agora = cenario.app.hoje.consultar();
     assertEquals(cenario.agora.toLocalDate(), agora.dia().data());
-    assertEquals(
-        List.of("Dormir", "Acordar", "Regar as plantas", "Dormir"), hoje());
+    assertEquals("Dormir", noCartao());
+    assertEquals(List.of("Acordar", "Regar as plantas", "Dormir"), hoje());
     assertEquals("Regar as plantas", agora.faltaConfirmar().get(0).titulo());
     cenario.agora = LocalDateTime.of(2027, 1, 1, 10, 0);
     assertTrue(cenario.app.hoje.consultar().faltaConfirmar().isEmpty());

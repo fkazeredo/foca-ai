@@ -5,7 +5,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -13,33 +14,80 @@ import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.application.port.`in`.DiaAberto
 import com.fksoftwares.focaai.application.port.`in`.Hoje
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
+import java.time.LocalDate
 
-/** O que é fixo fica; o resto a pessoa decide um por um. */
+/** Qualquer data: o que entra no dia, a que horas, e o que ficou de outros dias. */
 @Composable
-fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador) {
+fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador, inicio: LocalDate?) {
+    var data by rememberSaveable { mutableStateOf(inicio ?: LocalDate.now()) }
+    val dia = diaAberto(ambiente, data)
     LifecycleResumeEffect(ambiente) {
         ambiente.hoje.carregar()
         onPauseOrDispose {}
     }
-    val plano = ambiente.hoje.replanejamento().observar()
-    val hoje = ambiente.hoje.estado().observar()
-    PaginaInterna(t(R.string.reorganizar_o_dia), navegador::voltar) {
-        if (plano == null) return@PaginaInterna
-        Text(
-            plano.livreAte().orElse(null)?.let { t(R.string.voce_tem_ate_x_livre, it.hora()) }
-                ?: t(R.string.o_resto_do_dia_esta_livre),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        if (hoje != null) LinhaDoFeriado(hoje.dia(), navegador)
-        if (hoje != null && anoiteceu(hoje, ambiente)) Amanha(hoje.amanha())
-        if (plano.itens().isEmpty()) {
-            Apoio(t(R.string.nada_para_reorganizar_seu_dia_esta))
-            return@PaginaInterna
+    val hoje = ambiente.hoje.estado().observar() ?: return
+    val aberto = dia.value
+    if (aberto == null) PaginaInterna(t(R.string.reorganizar_o_dia), navegador::voltar) {}
+    else
+        key(aberto.data()) {
+            Montagem(hoje, aberto, ambiente, navegador, { data = it }) {
+                ambiente.dia.abrir(data) { dia.value = it }
+            }
         }
-        Apoio(t(R.string.o_que_se_repete_e_o))
-        plano.itens().forEach { Sugestao(it, plano.cabeAgora(it), ambiente, navegador) }
+}
+
+@Composable
+private fun Montagem(
+    hoje: Hoje,
+    dia: DiaAberto,
+    ambiente: Ambiente,
+    navegador: Navegador,
+    aoMudarData: (LocalDate) -> Unit,
+    aoMover: () -> Unit,
+) {
+    val edicao = rememberSaveable(saver = DiaEmEdicao.Guardador) { DiaEmEdicao.de(dia) }
+    val envio = novoEnvio()
+    PaginaInterna(
+        t(R.string.reorganizar_o_dia),
+        navegador::voltar,
+        rodape = {
+            BotaoPrincipal(t(R.string.salvar), Modifier.fillMaxWidth()) {
+                ambiente.dia.salvar(
+                    envio,
+                    dia.data(),
+                    edicao.escolhas(dia.feriado()),
+                    navegador::voltar,
+                )
+            }
+        },
+    ) {
+        EscolhaDeDia(dia.data(), t(R.string.dia)) { if (it != null) aoMudarData(it) }
+        if (dia.data() == hoje.dia().data()) SoDeHoje(hoje, ambiente, navegador, aoMover)
+        EscolhasDoDiaLista(dia, edicao, navegador)
+        LinhaDoFeriado(dia.data(), dia.feriado(), navegador)
+    }
+}
+
+/** O tempo que sobra, o que ficou para trás e, à noite, o que já espera por amanhã. */
+@Composable
+private fun SoDeHoje(
+    hoje: Hoje,
+    ambiente: Ambiente,
+    navegador: Navegador,
+    aoMover: () -> Unit,
+) {
+    Apoio(
+        hoje.livreAte().orElse(null)?.let { t(R.string.voce_tem_ate_x_livre, it.hora()) }
+            ?: t(R.string.o_resto_do_dia_esta_livre)
+    )
+    if (anoiteceu(hoje, ambiente)) Amanha(hoje.amanha())
+    if (hoje.deAntes().isEmpty()) return
+    Secao(t(R.string.ficou_de_outros_dias))
+    hoje.deAntes().forEach {
+        DeOutroDia(ItemDoDia(it, hoje.dia().data()), ambiente, navegador, aoMover)
     }
 }
 
@@ -64,35 +112,26 @@ private fun Amanha(itens: List<ItemDoDia>) {
                 },
             )
         }
-    Secao(t(R.string.ainda_de_hoje))
 }
 
 @Composable
-private fun Sugestao(
+private fun DeOutroDia(
     item: ItemDoDia,
-    cabeAgora: Boolean,
     ambiente: Ambiente,
     navegador: Navegador,
+    aoMover: () -> Unit,
 ) {
     val hoje = item.dia()
     val era = item.item().plano().quando().dia().orElse(hoje)
     Cartao {
         Text(item.titulo(), style = MaterialTheme.typography.titleMedium)
-        Apoio(
-            listOfNotNull(
-                    if (cabeAgora) t(R.string.cabe_agora)
-                    else t(R.string.precisa_de_mais_tempo_livre),
-                    if (era < hoje) t(R.string.era_de_x, era.curto().lowercase()) else null,
-                )
-                .joinToString(", ")
-        )
+        Apoio(t(R.string.era_de_x, era.curto().lowercase()))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (era != hoje)
-                BotaoSuave(t(R.string.hoje), Modifier.weight(1f)) {
-                    ambiente.hoje.mover(item.id(), hoje, era)
-                }
+            BotaoSuave(t(R.string.hoje), Modifier.weight(1f)) {
+                ambiente.hoje.mover(item.id(), hoje, era, aoMover)
+            }
             BotaoSuave(t(R.string.amanha), Modifier.weight(1f)) {
-                ambiente.hoje.mover(item.id(), hoje.plusDays(1), era)
+                ambiente.hoje.mover(item.id(), hoje.plusDays(1), era, aoMover)
             }
         }
         BotaoDeTexto(t(R.string.abrir), Modifier.fillMaxWidth()) { navegador.ir(item.rota()) }

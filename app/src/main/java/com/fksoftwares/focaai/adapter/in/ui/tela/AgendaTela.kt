@@ -60,7 +60,7 @@ private val AlturaDaHora = 60.dp
 private val LarguraDaHora = 52.dp
 private val AlturaMinima = 30.dp
 
-/** Até as 4:00 do dia seguinte, onde cabe uma rotina que termina de madrugada. */
+/** Até as 4:00 do dia seguinte quando há algo de madrugada, ou mais, se ele for mais tarde. */
 private const val FIM_DA_NOITE = 28
 
 /** Para a frente, o que vem; para trás, o que já foi feito. */
@@ -139,7 +139,7 @@ private fun VemAi(
         if (tamanho == Tamanho.MES) item(key = "mes") { GradeDoMes(dias, dia) { dia = it } }
         else item(key = "semana") { FaixaDaSemana(dias, dia) { dia = it } }
         if (tamanho != Tamanho.SEMANA && aberto != null)
-            item(key = "feriado") { LinhaDoFeriado(aberto, navegador) }
+            item(key = "feriado") { LinhaDoFeriado(aberto.data(), aberto.feriado(), navegador) }
         if (tamanho == Tamanho.SEMANA) semana(dias, navegador)
         else if (aberto != null) diaAberto(aberto, tamanho, navegador)
     }
@@ -336,7 +336,8 @@ private fun LinhaDoTempo(dia: Dia, navegador: Navegador) {
     val primeira = minOf(8, doDia.minOfOrNull { it.hour } ?: 8)
     val base = dia.data().atTime(primeira, 0)
     val passaDaMeiaNoite = doDia.size < itens.size
-    val horas = (if (passaDaMeiaNoite) FIM_DA_NOITE else 24) - primeira
+    val ultima = itens.maxOfOrNull { horasDesde(dia.data(), it) + 1 } ?: 0
+    val horas = (if (passaDaMeiaNoite) maxOf(FIM_DA_NOITE, ultima) else 24) - primeira
     val colunas = distribuir(itens)
     Box(
         Modifier.fillMaxWidth().alvo("agenda-dia").requiredHeight(AlturaDaHora * horas)
@@ -364,6 +365,9 @@ private fun LinhaDoTempo(dia: Dia, navegador: Navegador) {
         if (dia.data() == LocalDate.now()) MarcaDeAgora(base)
     }
 }
+
+private fun horasDesde(data: LocalDate, item: ItemDoDia) =
+    ChronoUnit.HOURS.between(data.atStartOfDay(), item.comeca().get()).toInt()
 
 private fun distribuir(itens: List<ItemDoDia>): List<Pair<Int, Int>> {
     fun fim(item: ItemDoDia) = item.termina().orElse(item.comeca().get().plusMinutes(30))

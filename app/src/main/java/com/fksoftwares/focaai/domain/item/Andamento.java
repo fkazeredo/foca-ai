@@ -10,7 +10,9 @@ public final class Andamento {
   public enum Estado {
     ABERTO,
     FEITO,
-    PULADO
+    PULADO,
+    /** A pessoa tirou do dia antes de ele acontecer. Não é pular: não chegou a valer. */
+    FORA
   }
 
   private final LocalDate dia;
@@ -51,6 +53,15 @@ public final class Andamento {
 
   Andamento reaberto() {
     return new Andamento(dia, Estado.ABERTO, null, etapas, pista, null, adiamentos, false);
+  }
+
+  Andamento fora() {
+    return new Andamento(dia, Estado.FORA, null, etapas, pista, marcadoPara, adiamentos, false);
+  }
+
+  /** Volta ao dia com a hora que tinha. */
+  Andamento dentro() {
+    return new Andamento(dia, Estado.ABERTO, null, etapas, pista, marcadoPara, adiamentos, false);
   }
 
   Andamento com(Etapas novas) {

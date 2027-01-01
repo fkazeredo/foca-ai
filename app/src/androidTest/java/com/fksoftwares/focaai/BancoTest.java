@@ -3,6 +3,7 @@ package com.fksoftwares.focaai;
 import static org.junit.Assert.*;
 
 import android.content.Context;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 import androidx.test.core.app.ApplicationProvider;
 import com.fksoftwares.focaai.adapter.out.persistencia.*;
 import com.fksoftwares.focaai.domain.decisao.*;
@@ -16,8 +17,10 @@ import com.fksoftwares.focaai.domain.rotina.*;
 import com.fksoftwares.focaai.domain.saida.*;
 import com.fksoftwares.focaai.domain.shared.*;
 import java.time.*;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.After;
 import org.junit.Test;
 
@@ -205,7 +208,7 @@ public class BancoTest {
     var antiga =
         retrato
             .tirar()
-            .replace("\"formato\":7", "\"formato\":5")
+            .replace("\"formato\":8", "\"formato\":5")
             .replace("\"ocorrencia\":[],", "")
             .replace(
                 "\"regra\":[]", "\"regra\":[{\"id\":\"antiga\",\"centavos\":5000,\"dias\":3}]");
@@ -245,6 +248,7 @@ public class BancoTest {
     contexto.deleteDatabase("atualizacao.db");
     var antes = Banco.abrir(contexto, "atualizacao.db");
     var escrita = antes.getOpenHelper().getWritableDatabase();
+    voltarParaAVersao6(escrita);
     var criadaEm = LocalDate.now().minusDays(1).toString();
     escrita.execSQL(
         DA_VERSAO_ANTERIOR
@@ -282,6 +286,111 @@ public class BancoTest {
     contexto.deleteDatabase("atualizacao.db");
   }
 
+  @Test
+  public void atualizarMarcaAMadrugadaDasRotinasSemMexerNoResto() {
+    Context contexto = ApplicationProvider.getApplicationContext();
+    contexto.deleteDatabase("atualizacao.db");
+    var antes = Banco.abrir(contexto, "atualizacao.db");
+    var escrita = antes.getOpenHelper().getWritableDatabase();
+    voltarParaAVersao6(escrita);
+    escrita.execSQL(
+        DA_VERSAO_ANTERIOR
+            + String.join(
+                ", ",
+                linha("dormir", "SONO", "2026-12-20", "01:00", "NENHUMA", "casa", 10),
+                linha("acordar", "ACORDAR", "2026-12-20", "03:30", "NENHUMA", "casa", 10),
+                linha("reuniao", "COMPROMISSO", "2026-12-20", "10:15", "NENHUMA", "casa", 10),
+                linha("avulso", "LEMBRETE", "2026-12-28", "00:30", "NENHUMA", null, 10)));
+    escrita.execSQL(
+        "INSERT INTO registro (id, tipo, titulo, dia, quando, segundos, centavos)"
+            + " VALUES ('r1', 'FEITO', 'reuniao', '2026-12-22', '2026-12-22T10:20', 0, 0)");
+    escrita.execSQL("PRAGMA user_version = 6");
+    antes.close();
+
+    var depois = Banco.abrir(contexto, "atualizacao.db");
+    var itens = new ItemRoomAdapter(depois);
+    assertEquals(
+        Set.of("dormir"),
+        itens.todos().stream()
+            .filter(item -> item.plano().quando().madrugada())
+            .map(item -> item.id().valor())
+            .collect(Collectors.toSet()));
+    assertEquals(4, itens.todos().size());
+    assertEquals(LocalDate.of(2026, 12, 28), inicio(itens, "avulso"));
+    var registro =
+        new HistoricoRoomAdapter(depois).de(Periodo.dia(LocalDate.of(2026, 12, 22))).get(0);
+    assertEquals(LocalDate.of(2026, 12, 22), registro.doDia());
+    assertTrue(new PlanejadoRoomAdapter(depois).desde().isEmpty());
+    depois.close();
+    contexto.deleteDatabase("atualizacao.db");
+  }
+
+  /** Recria as tabelas como eram antes da versão 7 do banco. */
+  private static void voltarParaAVersao6(SupportSQLiteDatabase banco) {
+    semColunas(banco, "item", "madrugada");
+    semColunas(banco, "registro", "doDia", "assunto");
+    banco.execSQL("DROP TABLE planejado");
+    banco.execSQL("DROP TABLE fechamento");
+  }
+
+  private static void semColunas(SupportSQLiteDatabase banco, String tabela, String... colunas) {
+    var comandos = new ArrayList<String>();
+    try (var lidos =
+        banco.query(
+            "SELECT sql FROM sqlite_master WHERE tbl_name = '"
+                + tabela
+                + "' AND sql IS NOT NULL ORDER BY type DESC")) {
+      while (lidos.moveToNext()) comandos.add(lidos.getString(0));
+    }
+    var tabelaAntiga = comandos.get(0);
+    for (var coluna : colunas)
+      tabelaAntiga = tabelaAntiga.replaceFirst(", `" + coluna + "` [^,)]*", "");
+    banco.execSQL("DROP TABLE " + tabela);
+    banco.execSQL(tabelaAntiga);
+    comandos.stream().skip(1).forEach(banco::execSQL);
+  }
+
+  @Test
+  public void madrugadaEDiaForaVoltamIguais() {
+    var repositorio = new ItemRoomAdapter(banco);
+    var item =
+        Item.novo(
+            PlanoDeItem.de(TipoDeItem.REMEDIO, new Titulo("Vitamina"))
+                .quando(
+                    Quando.em(hoje, LocalTime.of(2, 0))
+                        .deMadrugada(true)
+                        .repetindo(Recorrencia.diaria())));
+    item.tirarDoDia(hoje.plusDays(1), hoje.atTime(10, 0));
+    repositorio.salvar(item);
+    var lido = repositorio.buscar(item.id()).orElseThrow();
+    assertEquals(hoje.plusDays(1).atTime(2, 0), lido.momento(hoje).orElseThrow());
+    assertTrue(lido.fora(hoje.plusDays(1)));
+    assertFalse(lido.fora(hoje));
+  }
+
+  @Test
+  public void oPlanoDeCadaDiaFicaGuardado() {
+    var repositorio = new PlanejadoRoomAdapter(banco);
+    repositorio.fechar(hoje, List.of());
+    assertEquals(hoje.plusDays(1), repositorio.desde().orElseThrow());
+    var vitamina =
+        new Planejado(
+            hoje.plusDays(1),
+            Id.novo(),
+            "Vitamina",
+            "REMEDIO",
+            "Casa",
+            hoje.plusDays(1).atTime(8, 0),
+            0,
+            true);
+    repositorio.fechar(hoje.plusDays(1), List.of(vitamina));
+    assertEquals(hoje.plusDays(1), repositorio.fechadoAte().orElseThrow());
+    var lido = repositorio.entre(hoje, hoje.plusDays(3)).get(0);
+    assertEquals(vitamina.item(), lido.item());
+    assertEquals("Casa", lido.rotina());
+    assertEquals(vitamina.previsto(), lido.previsto());
+  }
+
   private static LocalDate inicio(ItemRoomAdapter itens, String id) {
     return itens.buscar(Id.de(id)).orElseThrow().plano().quando().dia().orElseThrow();
   }
@@ -302,7 +411,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":7", "\"formato\":2")
+            .replace("\"formato\":8", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")

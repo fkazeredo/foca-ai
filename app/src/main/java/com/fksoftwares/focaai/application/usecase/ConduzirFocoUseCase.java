@@ -13,6 +13,7 @@ import com.fksoftwares.focaai.domain.foco.Alvo;
 import com.fksoftwares.focaai.domain.foco.Distracao;
 import com.fksoftwares.focaai.domain.foco.Instante;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
+import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
@@ -67,7 +68,18 @@ public final class ConduzirFocoUseCase implements ConduzirFocoPort {
   public void iniciar(Titulo titulo, Alvo alvo, MetodoDeFoco metodo) {
     RegraVioladaException.exigir(sessoes.aberta().isEmpty(), Frase.ERRO_FOCO_ABERTO);
     alvo.item().ifPresent(notificador::retirar);
+    transacao.executar(() -> anotarInicio(alvo));
     abrir(SessaoDeFoco.iniciar(titulo, alvo, metodo, relogio.instante()));
+  }
+
+  private void anotarInicio(Alvo alvo) {
+    alvo.item()
+        .flatMap(itens::buscar)
+        .ifPresent(
+            item ->
+                historico.registrar(
+                    item.registro(
+                        TipoDeRegistro.INICIADO, alvo.dia().orElseThrow(), relogio.agora())));
   }
 
   @Override

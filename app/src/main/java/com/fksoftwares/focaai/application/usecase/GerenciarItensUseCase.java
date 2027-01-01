@@ -75,7 +75,11 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     var plano = comeca ? escolhido.estreando(relogio.agora()) : escolhido;
     var item = id == null ? Item.novo(plano) : exigir(id);
     if (id != null) item.revisar(plano);
-    itens.salvar(item);
+    transacao.executar(
+        () -> {
+          itens.salvar(item);
+          anotar(item, id == null ? TipoDeRegistro.CRIADO : TipoDeRegistro.ALTERADO, hoje());
+        });
     avisos.programar();
     return item.id();
   }
@@ -105,14 +109,13 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
               .filter(registro -> resposta(registro.tipo()))
               .filter(registro -> registro.quando().toLocalDate().equals(respondido))
               .forEach(registro -> historico.excluir(registro.id()));
+          anotar(item, TipoDeRegistro.DESMARCADO, dia);
         });
     avisos.programar();
   }
 
   private boolean resposta(TipoDeRegistro tipo) {
-    return tipo == TipoDeRegistro.FEITO
-        || tipo == TipoDeRegistro.PULADO
-        || tipo == TipoDeRegistro.COMPRA_FEITA;
+    return tipo.encerra();
   }
 
   @Override
@@ -124,7 +127,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     else if (novaHora.isPresent())
       responder(() -> registrar(id, i -> i.adiar(dia, novaHora.get(), agora)));
     else if (acao == Acao.VOU_AGORA || acao == Acao.FOCO)
-      responder(() -> alterar(id, i -> i.assumir(dia, agora)));
+      responder(() -> registrar(id, i -> i.assumir(dia, agora)));
     else if (acao == Acao.COMBINADO) responder(() -> alterar(id, i -> i.combinar(dia)));
     else if (acao == Acao.PULAR) responder(() -> registrar(id, i -> i.pular(dia, agora)));
     else if (acao == Acao.SOLTAR) responder(() -> soltar(item));
@@ -152,19 +155,33 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
 
   @Override
   public void mudarDeDia(Id id, LocalDate dia) {
-    alterar(id, item -> item.mudarDeDia(dia));
+    transacao.executar(
+        () -> {
+          alterar(id, item -> item.mudarDeDia(dia));
+          anotar(exigir(id), TipoDeRegistro.MUDOU_DE_DIA, dia);
+        });
     avisos.programar();
   }
 
   @Override
   public void excluir(Id id) {
-    itens.excluir(id);
+    transacao.executar(
+        () -> {
+          itens.buscar(id).ifPresent(item -> anotar(item, TipoDeRegistro.EXCLUIDO, hoje()));
+          itens.excluir(id);
+        });
     avisos.programar();
   }
 
   @Override
   public void alternarEtapa(Id id, LocalDate dia, int indice) {
-    alterar(id, item -> item.alternarEtapa(dia, indice));
+    transacao.executar(
+        () -> {
+          alterar(id, item -> item.alternarEtapa(dia, indice));
+          var item = exigir(id);
+          if (item.etapas(dia).todas().get(indice).feita())
+            anotar(item, TipoDeRegistro.ETAPA_FEITA, dia);
+        });
   }
 
   @Override
@@ -195,6 +212,15 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
             if (item.primeiraEm(dia)) alterar(item.id(), era -> era.porEmPrimeiro(dia, false));
           if (sim) alterar(id, item -> item.porEmPrimeiro(dia, true));
         });
+  }
+
+  /** O que mudou no plano. Nenhuma tela mostra, mas explica depois o que aconteceu. */
+  private void anotar(Item item, TipoDeRegistro tipo, LocalDate dia) {
+    historico.registrar(item.registro(tipo, dia, relogio.agora()));
+  }
+
+  private LocalDate hoje() {
+    return relogio.agora().toLocalDate();
   }
 
   private void registrar(Id id, Function<Item, Registro> mudanca) {

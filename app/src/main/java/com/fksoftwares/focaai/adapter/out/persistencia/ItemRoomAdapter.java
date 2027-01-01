@@ -105,6 +105,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
                 Quando.reconstituir(
                     Colunas.data(linha.dia),
                     Colunas.hora(linha.hora),
+                    linha.madrugada,
                     id(linha.depoisDe),
                     Recorrencia.de(linha.recorrencia)))
             .avisando(Antecedencia.de(linha.notificacaoAntes, linha.alarmeAntes))
@@ -152,6 +153,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     linha.titulo = item.titulo();
     linha.dia = Colunas.texto(plano.quando().dia().orElse(null));
     linha.hora = Colunas.texto(plano.quando().hora().orElse(null));
+    linha.madrugada = plano.quando().madrugada();
     linha.depoisDe = Colunas.texto(plano.quando().depoisDe().orElse(null));
     linha.recorrencia = plano.quando().recorrencia().codigo();
     linha.rotina = Colunas.texto(plano.rotina().orElse(null));

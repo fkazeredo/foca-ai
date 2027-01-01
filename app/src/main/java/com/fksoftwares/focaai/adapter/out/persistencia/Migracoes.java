@@ -17,6 +17,33 @@ final class Migracoes {
         }
       };
 
+  /** A madrugada virou uma escolha de cada item, e o plano de cada dia passou a ser guardado. */
+  static final Migration DE_6_PARA_7 =
+      new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase banco) {
+          banco.execSQL("ALTER TABLE item ADD COLUMN `madrugada` INTEGER NOT NULL DEFAULT 0");
+          banco.execSQL("ALTER TABLE registro ADD COLUMN `doDia` TEXT");
+          banco.execSQL("ALTER TABLE registro ADD COLUMN `assunto` TEXT NOT NULL DEFAULT ''");
+          banco.execSQL(
+              "CREATE TABLE IF NOT EXISTS `planejado` (`dia` TEXT NOT NULL, `item` TEXT NOT NULL,"
+                  + " `titulo` TEXT, `assunto` TEXT, `rotina` TEXT, `previsto` TEXT,"
+                  + " `minutos` INTEGER NOT NULL, `repete` INTEGER NOT NULL,"
+                  + " PRIMARY KEY(`dia`, `item`))");
+          banco.execSQL(
+              "CREATE TABLE IF NOT EXISTS `fechamento` (`id` INTEGER NOT NULL, `desde` TEXT,"
+                  + " `ate` TEXT, PRIMARY KEY(`id`))");
+          marcarMadrugadas(banco);
+        }
+      };
+
+  /** Até a 1.9, a rotina decidia sozinha: antes das 4:00, menos Acordar, era o fim do dia. */
+  static void marcarMadrugadas(SupportSQLiteDatabase banco) {
+    banco.execSQL(
+        "UPDATE item SET madrugada = 1"
+            + " WHERE rotina IS NOT NULL AND hora < '04:00' AND tipo <> 'ACORDAR'");
+  }
+
   private static final String SOLTO_DE_MADRUGADA =
       "SELECT id FROM item WHERE rotina IS NULL AND hora < '04:00' AND dia IS NOT NULL";
   private static final String SEM_REPETICAO = "1970-01-01";

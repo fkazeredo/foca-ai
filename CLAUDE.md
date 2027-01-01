@@ -10,7 +10,9 @@ Este texto existe em dois arquivos, `AGENTS.md` e `CLAUDE.md`, e os dois são se
 - Não troque o nome de nada que já está na tela sem mostrar a proposta e receber um sim. Faça só o que foi pedido.
 - Uma ação principal por tela. Hora, data, duração e dinheiro são escolhidos por toque, nunca digitados.
 - A tela se atualiza sozinha depois de uma mudança. Nenhuma ação termina sem um resultado visível.
-- O dia vira à meia-noite, como no calendário.
+- O dia vira à meia-noite, como no calendário. Quem diz que uma hora é a madrugada do fim do dia é a pessoa, na caixa que existe em qualquer hora. O app pode sugerir, nunca decidir.
+- Tudo o que a pessoa faz, adia, pula ou abandona fica gravado, mesmo que nenhuma tela use ainda.
+- Relatório mostra fatos: sem nota, sem causa e sem zero no lugar de dado que falta. O que é pessoal só sai do app quando a pessoa marca.
 - Agenda e alarme são do próprio app. Nada lê nem escreve no calendário ou no relógio do aparelho.
 - Notificações do Modo Rua não revelam o motivo.
 
@@ -26,6 +28,7 @@ Este texto existe em dois arquivos, `AGENTS.md` e `CLAUDE.md`, e os dois são se
 ## Dados
 
 - O que a pessoa anotou nunca se perde em uma atualização. Mudança no banco tem migração e teste que abre um banco da versão anterior.
+- Toda gravação nova chama `FecharDiasPort` antes: o plano do dia que terminou não pode mudar depois.
 - Mudança no banco também muda o formato do backup, que continua lendo os anteriores.
 - Não use dados pessoais em testes, exemplos, documentos, commits ou logs.
 - O repositório é público. Chaves e senhas ficam só nos segredos do GitHub.

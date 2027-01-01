@@ -19,7 +19,6 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Tudo
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.rotina.Rotina
-import com.fksoftwares.focaai.domain.shared.Madrugada
 import java.time.LocalTime
 import java.util.Optional
 
@@ -64,7 +63,10 @@ private fun LazyListScope.umaRotina(
     val itens =
         tudo.itens
             .filter { it.plano().rotina() == Optional.of(rotina.id()) }
-            .sortedBy { ordemNaRotina(it.tipo(), it.plano().quando().hora().orElse(null)) }
+            .sortedBy {
+                val quando = it.plano().quando()
+                ordemNaRotina(quando.hora().orElse(null), quando.madrugada())
+            }
     item(key = "rotina-${rotina.id()}") {
         Column(if (primeira) Modifier.alvo("rotina") else Modifier) {
             Cabecalho(rotina, tudo, ambiente, navegador)
@@ -74,8 +76,8 @@ private fun LazyListScope.umaRotina(
                         item.titulo(),
                         detalhe = detalheNaRotina(
                             item.tipo(),
-                            item.plano().quando().hora().orElse(null),
                             item.plano().detalhes().minutos(),
+                            item.plano().quando().madrugada(),
                         ),
                         aoTocar = { navegador.ir("item/${item.id()}/${tudo.hoje}") },
                         inicio = { Selo(item.tipo().icone(), item.tipo().par()) },
@@ -101,24 +103,21 @@ private fun LazyListScope.umaRotina(
     }
 }
 
-/** O tipo, quanto dura e se já é depois da meia-noite: sem isso, 1:00 depois de 23:00 confunde. */
+/** O tipo, quanto dura e se é de madrugada: sem isso, 1:00 depois de 23:00 confunde. */
 @Composable
-fun detalheNaRotina(tipo: TipoDeItem, hora: LocalTime?, minutos: Int): String =
+fun detalheNaRotina(tipo: TipoDeItem, minutos: Int, madrugada: Boolean): String =
     listOfNotNull(
             tipo.nome(),
             if (minutos > 0) duracao(minutos.toLong()) else null,
-            if (fechaODia(tipo, hora)) t(R.string.x_na_madrugada_seguinte) else null,
+            if (madrugada) t(R.string.x_na_madrugada_seguinte) else null,
         )
         .joinToString(", ")
 
-private fun fechaODia(tipo: TipoDeItem, hora: LocalTime?) =
-    hora != null && tipo != TipoDeItem.ACORDAR && Madrugada.contem(hora)
-
 /** Na ordem em que o dia acontece: dormir à 1:00 é a última coisa, e não a primeira. */
-fun ordemNaRotina(tipo: TipoDeItem, hora: LocalTime?): Int =
+fun ordemNaRotina(hora: LocalTime?, madrugada: Boolean): Int =
     when {
         hora == null -> Int.MAX_VALUE
-        fechaODia(tipo, hora) -> hora.toSecondOfDay() + 24 * 3600
+        madrugada -> hora.toSecondOfDay() + 24 * 3600
         else -> hora.toSecondOfDay()
     }
 

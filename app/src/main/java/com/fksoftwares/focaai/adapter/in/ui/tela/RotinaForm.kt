@@ -23,6 +23,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
 import com.fksoftwares.focaai.application.port.`in`.ItemDaRotina
 import com.fksoftwares.focaai.domain.item.Item
+import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.item.Vocabulario
 import com.fksoftwares.focaai.domain.rotina.Rotina
 import com.fksoftwares.focaai.domain.shared.Id
@@ -95,11 +96,15 @@ private fun Montagem(
     var sugestao by rememberSaveable { mutableStateOf("") }
     val envio = novoEnvio()
     val posicao = editando
+    val acordar =
+        itens.firstOrNull { it.tipoAtual() == TipoDeItem.ACORDAR }?.horaAtual()
+    itens.forEach { it.acordar = acordar }
     if (posicao != null) {
         val rascunho =
             rememberSaveable(posicao, saver = Rascunho.salvo(cadastro.vocabulario)) {
                 itens.getOrNull(posicao)?.copia() ?: novoItem(sugestao, cadastro.vocabulario)
             }
+        rascunho.acordar = acordar
         EditorDeItem(
             if (posicao < itens.size) t(R.string.editar_item) else t(R.string.novo_item),
             t(R.string.o_que_acontece_nessa_hora),
@@ -250,11 +255,11 @@ private fun ItensDaRotina(
         Apoio(t(R.string.escreva_o_que_acontece_e_a))
         return
     }
-    GrupoDeLinhas(itens.sortedBy { ordemNaRotina(it.tipoAtual(), it.horaAtual()) }) { item ->
+    GrupoDeLinhas(itens.sortedBy { ordemNaRotina(it.horaAtual(), it.madrugadaAtual()) }) { item ->
         val tipo = item.tipoAtual()
         Linha(
             item.titulo(),
-            detalhe = detalheNaRotina(tipo, item.horaAtual(), item.minutosAtuais()),
+            detalhe = detalheNaRotina(tipo, item.minutosAtuais(), item.madrugadaAtual()),
             aoTocar = { aoAbrir(item) },
             inicio = { Selo(tipo.icone(), tipo.par()) },
             fim = {

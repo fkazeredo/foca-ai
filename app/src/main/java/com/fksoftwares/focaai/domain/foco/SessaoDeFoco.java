@@ -76,7 +76,8 @@ public final class SessaoDeFoco {
                 titulo(),
                 civil(agora.epoch()))
             .durando(segundos);
-    return Optional.of(alvo.item().map(registro::sobre).orElse(registro));
+    var doAlvo = alvo.item().map(registro::sobre).orElse(registro);
+    return Optional.of(alvo.dia().map(doAlvo::doDia).orElse(doAlvo));
   }
 
   public SessaoDeFoco descansar(Instante agora) {

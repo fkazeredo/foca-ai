@@ -16,6 +16,7 @@ public final class AvisosReceiver extends BroadcastReceiver {
     var pendente = goAsync();
     app.executar(
         () -> {
+          app.casos().dias.fechar();
           switch (intent.getAction()) {
             case AvisoIntent.ENTREGAR:
               avisos.entregar(aviso);

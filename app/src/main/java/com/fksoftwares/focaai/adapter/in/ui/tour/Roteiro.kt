@@ -129,7 +129,7 @@ val Passos =
         ),
         Passo(
             R.string.quando_travar_abra_apoio,
-            R.string.ele_fica_no_meio_do_menu,
+            R.string.ele_fica_no_menu_embaixo_e,
             "aba-apoio",
             Hoje,
         ),
@@ -152,8 +152,14 @@ val Passos =
             Quadro("regras"),
         ),
         Passo(
+            R.string.relatorios_mostra_a_sua_evolucao,
+            R.string.o_que_estava_planejado_e_o,
+            "aba-relatorios",
+            Hoje,
+        ),
+        Passo(
             R.string.ajustes_fica_no_topo,
-            R.string.nas_cinco_abas_no_mesmo_lugar,
+            R.string.em_todas_as_abas_no_mesmo,
             "ajustes",
             Hoje,
         ),

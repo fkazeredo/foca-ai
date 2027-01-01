@@ -39,12 +39,14 @@ import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Prioridade
 import com.fksoftwares.focaai.domain.shared.Recorrencia
+import java.time.LocalDate
 import java.time.LocalTime
 
 /**
  * Anotar qualquer coisa. Escrever já basta: o app sugere o tipo e mostra só os campos dele.
  *
- * @param argumentos vazio, "tipo/NOME" ou "editar/ID", com o novo tipo no fim se ele for mudar
+ * @param argumentos vazio, "tipo/NOME", "dia/DATA" ou "editar/ID", com o novo tipo no fim se ele
+ *   for mudar
  */
 @Composable
 fun AnotarTela(
@@ -61,12 +63,21 @@ fun AnotarTela(
     if (cadastro.item?.id()?.valor() != editando) return
     val rascunho =
         rememberSaveable(saver = Rascunho.salvo(cadastro.vocabulario)) {
-            val tipo = if (editando == null) valor else argumentos.getOrNull(2)
+            val tipo =
+                when (argumentos.firstOrNull()) {
+                    "tipo" -> valor
+                    "editar" -> argumentos.getOrNull(2)
+                    else -> null
+                }
             val palavras = cadastro.vocabulario
             val rascunho =
                 cadastro.item?.let { Rascunho.de(it, palavras) } ?: Rascunho(palavras)
             rascunho.apply {
                 if (tipo != null) this.tipo = TipoDeItem.valueOf(tipo)
+                if (argumentos.firstOrNull() == "dia") {
+                    dia = LocalDate.parse(valor)
+                    quando = ESCOLHER
+                }
             }
         }
     val envio = novoEnvio()
@@ -288,8 +299,22 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
 /** Para o que tem um dia: a hora em que o app chama. */
 @Composable
 private fun AvisarAs(rascunho: Rascunho, cadastro: Cadastro) =
-    EscolhaDeHora(t(R.string.avisar_as), rascunho.horaAtual() ?: cadastro.ritmo.manha()) {
-        rascunho.hora = it
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        EscolhaDeHora(t(R.string.avisar_as), rascunho.horaAtual() ?: cadastro.ritmo.manha()) {
+            rascunho.hora = it
+        }
+        CaixaDeMadrugada(rascunho, rascunho.horaAtual() ?: cadastro.ritmo.manha())
+    }
+
+/** Existe para qualquer hora e qualquer tipo. Quem diz o que é madrugada é a pessoa. */
+@Composable
+private fun CaixaDeMadrugada(rascunho: Rascunho, hora: LocalTime) =
+    CaixaDeMadrugada(
+        rascunho.madrugadaAtual(),
+        hora,
+        rascunho.diaAtual().takeIf { rascunho.rotina == null },
+    ) {
+        rascunho.madrugada = it
     }
 
 /** O que só algumas tarefas usam. Já abre quando algo aqui dentro foi preenchido. */
@@ -434,6 +459,7 @@ private fun DiaEHora(rascunho: Rascunho, rotulo: String, horaOpcional: Boolean =
         rascunho.hora = it
         if (rascunho.dia == null) rascunho.dia = rascunho.diaAtual()
     }
+    rascunho.horaAtual()?.let { CaixaDeMadrugada(rascunho, it) }
     if (!naRotina)
         EscolhaDeRepeticao(
             rascunho.repeticaoAtual(),
@@ -467,21 +493,33 @@ private fun Ida(rascunho: Rascunho) {
 @Composable
 private fun MaisHorarios(rascunho: Rascunho) {
     var escolhendo by remember { mutableStateOf(false) }
-    if (rascunho.maisHoras.isNotEmpty())
-        GrupoDeLinhas(rascunho.maisHoras) { hora ->
+    rascunho.maisHoras.forEach { horario ->
+        GrupoDeLinhas(listOf(horario)) {
             Linha(
-                hora.texto(),
+                it.hora.texto(),
                 fim = {
-                    IconButton({ rascunho.maisHoras = rascunho.maisHoras - hora }) {
-                        Icon(Icons.Rounded.Close, t(R.string.tirar_x, hora.texto()))
+                    IconButton({ rascunho.maisHoras = rascunho.maisHoras - it }) {
+                        Icon(Icons.Rounded.Close, t(R.string.tirar_x, it.hora.texto()))
                     }
                 },
             )
         }
+        CaixaDeMadrugada(
+            horario.madrugada,
+            horario.hora,
+            rascunho.diaAtual().takeIf { rascunho.rotina == null },
+        ) { sim ->
+            rascunho.maisHoras =
+                rascunho.maisHoras.map { if (it == horario) it.copy(madrugada = sim) else it }
+        }
+    }
     BotaoDeTexto(t(R.string.mais_um_horario)) { escolhendo = true }
     if (escolhendo)
         DialogoDeHora(t(R.string.mais_um_horario), LocalTime.of(20, 0), { escolhendo = false }) {
-            rascunho.maisHoras = (rascunho.maisHoras + it).distinct().sorted()
+            val novo = Horario(it, rascunho.sugereMadrugada(it))
+            rascunho.maisHoras =
+                (rascunho.maisHoras + novo).distinctBy { horario -> horario.hora }
+                    .sortedBy { horario -> horario.hora }
             escolhendo = false
         }
 }

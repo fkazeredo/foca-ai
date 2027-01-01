@@ -3,10 +3,12 @@ package com.fksoftwares.focaai.application.usecase;
 import com.fksoftwares.focaai.application.port.in.GerenciarRotinasPort;
 import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
 import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
+import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.TransacaoPort;
+import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
 import com.fksoftwares.focaai.domain.shared.Frase;
@@ -22,6 +24,7 @@ import java.util.stream.Collectors;
 public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
   private final RotinaRepositoryPort rotinas;
   private final ItemRepositoryPort itens;
+  private final HistoricoRepositoryPort historico;
   private final RelogioPort relogio;
   private final TransacaoPort transacao;
   private final ProgramarAvisosPort avisos;
@@ -29,11 +32,13 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
   public GerenciarRotinasUseCase(
       RotinaRepositoryPort rotinas,
       ItemRepositoryPort itens,
+      HistoricoRepositoryPort historico,
       RelogioPort relogio,
       TransacaoPort transacao,
       ProgramarAvisosPort avisos) {
     this.rotinas = rotinas;
     this.itens = itens;
+    this.historico = historico;
     this.relogio = relogio;
     this.transacao = transacao;
     this.avisos = avisos;
@@ -86,8 +91,10 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
     var ficam =
         menos.stream().flatMap(item -> item.id().stream()).collect(Collectors.toSet());
     for (var item : itens.todos())
-      if (item.plano().rotina().equals(Optional.of(rotina)) && !ficam.contains(item.id()))
+      if (item.plano().rotina().equals(Optional.of(rotina)) && !ficam.contains(item.id())) {
+        anotar(item, TipoDeRegistro.EXCLUIDO);
         itens.excluir(item.id());
+      }
   }
 
   /** Cada item sabe o seu primeiro dia; um remédio desta madrugada ainda é da noite de ontem. */
@@ -99,7 +106,14 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
     var existente = novo.id().flatMap(itens::buscar);
     var plano = novo.plano().naRotina(rotina).estreando(relogio.agora());
     existente.ifPresent(item -> item.revisar(plano));
-    itens.salvar(existente.orElseGet(() -> Item.novo(plano)));
+    var item = existente.orElseGet(() -> Item.novo(plano));
+    itens.salvar(item);
+    anotar(item, existente.isEmpty() ? TipoDeRegistro.CRIADO : TipoDeRegistro.ALTERADO);
+  }
+
+  private void anotar(Item item, TipoDeRegistro tipo) {
+    var agora = relogio.agora();
+    historico.registrar(item.registro(tipo, agora.toLocalDate(), agora));
   }
 
   private Rotina exigir(Id id) {

@@ -49,11 +49,17 @@ public final class Item {
 
   /** Um item já respondido fica no dia da resposta, mesmo que o plano mude depois. */
   public boolean acontece(LocalDate dia, Rotinas rotinas) {
+    if (fora(dia)) return false;
     var andamento = andamentos.get(chave(dia));
     if (andamento != null && andamento.estado() != Andamento.Estado.ABERTO)
       return plano.repete() || diaDaResposta(andamento).equals(dia);
-    if (plano.rotina().isPresent())
-      return !dia.isBefore(inicio()) && rotinas.vale(plano.rotina().get(), dia);
+    return cabeEm(dia)
+        && plano.rotina().map(rotina -> rotinas.vale(rotina, dia)).orElse(true);
+  }
+
+  /** O dia é dele, se a rotina valer. Não olha o que a pessoa já respondeu nem o que tirou. */
+  public boolean cabeEm(LocalDate dia) {
+    if (plano.rotina().isPresent()) return !dia.isBefore(inicio());
     return plano.quando().dia().isPresent() && plano.quando().recorrencia().ocorre(inicio(), dia);
   }
 
@@ -76,9 +82,41 @@ public final class Item {
   /** Ficou aberto em um dia que já passou. O que se repete não acumula. */
   public boolean atrasado(LocalDate hoje) {
     return !plano.repete()
-        && aberto(hoje)
+        && (aberto(hoje) || fora(hoje))
         && plano.tipo().pedeResposta()
         && plano.quando().dia().filter(dia -> dia.isBefore(hoje)).isPresent();
+  }
+
+  public boolean fora(LocalDate dia) {
+    return noDia(dia).estado() == Andamento.Estado.FORA;
+  }
+
+  /** Só neste dia. O que não se repete continua guardado, à espera de outra data. */
+  public Registro tirarDoDia(LocalDate dia, LocalDateTime agora) {
+    exigirAberto(dia);
+    guardar(noDia(dia).fora());
+    return registro(TipoDeRegistro.FORA_DO_DIA, dia, agora);
+  }
+
+  public void voltarAoDia(LocalDate dia) {
+    if (fora(dia)) guardar(noDia(dia).dentro());
+  }
+
+  /** Vale só para este dia. Nulo devolve a hora planejada. */
+  public void mudarAHora(LocalDate dia, LocalDateTime quando) {
+    exigirAberto(dia);
+    guardar(noDia(dia).marcado(quando));
+  }
+
+  /** A hora escolhida só para este dia, sem contar o que foi adiado. */
+  public Optional<LocalDateTime> horaDesteDia(LocalDate dia) {
+    return noDia(dia).adiamentos() == 0 ? noDia(dia).marcadoPara() : Optional.empty();
+  }
+
+  /** Desfaz o que a pessoa escolheu só para este dia. Respostas e adiamentos ficam. */
+  public void comoDeCostume(LocalDate dia) {
+    voltarAoDia(dia);
+    if (aberto(dia) && horaDesteDia(dia).isPresent()) guardar(noDia(dia).marcado(null));
   }
 
   public boolean semData() {
@@ -91,7 +129,7 @@ public final class Item {
     contarDose();
     var tipo =
         plano.tipo() == TipoDeItem.DESEJO ? TipoDeRegistro.COMPRA_FEITA : TipoDeRegistro.FEITO;
-    return registro(tipo, agora).custando(plano.detalhes().valor());
+    return registro(tipo, dia, agora).custando(plano.detalhes().valor());
   }
 
   private void contarDose() {
@@ -113,7 +151,7 @@ public final class Item {
   public Registro pular(LocalDate dia, LocalDateTime agora) {
     exigirAberto(dia);
     guardar(noDia(dia).respondido(Andamento.Estado.PULADO, agora));
-    return registro(TipoDeRegistro.PULADO, agora);
+    return registro(TipoDeRegistro.PULADO, dia, agora);
   }
 
   /** Desistir também é uma decisão, e entra no histórico. */
@@ -121,7 +159,8 @@ public final class Item {
     return registro(
         plano.tipo() == TipoDeItem.DESEJO
             ? TipoDeRegistro.COMPRA_DESCARTADA
-            : TipoDeRegistro.PULADO,
+            : TipoDeRegistro.ABANDONADO,
+        plano.repete() ? agora.toLocalDate() : plano.quando().dia().orElse(agora.toLocalDate()),
         agora);
   }
 
@@ -133,9 +172,10 @@ public final class Item {
   }
 
   /** A pessoa disse que vai fazer: a próxima conversa é para saber se deu certo. */
-  public void assumir(LocalDate dia, LocalDateTime agora) {
+  public Registro assumir(LocalDate dia, LocalDateTime agora) {
     exigirAberto(dia);
     guardar(noDia(dia).marcado(cheio(agora)));
+    return registro(TipoDeRegistro.INICIADO, dia, agora);
   }
 
   /** A pessoa respondeu ao aviso antes: o alarme antes não precisa mais tocar. */
@@ -151,13 +191,20 @@ public final class Item {
   public Registro adiar(LocalDate dia, LocalDateTime para, LocalDateTime agora) {
     exigirAberto(dia);
     exigir(para.isAfter(agora), Frase.ERRO_HORA_PASSOU);
-    if (!plano.repete()) levarPara(para.toLocalDate());
+    if (!plano.repete()) levarPara(diaDe(para));
     guardar(noDia(dia).adiado(cheio(para)));
-    return registro(TipoDeRegistro.ADIAMENTO, agora);
+    return registro(TipoDeRegistro.ADIAMENTO, dia, agora);
+  }
+
+  /** À 1:30, o que é da madrugada continua sendo do dia que está terminando. */
+  private LocalDate diaDe(LocalDateTime quando) {
+    boolean madrugada = plano.quando().madrugada() && quando.getHour() < 12;
+    return quando.toLocalDate().minusDays(madrugada ? 1 : 0);
   }
 
   public void mudarDeDia(LocalDate novo) {
     exigir(!plano.repete(), Frase.ERRO_REPETIDO_NAO_MUDA);
+    voltarAoDia(novo);
     exigirAberto(novo);
     levarPara(novo);
     guardar(noDia(novo).marcado(null));
@@ -229,7 +276,9 @@ public final class Item {
       andamentos.values().removeIf(andamento -> andamento.estado() == Andamento.Estado.ABERTO);
       return;
     }
-    boolean mudouAHora = !era.quando().hora().equals(novo.quando().hora());
+    boolean mudouAHora =
+        !era.quando().hora().equals(novo.quando().hora())
+            || era.quando().madrugada() != novo.quando().madrugada();
     for (var andamento : List.copyOf(andamentos.values()))
       if (andamento.estado() == Andamento.Estado.ABERTO) {
         var com = andamento.com(andamento.etapas().trocarPor(novo.etapas()));
@@ -240,7 +289,7 @@ public final class Item {
   /** A hora combinada por último, ou a planejada. */
   public Optional<LocalDateTime> momento(LocalDate dia) {
     var marcado = noDia(dia).marcadoPara();
-    return marcado.isPresent() ? marcado : plano.momento(dia);
+    return marcado.isPresent() ? marcado : plano.quando().momento(dia);
   }
 
   /** Combinar outra hora em cima da hora dispensa o aviso antes. */
@@ -267,8 +316,9 @@ public final class Item {
     return aberto(dia) ? new Chamadas(this, dia, ritmo).todas() : List.of();
   }
 
-  private Registro registro(TipoDeRegistro tipo, LocalDateTime agora) {
-    return Registro.de(tipo, titulo(), agora).sobre(id);
+  /** Um fato sobre este item, com o dia a que ele pertence. */
+  public Registro registro(TipoDeRegistro tipo, LocalDate dia, LocalDateTime agora) {
+    return Registro.de(tipo, titulo(), agora).sobre(id).doDia(dia).sobreUm(tipo().name());
   }
 
   private static LocalDateTime cheio(LocalDateTime instante) {

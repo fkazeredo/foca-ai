@@ -28,7 +28,14 @@ public final class Panorama {
     return periodo;
   }
 
+  /** O que aconteceu. Mudanças no plano ficam só em {@link #todos}. */
   public List<Registro> registros() {
+    return registros.stream()
+        .filter(registro -> registro.tipo().aparece())
+        .collect(Collectors.toList());
+  }
+
+  public List<Registro> todos() {
     return registros;
   }
 
