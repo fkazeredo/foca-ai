@@ -26,11 +26,14 @@ import com.fksoftwares.focaai.configuration.CasosDeUso
 import com.fksoftwares.focaai.configuration.PortasEmMemoria
 import com.fksoftwares.focaai.domain.foco.Instante
 import com.fksoftwares.focaai.domain.preferencia.Preferencias
+import com.fksoftwares.focaai.domain.shared.Frase
+import com.fksoftwares.focaai.domain.shared.RegraVioladaException
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+private const val SENHA_ERRADA = "errada-1234"
 private const val ARQUIVO = "content://exemplo/foca_ai_backup.foca"
 
 /** Quem acabou de instalar de novo ainda não digitou senha nenhuma. */
@@ -55,6 +58,7 @@ class CopiaTest {
             }
 
             override fun restaurarCopia(origem: String, senha: CharArray) {
+                RegraVioladaException.exigir(String(senha) != SENHA_ERRADA, Frase.ERRO_SENHA_OU_ARQUIVO)
                 restaurados += origem to String(senha)
             }
         }
@@ -124,5 +128,16 @@ class CopiaTest {
         tela.onNodeWithText("Restaurar este backup").performScrollTo().performClick()
         tela.waitForIdle()
         assertEquals(listOf(ARQUIVO to "exemplo-1234"), restaurados)
+        tela.onNodeWithText("Seus dados voltaram").assertExists()
+    }
+
+    @Test
+    fun aSenhaErradaApareceNaTela() {
+        abrir()
+        tela.onNodeWithText("Escolher um backup").performScrollTo().performClick()
+        tela.onNodeWithText("Senha deste backup").performScrollTo().performTextInput(SENHA_ERRADA)
+        tela.onNodeWithText("Restaurar este backup").performScrollTo().performClick()
+        tela.onNodeWithText("Não deu para restaurar").assertExists()
+        assertEquals("", tela.defeitosDeLayout().joinToString("\n"))
     }
 }

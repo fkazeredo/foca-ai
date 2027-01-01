@@ -281,9 +281,15 @@ class FluxoTest {
         tocar("Backup")
         esperar("Senha com pelo menos 10 caracteres")
         app.onNodeWithText("Senha com pelo menos 10 caracteres").performTextInput("exemplo-1234")
-        assertTrue(app.onAllNodesWithText("exemplo-1234").fetchSemanticsNodes().isEmpty())
+        fun visivel() =
+            app.onNodeWithText("Senha com pelo menos 10 caracteres")
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.EditableText]
+                .text
+        assertEquals("•".repeat(12), visivel())
         app.onNodeWithContentDescription("Mostrar a senha").performClick()
-        esperar("exemplo-1234")
+        app.waitForIdle()
+        assertEquals("exemplo-1234", visivel())
         semDefeitos()
         app.onNodeWithContentDescription("Esconder a senha").performClick()
         app.onNodeWithContentDescription("Mostrar a senha").assertExists()

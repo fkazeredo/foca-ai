@@ -41,6 +41,7 @@ import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.AjustesViewModel
+import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.AjustesViewModel.Restauracao
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.preferencia.Preferencias
 import com.fksoftwares.focaai.domain.preferencia.Preferencias.Tema
@@ -400,7 +401,7 @@ fun CopiaTela(ambiente: Ambiente, navegador: Navegador) {
             criar.launch("foca_ai_backup.foca")
         }
         ambiente.ajustes.copiaConferida().observar()?.let { CopiaConferida(Uri.parse(it)) }
-        Restauracao(ambiente, senha)
+        Restaurar(ambiente, navegador, senha)
     }
 }
 
@@ -424,12 +425,13 @@ private fun nomeDoArquivo(contexto: Context, arquivo: Uri): String =
 
 /** Primeiro o arquivo, depois a senha dele: o botão de escolher abre sempre. */
 @Composable
-private fun Restauracao(ambiente: Ambiente, jaDigitada: String) {
+private fun Restaurar(ambiente: Ambiente, navegador: Navegador, jaDigitada: String) {
     var arquivo by rememberSaveable { mutableStateOf<String?>(null) }
     var senha by remember { mutableStateOf("") }
     val escolher =
         rememberLauncherForActivityResult(OpenDocument()) {
             if (it != null) {
+                ambiente.ajustes.esquecerRestauracao()
                 arquivo = it.toString()
                 senha = jaDigitada
             }
@@ -442,11 +444,23 @@ private fun Restauracao(ambiente: Ambiente, jaDigitada: String) {
     val origem = arquivo ?: return
     Apoio(t(R.string.arquivo_escolhido_agora_digite_a_senha))
     CampoDeSenha(senha, t(R.string.senha_deste_backup)) { senha = it }
+    val andamento = ambiente.ajustes.restauracao().observar()
+    val restaurando = andamento == Restauracao.EM_ANDAMENTO
     BotaoPrincipal(
-        t(R.string.restaurar_este_backup),
+        if (restaurando) t(R.string.restaurando) else t(R.string.restaurar_este_backup),
         Modifier.fillMaxWidth(),
-        ativo = senha.length >= TAMANHO_DA_SENHA,
+        ativo = senha.length >= TAMANHO_DA_SENHA && !restaurando,
     ) {
         ambiente.ajustes.restaurarCopia(origem, senha)
     }
+    if (andamento == Restauracao.PRONTA)
+        Destaque {
+            Text(t(R.string.seus_dados_voltaram), style = MaterialTheme.typography.titleMedium)
+            BotaoSuave(t(R.string.ver_hoje)) { navegador.aba("hoje") }
+        }
+    if (andamento == Restauracao.RECUSADA)
+        Destaque {
+            Text(t(R.string.nao_deu_para_restaurar), style = MaterialTheme.typography.titleMedium)
+            Text(t(R.string.a_senha_nao_e_a_deste))
+        }
 }

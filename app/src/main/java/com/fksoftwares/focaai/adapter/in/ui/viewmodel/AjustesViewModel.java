@@ -15,10 +15,18 @@ import java.time.LocalDateTime;
 import java.util.function.UnaryOperator;
 
 public final class AjustesViewModel {
+  /** Em que ponto está a volta de um backup. */
+  public enum Restauracao {
+    EM_ANDAMENTO,
+    PRONTA,
+    RECUSADA,
+  }
+
   private final Ambiente ambiente;
   private final CasosDeUso casos;
   private final MutableLiveData<Preferencias> preferencias = new MutableLiveData<>();
   private final MutableLiveData<String> copiaConferida = new MutableLiveData<>();
+  private final MutableLiveData<Restauracao> restauracao = new MutableLiveData<>();
   private String senhaDaCopia = "";
 
   AjustesViewModel(Ambiente ambiente, CasosDeUso casos) {
@@ -76,12 +84,30 @@ public final class AjustesViewModel {
   }
 
   public void restaurarCopia(String origem, String senha) {
+    restauracao.setValue(Restauracao.EM_ANDAMENTO);
     ambiente.fazer(
-        () -> casos.copia.restaurar(origem, senha.toCharArray()),
+        () -> {
+          try {
+            casos.copia.restaurar(origem, senha.toCharArray());
+          } catch (RuntimeException falha) {
+            restauracao.postValue(Restauracao.RECUSADA);
+            throw falha;
+          }
+        },
         () -> {
           preferencias.setValue(atuais());
-          ambiente.avisar(R.string.dados_restaurados);
+          restauracao.setValue(Restauracao.PRONTA);
         });
+  }
+
+  /** Nulo enquanto nenhum backup foi aberto para restaurar. */
+  public LiveData<Restauracao> restauracao() {
+    return restauracao;
+  }
+
+  /** Outro arquivo foi escolhido: o resultado do anterior sai da tela. */
+  public void esquecerRestauracao() {
+    restauracao.setValue(null);
   }
 
   /** Um lembrete de verdade no próximo minuto, com todos os jeitos de chamar. */
