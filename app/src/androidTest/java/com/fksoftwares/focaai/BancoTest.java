@@ -64,7 +64,7 @@ public class BancoTest {
     assertEquals("Falta o anexo", lida.pista(hoje));
     assertEquals("Enviar", lida.etapas(hoje).proxima().orElseThrow());
     assertEquals(Antecedencia.de(20, 0), lida.plano().antecedencia());
-    assertEquals("Conferir o anexo", lida.descricao());
+    assertEquals("Conferir o anexo", lida.plano().detalhes().descricao());
     assertEquals(Prioridade.ALTA, lida.plano().detalhes().prioridade());
     assertEquals(
         MetodoDeFoco.personalizado(40, 8, 3), lida.plano().detalhes().metodo().orElseThrow());
@@ -302,7 +302,7 @@ public class BancoTest {
                     + vitamina.id()
                     + "\",\"posicao\":0,\"miligramas\":\"75\",\"unidades\":2}]");
     retrato.recolocar(daA2);
-    assertEquals("2 x 75 mg", itens.buscar(vitamina.id()).orElseThrow().descricao());
+    assertEquals("2 x 75 mg", itens.buscar(vitamina.id()).orElseThrow().plano().detalhes().descricao());
     assertEquals(List.of("Vitamina"), new RemedioEmFaltaRoomAdapter(banco).todos());
   }
 
@@ -488,8 +488,8 @@ public class BancoTest {
     assertEquals(2, itens.todos().size());
     assertEquals(
         "Com comida\n1 x 75 mg + 2 x 37,5 mg",
-        itens.buscar(Id.de("vitamina")).orElseThrow().descricao());
-    assertEquals("", itens.buscar(Id.de("colirio")).orElseThrow().descricao());
+        itens.buscar(Id.de("vitamina")).orElseThrow().plano().detalhes().descricao());
+    assertEquals("", itens.buscar(Id.de("colirio")).orElseThrow().plano().detalhes().descricao());
     assertEquals(List.of("Vitamina"), new RemedioEmFaltaRoomAdapter(depois).todos());
     try (var sobras =
         depois.query(
