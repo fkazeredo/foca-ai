@@ -33,6 +33,7 @@ import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
 import java.time.LocalDate
 import java.time.LocalDateTime
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -117,6 +118,12 @@ class FluxoTest {
     private fun semDefeitos() {
         app.waitForIdle()
         assertEquals("", app.defeitosDeLayout().distinct().joinToString("\n"))
+    }
+
+    /** O banco é um só: o que um teste anota não pode ocupar a tela do seguinte. */
+    @After
+    fun limpar() {
+        casos().itens.listar().forEach { casos().itens.excluir(it.id()) }
     }
 
     private fun casos() = FocaAiApplication.de(app.activity).casos()
@@ -300,7 +307,6 @@ class FluxoTest {
     @Test
     fun puxarHojeMostraOQueMudouPorFora() {
         comecar()
-        casos().itens.listar().forEach { casos().itens.excluir(it.id()) }
         casos()
             .itens
             .salvar(
