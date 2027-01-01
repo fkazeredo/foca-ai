@@ -6,12 +6,11 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
 @Database(
-    version = 8,
+    version = 9,
     exportSchema = false,
     entities = {
       Tabelas.ItemLinha.class,
-      Tabelas.DoseLinha.class,
-      Tabelas.EstoqueLinha.class,
+      Tabelas.RemedioEmFaltaLinha.class,
       Tabelas.SobreposicaoLinha.class,
       Tabelas.AndamentoLinha.class,
       Tabelas.EtapaLinha.class,
@@ -34,7 +33,7 @@ import androidx.room.RoomDatabase;
 public abstract class Banco extends RoomDatabase {
   abstract ItemDao itens();
 
-  abstract EstoqueDao estoques();
+  abstract RemedioEmFaltaDao remediosEmFalta();
 
   abstract SobreposicaoDao sobreposicoes();
 
@@ -63,9 +62,20 @@ public abstract class Banco extends RoomDatabase {
 
   public static Banco abrir(Context contexto, String arquivo) {
     return Room.databaseBuilder(contexto, Banco.class, arquivo)
-        .addMigrations(Migracoes.DE_5_PARA_6, Migracoes.DE_6_PARA_7, Migracoes.DE_7_PARA_8)
+        .addMigrations(
+            Migracoes.DE_5_PARA_6,
+            Migracoes.DE_6_PARA_7,
+            Migracoes.DE_7_PARA_8,
+            Migracoes.de8Para9(diasDeSobra(contexto)))
         .fallbackToDestructiveMigrationFrom(true, 1, 2, 3, 4)
         .build();
+  }
+
+  /** Uma preferência que só a 2.0.0 gravou. */
+  private static int diasDeSobra(Context contexto) {
+    return contexto
+        .getSharedPreferences("preferencias", Context.MODE_PRIVATE)
+        .getInt("estoqueDias", Migracoes.DIAS_DE_SOBRA);
   }
 
   public static Banco temporario(Context contexto) {

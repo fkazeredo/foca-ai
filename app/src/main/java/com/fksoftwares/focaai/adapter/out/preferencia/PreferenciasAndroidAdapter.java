@@ -3,16 +3,12 @@ package com.fksoftwares.focaai.adapter.out.preferencia;
 import android.content.Context;
 import android.content.SharedPreferences;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
-import com.fksoftwares.focaai.domain.estoque.AvisoDeEstoque;
 import com.fksoftwares.focaai.domain.item.Antecedencia;
 import com.fksoftwares.focaai.domain.preferencia.Preferencias;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Ritmo;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public final class PreferenciasAndroidAdapter implements PreferenciasPort {
   private final SharedPreferences dados;
@@ -45,10 +41,6 @@ public final class PreferenciasAndroidAdapter implements PreferenciasPort {
                     hora("noite", padrao.ritmo().noite()),
                     dados.getInt("intervalo", padrao.ritmo().intervalo()),
                     dados.getInt("vezes", padrao.ritmo().vezes())))
-            .comAvisoDeEstoque(
-                new AvisoDeEstoque(
-                    dados.getInt("estoqueDias", padrao.avisoDeEstoque().dias()),
-                    horarios("estoqueHorarios", padrao.avisoDeEstoque().horarios())))
             .comBackupEm(data("ultimoBackup"));
     return dados.getBoolean("tourVisto", padrao.tourVisto()) ? lidas.comTourVisto() : lidas;
   }
@@ -58,23 +50,16 @@ public final class PreferenciasAndroidAdapter implements PreferenciasPort {
     return texto == null ? null : LocalDate.parse(texto);
   }
 
-  private List<LocalTime> horarios(String nome, List<LocalTime> padrao) {
-    var texto = dados.getString(nome, null);
-    if (texto == null) return padrao;
-    return Stream.of(texto.split(","))
-        .filter(hora -> !hora.isEmpty())
-        .map(LocalTime::parse)
-        .collect(Collectors.toList());
-  }
-
   private LocalTime hora(String nome, LocalTime padrao) {
     return LocalTime.parse(dados.getString(nome, padrao.toString()));
   }
 
+  /** Regrava tudo: o que uma versão deixou de usar não fica para trás. */
   @Override
   public void salvar(Preferencias preferencias) {
     dados
         .edit()
+        .clear()
         .putString("tema", preferencias.tema().name())
         .putBoolean("coresDoAparelho", preferencias.coresDoAparelho())
         .putString(
@@ -91,12 +76,6 @@ public final class PreferenciasAndroidAdapter implements PreferenciasPort {
         .putString("noite", preferencias.ritmo().noite().toString())
         .putInt("intervalo", preferencias.ritmo().intervalo())
         .putInt("vezes", preferencias.ritmo().vezes())
-        .putInt("estoqueDias", preferencias.avisoDeEstoque().dias())
-        .putString(
-            "estoqueHorarios",
-            preferencias.avisoDeEstoque().horarios().stream()
-                .map(LocalTime::toString)
-                .collect(Collectors.joining(",")))
         .putString(
             "ultimoBackup", preferencias.ultimoBackup().map(LocalDate::toString).orElse(null))
         .apply();

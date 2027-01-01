@@ -304,10 +304,6 @@ public final class Item {
         .count();
   }
 
-  public void tomar(Dose dose) {
-    plano = plano.com(plano.detalhes().tomando(dose));
-  }
-
   public void ajustarEstimativa(int minutos) {
     plano = plano.com(plano.detalhes().durando(minutos));
   }

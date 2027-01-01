@@ -17,12 +17,9 @@
     <string name="formato_data">d \'de\' MMMM</string>
     <string name="formato_dia_curto">EEE, d \'de\' MMM</string>
     <string name="formato_dia_longo">EEEE, d \'de\' MMMM</string>
+    <string name="formato_dia_e_mes">d \'de\' MMMM</string>
+    <string name="formato_dia_da_semana">EEEE</string>
     <string name="formato_mes_e_ano">MMMM \'de\' yyyy</string>
-    <plurals name="doses_sem_resposta">
-        <item quantity="one">%d dose de dias anteriores está sem resposta. Ela conta como tomada, para o aviso não atrasar.</item>
-        <item quantity="many">%d doses de dias anteriores estão sem resposta. Elas contam como tomadas, para o aviso não atrasar.</item>
-        <item quantity="other">%d doses de dias anteriores estão sem resposta. Elas contam como tomadas, para o aviso não atrasar.</item>
-    </plurals>
     <plurals name="e_mais_pares">
         <item quantity="one">e mais %d caso</item>
         <item quantity="many">e mais %d casos</item>
@@ -37,11 +34,6 @@
         <item quantity="one">%d vez nesta semana</item>
         <item quantity="many">%d vezes nesta semana</item>
         <item quantity="other">%d vezes nesta semana</item>
-    </plurals>
-    <plurals name="resolvidos_hoje">
-        <item quantity="one">%d item resolvido hoje</item>
-        <item quantity="many">%d itens resolvidos hoje</item>
-        <item quantity="other">%d itens resolvidos hoje</item>
     </plurals>
     <plurals name="seguiu_na_semana">
         <item quantity="one">Você seguiu esta regra %d vez nesta semana.</item>
@@ -318,7 +310,6 @@
     <string name="agora_nao">Agora não</string>
     <string name="ver_todas">Ver todas</string>
     <string name="esconder">Esconder</string>
-    <string name="ver">Ver</string>
     <string name="pulado_as_x">Pulado às %1$s</string>
     <string name="em_10_minutos">Em 10 minutos</string>
     <string name="em_30_minutos">Em 30 minutos</string>
@@ -391,7 +382,6 @@
     <string name="tudo_comeca_neste_botao">Tudo começa neste botão</string>
     <string name="pronto_para_salvar">Pronto para salvar</string>
     <string name="dia_e_hora_voce_escolhe_tocando">Dia e hora você escolhe tocando, sem digitar.</string>
-    <string name="ja_esta_no_seu_dia">Já está no seu dia</string>
     <string name="o_cartao_azul_mostra_o_que">O cartão azul mostra o que fazer</string>
     <string name="ele_mostra_uma_coisa_por_vez">Ele mostra uma coisa por vez e diz por que ela veio primeiro.</string>
     <string name="um_toque_para_comecar">Um toque para começar</string>
@@ -430,7 +420,6 @@
     <string name="a_demonstracao_e_o_manual_ficam">A demonstração e o manual ficam em Ajustes, para quando você quiser.</string>
     <string name="ele_esta_em_todas_as_abas">Ele está em todas as abas e serve para anotar qualquer coisa.</string>
     <string name="se_preferir_toque_no_microfone_e">Se preferir, toque no microfone e fale.</string>
-    <string name="quando_terminar_toque_no_circulo_ao">Quando terminar, toque no círculo ao lado do nome.</string>
     <string name="o_tempo_do_foco_fica_aqui">O tempo do foco fica aqui</string>
     <string name="a_agenda_tem_o_dia_inteiro">A Agenda tem o dia inteiro</string>
     <string name="trabalho_casa_treino_cada_conjunto_vira">Trabalho, casa, treino: cada conjunto vira uma rotina.</string>
@@ -615,7 +604,6 @@
     <string name="desisti">Desisti</string>
     <string name="decidir_de_novo">Decidir de novo</string>
     <string name="sua_regra_x">Sua regra: %1$s</string>
-    <string name="se_a_vontade_voltar_x">Se a vontade voltar: %1$s</string>
     <string name="seu_motivo_foi_x">Seu motivo foi: %1$s</string>
     <string name="nao_valeu">Não valeu</string>
     <string name="valeu">Valeu</string>
@@ -783,7 +771,6 @@
     <string name="suas_regras_entram_na_frente">Suas regras entram na frente</string>
     <string name="algumas_ja_vem_ligadas_voce_muda">Algumas já vêm ligadas. Você muda, desliga ou cria outras.</string>
     <string name="ajustes_fica_no_topo">Ajustes fica no topo</string>
-    <string name="mudar_antes">Mudar antes</string>
     <string name="esconder_a_senha">Esconder a senha</string>
     <string name="mostrar_a_senha">Mostrar a senha</string>
     <string name="x_copia">%1$s (cópia)</string>
@@ -891,37 +878,7 @@
     <string name="a_notificacao_e_o_alarme_antes_2">A notificação e o alarme antes contam para a hora de parar.</string>
     <string name="hora_de_parar_com_alarme">Hora de parar, com alarme</string>
     <string name="sem_dias_marcados_ela_nao_toca">Sem dias marcados, ela não toca sozinha. Você escolhe quando usar, em Reorganizar o dia ou ao marcar um feriado.</string>
-    <string name="x_mg">%1$s mg</string>
-    <string name="remedio_acabando">Remédio acabando</string>
-    <string name="avisar_quantos_dias_antes">Avisar quantos dias antes</string>
-    <string name="horarios_do_alarme">Horários do alarme</string>
-    <string name="sem_alarme_o_aviso_fica_so">Sem alarme. O aviso fica só em Hoje.</string>
-    <string name="sem_mg_informado">Sem mg informado</string>
-    <string name="dose_e_quantidade">Dose e quantidade</string>
-    <string name="x_por_vez">%1$s por vez</string>
-    <string name="tem_x">Tem %1$s</string>
-    <string name="nao_contado">Não contado</string>
-    <string name="dose_de_x">Dose de %1$s</string>
-    <string name="dizer_a_dose_e_quantos_tenho">Dizer a dose e quantos tenho</string>
-    <string name="somar_outro_tamanho">Somar outro tamanho</string>
-    <string name="cada_feito_desconta_da_quantidade_e">Cada Feito desconta da quantidade, e o app avisa antes de acabar. O mesmo remédio em outras rotinas usa a mesma dose e a mesma quantidade.</string>
-    <string name="quantos_mg_cada_um_tem">Quantos mg cada um tem</string>
-    <string name="quantos_voce_toma_por_vez">Quantos você toma por vez</string>
-    <string name="quantos_voce_tem_agora">Quantos você tem agora</string>
-    <string name="esse_tamanho_ja_esta_na_dose">Esse tamanho já está na dose. Toque nele para mudar.</string>
-    <string name="acabou">Acabou</string>
-    <string name="longe_de_acabar">Longe de acabar</string>
-    <string name="nao_da_para_a_proxima_dose">Não dá para a próxima dose</string>
-    <string name="da_ate_x">Dá até %1$s</string>
-    <string name="x_x_tem_x">%1$s: %2$s. Tem %3$s.</string>
     <string name="comprei_mais">Comprei mais</string>
-    <string name="quantos_voce_comprou">Quantos você comprou?</string>
-    <string name="tem_x_x">Tem %1$s. %2$s</string>
-    <string name="x_por_vez_x">%1$s por vez. %2$s</string>
-    <string name="corrigir_a_quantidade">Corrigir a quantidade</string>
-    <string name="quantos_voce_tem_agora_2">Quantos você tem agora?</string>
-    <string name="ultimos_dias">Últimos dias</string>
-    <string name="toque_em_um_dia_para_corrigir">Toque em um dia para corrigir.</string>
     <string name="itens_na_mesma_hora">Itens na mesma hora</string>
     <string name="itens_muito_perto">Itens muito perto</string>
     <string name="conferir_os_horarios">Conferir os horários</string>
@@ -936,8 +893,20 @@
     <string name="x_conta_o_tempo_de_se">%1$s Conta o tempo de se arrumar e o trajeto.</string>
     <string name="x_e_x">%1$s e %2$s</string>
     <string name="no_mesmo_dia_cabem_varias_toque">No mesmo dia cabem várias. Toque no cartão para ver os itens, editar ou duplicar. Sem dias, ela fica guardada para quando você escolher.</string>
-    <string name="o_remedio_nao_acaba_de_surpresa">O remédio não acaba de surpresa</string>
-    <string name="diga_a_dose_e_quantos_voce">Diga a dose e quantos você tem. Cada Feito desconta, e o app avisa aqui e com alarme antes de acabar.</string>
     <string name="dois_itens_na_mesma_hora">Dois itens na mesma hora?</string>
     <string name="o_app_olha_os_proximos_dias">O app olha os próximos dias e avisa. Toque para mudar a hora de um ou dizer que está certo assim.</string>
+    <string name="comprado_x">Comprado: %1$s</string>
+    <string name="comprar_remedio">Comprar remédio</string>
+    <string name="marque_o_que_esta_faltando">Marque o que está faltando</string>
+    <string name="qual_esta_faltando">Qual está faltando?</string>
+    <string name="falta_comprar">Falta comprar</string>
+    <string name="outro_remedio">Outro remédio</string>
+    <string name="o_que_voce_marcar_aparece_em">O que você marcar aparece em Hoje e toca um alarme de manhã, à tarde e à noite, até você tocar em Comprei mais.</string>
+    <string name="um_remedio_esta_faltando">Um remédio está faltando?</string>
+    <string name="marque_aqui_ele_aparece_em_hoje">Marque aqui. Ele aparece em Hoje e toca um alarme até você comprar.</string>
+    <string name="livre_por_x">Livre por %1$s</string>
+    <string name="nada_marcado_neste_dia">Nada marcado neste dia.</string>
+    <string name="os_itens_dela_nao_tocam">Os itens dela não tocam.</string>
+    <string name="seu_dia_em_uma_linha_do">Seu dia em uma linha do tempo</string>
+    <string name="o_que_voce_anotou_ja_esta">O que você anotou já está aqui, na hora certa. Toque no círculo quando terminar. Deslize para o lado para ver ontem e os próximos dias.</string>
 </resources>

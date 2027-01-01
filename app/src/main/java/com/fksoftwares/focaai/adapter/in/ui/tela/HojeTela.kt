@@ -1,20 +1,24 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +34,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.Hoje
+import com.fksoftwares.focaai.domain.dia.Dia
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
 import com.fksoftwares.focaai.domain.dia.ProximaAcao
 import com.fksoftwares.focaai.domain.dia.Relevancia
@@ -37,10 +42,14 @@ import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import kotlinx.coroutines.delay
 
-private const val MAXIMO_QUANDO_DER = 5
+private const val MAXIMO_SEM_HORA = 5
 private const val UM_MINUTO = 60_000L
 private const val TEMPO_DO_GIRO = 600L
 
+/** Um intervalo menor não vale um aviso. */
+private const val UMA_HORA = 60L
+
+/** Hoje no meio do caminho: uma página para trás e algumas semanas para a frente. */
 @Composable
 fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
@@ -48,69 +57,23 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
         onPauseOrDispose {}
     }
     AtualizarComOTempo(ambiente)
-    var verFeitos by rememberSaveable { mutableStateOf(false) }
     var adiando by remember { mutableStateOf<ItemDoDia?>(null) }
     val hoje = ambiente.hoje.estado().observar() ?: return
-    val data = hoje.dia().data().longo()
-    val feriado = hoje.dia().feriado().orElse(null)
+    val dias = hoje.dias()
+    val paginas =
+        rememberPagerState(dias.indexOfFirst { it.data() == hoje.dia().data() }) { dias.size }
     PuxarParaAtualizar(ambiente.hoje::atualizar) {
-        PaginaDeAba(t(R.string.hoje), navegador, sobre = data) {
-            if (feriado != null)
-                item(key = "feriado") { LinhaDoFeriado(hoje.dia().data(), feriado, navegador) }
-            if (hoje.naRua()) item(key = "rua") { FaixaDaRua(navegador) }
-            item(key = "agora") { Agora(hoje, ambiente, navegador) { adiando = it } }
-            if (hoje.acabando().isNotEmpty())
-                item(key = "acabando") {
-                    CartaoAcabando(hoje.acabando(), ambiente, Modifier.alvo("acabando"))
-                }
-            if (hoje.sobreposicoes().isNotEmpty())
-                item(key = "sobreposicoes") {
-                    LinhaDasSobreposicoes(
-                        hoje.sobreposicoes(),
-                        "sobreposicoes",
-                        navegador,
-                        Modifier.alvo("sobreposicoes"),
-                    )
-                }
-            hoje.decisao().ifPresent { pauta ->
-                item(key = "decisao") {
-                    CartaoDaDecisao(pauta, ambiente, navegador, ambiente.hoje::carregar)
-                }
+        Column(Modifier.fillMaxSize()) {
+            val aVista = dias[paginas.currentPage].data()
+            Box(Modifier.padding(start = Margem, end = Margem, top = 16.dp, bottom = 10.dp)) {
+                CabecalhoDeAba(aVista.titulo(), navegador, sobre = aVista.abaixoDoTitulo())
             }
-            if (hoje.decisao().isEmpty)
-                hoje.sugestao().ifPresent { sugestao ->
-                    item(key = "sugestao") {
-                        CartaoDaSugestao(sugestao, ambiente, navegador, ambiente.hoje::carregar)
-                    }
-                }
-            // Em um feriado, a pessoa acabou de dizer quais ficam de fora.
-            val desligadas = if (feriado != null) emptyList() else hoje.desligadas()
-            desligadas.forEach { rotina ->
-                item(key = "desligada-${rotina.id()}") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Apoio(
-                            t(R.string.x_esta_desligada_hoje, rotina.nome().texto()),
-                            Modifier.weight(1f),
-                        )
-                        BotaoDeTexto(t(R.string.religar)) {
-                            ambiente.hoje.religar(rotina, hoje.dia().data())
-                        }
-                    }
-                }
+            HorizontalPager(paginas, Modifier.weight(1f)) {
+                val dia = dias[it]
+                if (dia.data() == hoje.dia().data())
+                    DiaDeHoje(hoje, ambiente, navegador) { item -> adiando = item }
+                else OutroDia(dia, hoje, ambiente, navegador)
             }
-            lista(R.string.falta_confirmar, hoje.faltaConfirmar(), ambiente, navegador)
-            lista(R.string.mais_tarde, hoje.daquiParaFrente(), ambiente, navegador, "daqui")
-            quandoDer(hoje, ambiente, navegador)
-            if (hoje.poucaEnergia())
-                item(key = "pouca-energia") {
-                    BotaoDeTexto(t(R.string.so_o_essencial_ate_amanha_mostrar)) {
-                        ambiente.hoje.mostrarTudo()
-                    }
-                }
-            else lista(R.string.amanha, hoje.amanha(), ambiente, navegador)
-            item(key = "reorganizar") { Reorganizar(hoje.deAntes().size, navegador) }
-            if (!hoje.poucaEnergia())
-                feitos(hoje, verFeitos, ambiente) { verFeitos = !verFeitos }
         }
     }
     adiando?.let { item ->
@@ -118,6 +81,239 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
             adiando = null
             ambiente.hoje.adiar(item, acao, recado)
         }
+    }
+}
+
+/** Uma página. O espaço embaixo é o do botão de anotar. */
+@Composable
+private fun Pagina(rolagem: LazyListState, conteudo: LazyListScope.() -> Unit) =
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        rolagem,
+        PaddingValues(start = Margem, end = Margem, bottom = 104.dp),
+        content = conteudo,
+    )
+
+@Composable
+private fun DiaDeHoje(
+    hoje: Hoje,
+    ambiente: Ambiente,
+    navegador: Navegador,
+    aoAdiar: (ItemDoDia) -> Unit,
+) {
+    val avisos = avisos(hoje, ambiente, navegador)
+    val (antes, depois) =
+        hoje.naLinhaDoTempo().partition { !it.comeca().get().isAfter(hoje.agora()) }
+    val semResposta = hoje.faltaConfirmar()
+    val naHora = hoje.remediosEmFalta().mapNotNull { hoje.horaDoRemedio(it).orElse(null) }
+    val semOutroHorario = hoje.remediosEmFalta().filter { hoje.horaDoRemedio(it).isEmpty }
+    // Sem avisos no alto, a tela já abre perto do que fazer agora.
+    val inicio = if (avisos.isEmpty()) maxOf(0, antes.size - 1) else 0
+    Pagina(rememberLazyListState(inicio)) {
+        if (avisos.isNotEmpty())
+            item(key = "avisos") {
+                GrupoDeLinhas(avisos, Modifier.padding(bottom = 16.dp).alvo("sobreposicoes")) {
+                    it()
+                }
+            }
+        itemsIndexed(antes, { _, item -> chave(item) }) { indice, item ->
+            val falta = if (item in semResposta) t(R.string.falta_confirmar) else null
+            Momento(
+                item,
+                NaLinha(passou = true, primeiro = indice == 0, ultimo = false),
+                ambiente,
+                navegador,
+                falta,
+                comprar = item in naHora,
+            )
+        }
+        items(semOutroHorario, { "comprar-$it" }) { nome ->
+            SobreALinha(antes.isEmpty(), depois.isEmpty()) { FaixaDeCompra(nome, ambiente) }
+        }
+        item(key = "agora") {
+            SobreALinha(antes.isEmpty(), depois.isEmpty()) {
+                Agora(hoje, ambiente, navegador, aoAdiar)
+            }
+        }
+        depois.forEachIndexed { indice, item ->
+            val livre = if (indice == 0) 0 else hoje.dia().livreAntesDe(item)
+            if (livre >= UMA_HORA)
+                item(key = "livre-${chave(item)}") { TempoLivre(livre) }
+            item(key = chave(item)) {
+                Momento(
+                    item,
+                    NaLinha(passou = false, primeiro = false, ultimo = indice == depois.size - 1),
+                    ambiente,
+                    navegador,
+                    modifier = if (indice == 0) Modifier.alvo("daqui") else Modifier,
+                    comprar = item in naHora,
+                )
+            }
+        }
+        semHora(hoje.semHora(), ambiente, navegador)
+        if (hoje.poucaEnergia())
+            item(key = "pouca-energia") {
+                BotaoDeTexto(t(R.string.so_o_essencial_ate_amanha_mostrar)) {
+                    ambiente.hoje.mostrarTudo()
+                }
+            }
+        item(key = "reorganizar") {
+            Reorganizar(hoje.deAntes().size, "reorganizar", navegador)
+        }
+    }
+}
+
+@Composable
+private fun OutroDia(dia: Dia, hoje: Hoje, ambiente: Ambiente, navegador: Navegador) {
+    val passou = dia.data().isBefore(hoje.dia().data())
+    val feriado = dia.feriado().orElse(null)
+    val itens = dia.comHora()
+    Pagina(rememberLazyListState()) {
+        if (feriado != null)
+            item(key = "feriado") {
+                Box(Modifier.padding(bottom = 16.dp)) {
+                    LinhaDoFeriado(dia.data(), feriado, navegador)
+                }
+            }
+        if (dia.itens().isEmpty())
+            item(key = "livre") {
+                Apoio(t(R.string.nada_marcado_neste_dia), Modifier.padding(bottom = 16.dp))
+            }
+        itens.forEachIndexed { indice, item ->
+            val livre = if (passou) 0 else dia.livreAntesDe(item)
+            if (livre >= UMA_HORA)
+                item(key = "livre-${chave(item)}") { TempoLivre(livre) }
+            item(key = chave(item)) {
+                val falta =
+                    if (passou && item.aberto() && item.tipo().pedeResposta())
+                        t(R.string.falta_confirmar)
+                    else null
+                Momento(
+                    item,
+                    NaLinha(passou, indice == 0, indice == itens.size - 1),
+                    ambiente,
+                    navegador,
+                    falta,
+                )
+            }
+        }
+        semHora(dia.semHora(), ambiente, navegador)
+        if (!passou)
+            item(key = "reorganizar") {
+                Reorganizar(0, "reorganizar/${dia.data()}", navegador)
+            }
+    }
+}
+
+private fun chave(item: ItemDoDia) = "${item.id()}-${item.dia()}"
+
+private fun LazyListScope.semHora(
+    itens: List<ItemDoDia>,
+    ambiente: Ambiente,
+    navegador: Navegador,
+) {
+    if (itens.isEmpty()) return
+    item(key = "sem-hora") {
+        Secao(t(R.string.sem_hora), Modifier.padding(bottom = EntrePartes))
+    }
+    val abertos = itens.filter { it.aberto() }
+    val aVista = abertos.take(MAXIMO_SEM_HORA) + itens.filter { !it.aberto() }
+    items(aVista, ::chave) { Momento(it, null, ambiente, navegador) }
+    if (abertos.size > MAXIMO_SEM_HORA)
+        item(key = "ver-todas") { BotaoDeTexto(t(R.string.ver_todas)) { navegador.aba("tudo") } }
+}
+
+@Composable
+private fun Momento(
+    item: ItemDoDia,
+    lugar: NaLinha?,
+    ambiente: Ambiente,
+    navegador: Navegador,
+    falta: String? = null,
+    modifier: Modifier = Modifier,
+    comprar: Boolean = false,
+) {
+    val respondido = item.respondidoEm().orElse(null)?.hora().orEmpty()
+    val detalhes =
+        when {
+            comprar -> listOf(t(R.string.falta_comprar))
+            item.feito() -> listOf(t(R.string.feito_as_x, respondido))
+            !item.aberto() -> listOf(t(R.string.pulado_as_x, respondido))
+            else ->
+                listOfNotNull(falta, prioridade(item)) +
+                    item.detalhes() +
+                    listOfNotNull(madrugada(item))
+        }
+    MomentoDoDia(
+        item,
+        detalhes.joinToString(", "),
+        lugar,
+        aoMarcar = {
+            if (item.aberto()) ambiente.hoje.concluir(item)
+            else ambiente.item.reabrir(item, ambiente.hoje::carregar)
+        },
+        aoAbrir = { navegador.ir(item.rota()) },
+        modifier = modifier,
+        faltaComprar =
+            if (comprar)
+                ({
+                    BotaoDeCompra(
+                        item.titulo(),
+                        ambiente,
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                })
+            else null,
+    )
+}
+
+/** O que a pessoa precisa saber antes de olhar o dia, em um cartão só. */
+@Composable
+private fun avisos(
+    hoje: Hoje,
+    ambiente: Ambiente,
+    navegador: Navegador,
+): List<@Composable () -> Unit> {
+    val feriado = hoje.dia().feriado().orElse(null)
+    val data = hoje.dia().data()
+    return buildList {
+        if (feriado != null) add { AvisoDeFeriado(data, feriado, navegador) }
+        porTipo(hoje.sobreposicoes()).forEach { pares ->
+            add { AvisoDeSobreposicao(pares, "sobreposicoes", navegador) }
+        }
+        hoje.decisao().ifPresent { pauta ->
+            add { AvisoDeDecisao(pauta, ambiente, navegador, ambiente.hoje::carregar) }
+        }
+        if (hoje.decisao().isEmpty)
+            hoje.sugestao().ifPresent { sugestao ->
+                add { AvisoDeSugestao(sugestao, ambiente, navegador, ambiente.hoje::carregar) }
+            }
+        // Em um feriado, a pessoa acabou de dizer quais ficam de fora.
+        if (feriado == null)
+            hoje.desligadas().forEach { rotina ->
+                add {
+                    LinhaDeAviso(
+                        Icons.Rounded.Repeat,
+                        cores.rotina,
+                        t(R.string.x_esta_desligada_hoje, rotina.nome().texto()),
+                        t(R.string.os_itens_dela_nao_tocam),
+                        { navegador.aba("rotinas") },
+                        listOf(
+                            t(R.string.religar) to { ambiente.hoje.religar(rotina, data) },
+                        ),
+                    )
+                }
+            }
+        if (hoje.naRua())
+            add {
+                LinhaDeAviso(
+                    Icons.AutoMirrored.Rounded.DirectionsWalk,
+                    cores.tarefa,
+                    t(R.string.modo_rua_ligado),
+                    t(R.string.ligado_toque_para_ver_o_que_2),
+                    { navegador.ir("rua") },
+                )
+            }
     }
 }
 
@@ -149,35 +345,20 @@ private fun PuxarParaAtualizar(aoPuxar: () -> Unit, conteudo: @Composable () -> 
     PullToRefreshBox(atualizando, { atualizando = true }) { conteudo() }
 }
 
-/** Sempre no mesmo lugar: o dia pode mudar mesmo sem nada atrasado. */
+/** Sempre no fim do dia: o plano pode mudar mesmo sem nada atrasado. */
 @Composable
-private fun Reorganizar(deOutrosDias: Int, navegador: Navegador) =
-    GrupoDeLinhas(listOf(deOutrosDias)) { quantos ->
+private fun Reorganizar(deOutrosDias: Int, rota: String, navegador: Navegador) =
+    GrupoDeLinhas(listOf(deOutrosDias), Modifier.padding(top = EntrePartes)) { quantos ->
         Linha(
             t(R.string.reorganizar_o_dia),
             detalhe =
                 if (quantos > 0) t(R.string.x_de_outros_dias, quantos)
                 else t(R.string.o_dia_mudou_o_plano_tambem),
-            aoTocar = { navegador.ir("reorganizar") },
+            aoTocar = { navegador.ir(rota) },
             inicio = { Selo(Icons.Rounded.Refresh, cores.alarme) },
             fim = { Seta() },
         )
     }
-
-@Composable
-private fun FaixaDaRua(navegador: Navegador) {
-    Destaque {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.AutoMirrored.Rounded.DirectionsWalk, null)
-            Text(
-                t(R.string.modo_rua_ligado),
-                Modifier.weight(1f).padding(horizontal = 12.dp),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            BotaoSuave(t(R.string.abrir)) { navegador.ir("rua") }
-        }
-    }
-}
 
 @Composable
 private fun Agora(
@@ -326,22 +507,6 @@ private fun ContornoDoCartao(texto: String, modifier: Modifier, aoTocar: () -> U
     }
 }
 
-private fun LazyListScope.lista(
-    @StringRes titulo: Int,
-    itens: List<ItemDoDia>,
-    ambiente: Ambiente,
-    navegador: Navegador,
-    alvo: String? = null,
-) {
-    if (itens.isEmpty()) return
-    item(key = "titulo-$titulo") { Secao(t(titulo)) }
-    item(key = "lista-$titulo") {
-        GrupoDeLinhas(itens, if (alvo == null) Modifier else Modifier.alvo(alvo)) {
-            LinhaDoDia(it, ambiente, navegador)
-        }
-    }
-}
-
 /** Só o que não aparece de outro jeito: o prazo já está nos detalhes. */
 @Composable
 private fun prioridade(item: ItemDoDia): String? =
@@ -353,87 +518,6 @@ private fun prioridade(item: ItemDoDia): String? =
 @Composable
 private fun madrugada(item: ItemDoDia): String? =
     if (item.item().plano().quando().madrugada()) t(R.string.x_na_madrugada_seguinte) else null
-
-/** Concluir fica à esquerda, longe do botão de anotar. */
-@Composable
-private fun LinhaDoDia(item: ItemDoDia, ambiente: Ambiente, navegador: Navegador) {
-    Linha(
-        item.titulo(),
-        detalhe =
-            (listOfNotNull(prioridade(item)) + item.detalhes() + listOfNotNull(madrugada(item)))
-                .joinToString(", "),
-        riscado = !item.aberto(),
-        aoTocar = { navegador.ir(item.rota()) },
-        inicio = {
-            CirculoDeConcluir(!item.aberto(), item.titulo()) {
-                if (item.aberto()) ambiente.hoje.concluir(item)
-                else ambiente.item.reabrir(item, ambiente.hoje::carregar)
-            }
-        },
-        fim = {
-            val hora = if (item.aberto()) item.comeca() else item.respondidoEm()
-            if (hora.isPresent)
-                Text(hora.get().hora(), style = MaterialTheme.typography.labelLarge)
-            Surface(
-                Modifier.width(6.dp).height(34.dp),
-                shape = CircleShape,
-                color = item.tipo().par().texto,
-            ) {}
-        },
-    )
-}
-
-private fun LazyListScope.quandoDer(hoje: Hoje, ambiente: Ambiente, navegador: Navegador) {
-    val emAgora = hoje.proximaAcao().map { it.item().id() }.orElse(null)
-    val itens =
-        hoje.dia().quandoDer().filter {
-            it.id() != emAgora &&
-                (!hoje.poucaEnergia() || it.relevancia().importa())
-        }
-    lista(R.string.sem_hora, itens.take(MAXIMO_QUANDO_DER), ambiente, navegador, "quando-der")
-    if (itens.size > MAXIMO_QUANDO_DER)
-        item(key = "ver-todas") { BotaoDeTexto(t(R.string.ver_todas)) { navegador.aba("tudo") } }
-}
-
-private fun LazyListScope.feitos(
-    hoje: Hoje,
-    aberto: Boolean,
-    ambiente: Ambiente,
-    aoAlternar: () -> Unit,
-) {
-    val feitos = hoje.dia().feitos().sortedBy { it.respondidoEm().orElse(hoje.agora()) }
-    if (feitos.isEmpty()) return
-    item(key = "feitos") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Apoio(
-                contar(R.plurals.resolvidos_hoje, feitos.size),
-                Modifier.weight(1f),
-            )
-            BotaoDeTexto(
-                if (aberto) t(R.string.esconder) else t(R.string.ver),
-                aoTocar = aoAlternar,
-            )
-        }
-    }
-    if (aberto)
-        item(key = "lista-feitos") {
-            GrupoDeLinhas(feitos) { item ->
-                Linha(
-                    item.titulo(),
-                    detalhe =
-                        item.respondidoEm().orElse(null)?.hora().orEmpty().let {
-                            if (item.feito()) it else t(R.string.pulado_as_x, it)
-                        },
-                    riscado = true,
-                    inicio = {
-                        CirculoDeConcluir(true, item.titulo()) {
-                            ambiente.item.reabrir(item, ambiente.hoje::carregar)
-                        }
-                    },
-                )
-            }
-        }
-}
 
 @Composable
 fun DialogoDeAdiar(

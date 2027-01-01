@@ -135,10 +135,6 @@ private fun Montagem(
                     nome,
                     Recorrencia.de(dias),
                     { itens.flatMap { it.paraRotina(cadastro) } },
-                    itens
-                        .map { it.titulo() to it.contagem() }
-                        .filter { (_, quantos) -> quantos.isNotEmpty() }
-                        .toMap(),
                     navegador::voltar,
                 )
             }

@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.application.port.in.Ajuda;
+import com.fksoftwares.focaai.application.port.in.RemedioParaComprar;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Antecedencia;
@@ -13,12 +14,15 @@ import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** "O que você precisa agora?": cada caminho termina em algo feito, não em uma dica. */
 public final class ApoioViewModel {
   private final Ambiente ambiente;
   private final CasosDeUso casos;
   private final MutableLiveData<Ajuda> ajuda = new MutableLiveData<>();
+  private final MutableLiveData<List<RemedioParaComprar>> remedios = new MutableLiveData<>();
 
   ApoioViewModel(Ambiente ambiente, CasosDeUso casos) {
     this.ambiente = ambiente;
@@ -31,6 +35,34 @@ public final class ApoioViewModel {
 
   public void carregar() {
     ambiente.ler(casos.ajuda::consultar, ajuda::postValue);
+    carregarRemedios();
+  }
+
+  public LiveData<List<RemedioParaComprar>> remedios() {
+    return remedios;
+  }
+
+  public void carregarRemedios() {
+    ambiente.ler(casos.remedios::listar, remedios::postValue);
+  }
+
+  /** @param falta falso quando a marca foi engano */
+  public void marcarRemedio(String nome, boolean falta) {
+    ambiente.fazer(
+        () -> {
+          if (falta) casos.remedios.marcar(new Titulo(nome));
+          else casos.remedios.desmarcar(nome);
+        },
+        this::carregarRemedios);
+  }
+
+  public void compreiRemedio(String nome) {
+    var desfazer = new AtomicReference<Runnable>();
+    ambiente.fazer(
+        () -> desfazer.set(casos.remedios.comprei(nome)),
+        () ->
+            ambiente.avisar(
+                () -> ambiente.fazer(desfazer.get(), () -> {}), R.string.comprado_x, nome));
   }
 
   public void comecar(ItemDoDia tarefa, String passo, Runnable abrirFoco) {

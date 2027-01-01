@@ -11,8 +11,6 @@ import com.fksoftwares.focaai.adapter.shared.Textos
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Texto
-import java.math.BigDecimal
-import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -38,10 +36,6 @@ fun contar(@PluralsRes recurso: Int, quantos: Int): String =
 
 private val Hora = DateTimeFormatter.ofPattern("HH:mm")
 
-/** 37,5 mg. */
-@Composable
-fun BigDecimal.emMg(): String = t(R.string.x_mg, NumberFormat.getInstance(idioma()).format(this))
-
 /** Sempre em 24 horas, que não depende do idioma. */
 fun LocalTime.texto(): String = format(Hora)
 
@@ -63,6 +57,21 @@ fun LocalDate.curto(): String =
         LocalDate.now().minusDays(1) -> t(R.string.ontem)
         else -> no(t(R.string.formato_dia_curto)).replace(".", "")
     }
+
+/** Hoje, Amanhã, Ontem ou o dia da semana inteiro. */
+@Composable
+fun LocalDate.titulo(): String =
+    when (this) {
+        LocalDate.now(),
+        LocalDate.now().plusDays(1),
+        LocalDate.now().minusDays(1) -> curto()
+        else -> no(t(R.string.formato_dia_da_semana))
+    }
+
+/** O que completa o título: nos dias mais longe, o dia da semana já foi dito. */
+@Composable
+fun LocalDate.abaixoDoTitulo(): String =
+    if (titulo() == curto()) longo() else no(t(R.string.formato_dia_e_mes))
 
 @Composable fun LocalDate.longo(): String = no(t(R.string.formato_dia_longo))
 

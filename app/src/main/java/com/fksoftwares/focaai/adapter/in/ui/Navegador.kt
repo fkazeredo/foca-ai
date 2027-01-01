@@ -31,8 +31,10 @@ class Navegador(inicio: List<Lugar> = listOf(Lugar(0, "hoje"))) {
         if (atual.rota != rota) pilha.add(Lugar(++visitas, rota))
     }
 
+    /** Uma visita nova a cada toque: a aba Hoje volta sempre para hoje. */
     fun aba(rota: String) {
-        while (pilha.size > 1) pilha.removeAt(pilha.lastIndex)
+        pilha.add(Lugar(++visitas, "hoje"))
+        while (pilha.size > 1) pilha.removeAt(0)
         if (rota != "hoje") ir(rota)
     }
 

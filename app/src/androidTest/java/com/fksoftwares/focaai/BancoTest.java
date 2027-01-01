@@ -7,19 +7,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import androidx.test.core.app.ApplicationProvider;
 import com.fksoftwares.focaai.adapter.out.persistencia.*;
 import com.fksoftwares.focaai.domain.decisao.*;
-import com.fksoftwares.focaai.domain.estoque.Estoque;
 import com.fksoftwares.focaai.domain.foco.*;
 import com.fksoftwares.focaai.domain.historico.*;
 import com.fksoftwares.focaai.domain.item.*;
-import com.fksoftwares.focaai.domain.item.Dose;
-import com.fksoftwares.focaai.domain.item.Porcao;
 import com.fksoftwares.focaai.domain.regra.Momento;
 import com.fksoftwares.focaai.domain.regra.Regra;
 import com.fksoftwares.focaai.domain.regra.Termos;
 import com.fksoftwares.focaai.domain.rotina.*;
 import com.fksoftwares.focaai.domain.saida.*;
 import com.fksoftwares.focaai.domain.shared.*;
-import java.math.BigDecimal;
 import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -91,20 +87,12 @@ public class BancoTest {
         Item.novo(
             PlanoDeItem.de(TipoDeItem.REMEDIO, new Titulo("Vitamina"))
                 .quando(Quando.em(hoje, LocalTime.of(8, 0)).depoisDe(marco))
-                .com(
-                    Detalhes.nenhum()
-                        .tomando(
-                            Dose.de(
-                                List.of(
-                                    new Porcao(new BigDecimal("75"), 1),
-                                    new Porcao(new BigDecimal("37.5"), 2)))))
                 .naRotina(rotina));
     item.concluir(hoje, hoje.atTime(8, 2));
     item.adiar(hoje.plusDays(1), hoje.plusDays(1).atTime(8, 30), hoje.plusDays(1).atTime(8, 0));
     repositorio.salvar(item);
     var lido = repositorio.todos().get(0);
     assertTrue(lido.feito(hoje));
-    assertEquals(item.plano().detalhes().dose(), lido.plano().detalhes().dose());
     assertEquals(
         hoje.plusDays(1).atTime(8, 30), lido.momento(hoje.plusDays(1)).orElseThrow());
     assertEquals(1, lido.adiamentos(hoje.plusDays(1)));
@@ -220,7 +208,7 @@ public class BancoTest {
     var antiga =
         retrato
             .tirar()
-            .replace("\"formato\":9", "\"formato\":5")
+            .replace("\"formato\":10", "\"formato\":5")
             .replace("\"ocorrencia\":[],", "")
             .replace(
                 "\"regra\":[]", "\"regra\":[{\"id\":\"antiga\",\"centavos\":5000,\"dias\":3}]");
@@ -242,20 +230,46 @@ public class BancoTest {
   }
 
   @Test
-  public void estoqueESobreposicaoVoltamIguaisTambemDoBackup() {
-    var estoques = new EstoqueRoomAdapter(banco);
+  public void oQueFaltaComprarEASobreposicaoVoltamIguaisTambemDoBackup() {
+    var faltas = new RemedioEmFaltaRoomAdapter(banco);
     var sobreposicoes = new SobreposicaoRoomAdapter(banco);
-    estoques.salvar(Estoque.contado("Vitamina", new BigDecimal("37.5"), 28, hoje));
+    faltas.incluir("Vitamina");
+    faltas.incluir("Vitamina");
+    faltas.incluir("Pomada");
     sobreposicoes.aceitar("um|outro");
     var retrato = new RetratoDoBanco(banco);
     var copia = retrato.tirar();
-    estoques.excluir(Estoque.chave("vitamina", new BigDecimal("37.50")));
-    assertTrue(estoques.todos().isEmpty());
+    faltas.tirar("Vitamina");
+    assertEquals(List.of("Pomada"), faltas.todos());
     retrato.recolocar(copia);
-    var lido = estoques.buscar(Estoque.chave("vitamina", new BigDecimal("37.5"))).orElseThrow();
-    assertEquals(28, lido.resta());
-    assertEquals(hoje, lido.contadoEm());
+    assertEquals(List.of("Vitamina", "Pomada"), faltas.todos());
     assertEquals(Set.of("um|outro"), sobreposicoes.aceitas());
+  }
+
+  @Test
+  public void oBackupDaA2VoltaComOQueFaltaComprar() {
+    var itens = new ItemRoomAdapter(banco);
+    var vitamina =
+        Item.novo(
+            PlanoDeItem.de(TipoDeItem.REMEDIO, new Titulo("Vitamina"))
+                .quando(Quando.em(hoje, LocalTime.of(8, 0))));
+    itens.salvar(vitamina);
+    var retrato = new RetratoDoBanco(banco);
+    var daA2 =
+        retrato
+            .tirar()
+            .replace("\"formato\":10", "\"formato\":9")
+            .replace("\"titulo\":\"Vitamina\"", "\"titulo\":\"Vitamina\",\"quantidade\":0")
+            .replace(
+                "\"remedio_em_falta\":[]",
+                "\"estoque\":[{\"chave\":\"vitamina|75\",\"nome\":\"Vitamina\","
+                    + "\"miligramas\":\"75\",\"saldo\":6,\"contadoEm\":\"2027-01-01\"}],"
+                    + "\"dose\":[{\"item\":\""
+                    + vitamina.id()
+                    + "\",\"posicao\":0,\"miligramas\":\"75\",\"unidades\":2}]");
+    retrato.recolocar(daA2);
+    assertEquals("2 x 75 mg", itens.buscar(vitamina.id()).orElseThrow().descricao());
+    assertEquals(List.of("Vitamina"), new RemedioEmFaltaRoomAdapter(banco).todos());
   }
 
   /** O que a 1.8 gravava em uma rotina criada na madrugada de sexta: tudo começava na quinta. */
@@ -361,6 +375,7 @@ public class BancoTest {
     var antes = Banco.abrir(contexto, "atualizacao.db");
     var escrita = antes.getOpenHelper().getWritableDatabase();
     semColunas(escrita, "feriado", "nome");
+    voltarAContarDoses(escrita);
     escrita.execSQL("INSERT INTO feriado (dia) VALUES ('2027-01-01'), ('2027-04-21')");
     escrita.execSQL(
         "INSERT INTO registro (id, tipo, titulo, dia, quando, segundos, centavos, doDia, assunto)"
@@ -371,14 +386,9 @@ public class BancoTest {
             + String.join(
                 ", ",
                 linha("jogo", "LAZER", "2027-01-04", "22:00", "DIARIA", null, 10),
-                linha("serie", "LAZER", "2027-01-04", "00:30", "DIARIA", null, 10),
-                linha("Vitamina", "REMEDIO", "2027-01-04", "08:00", "DIARIA", null, 10),
-                linha("vitamina", "REMEDIO", "2027-01-04", "20:00", "DIARIA", null, 10)));
-    escrita.execSQL("UPDATE item SET quantidade = 12 WHERE id = 'Vitamina'");
-    escrita.execSQL("UPDATE item SET quantidade = 9 WHERE id = 'vitamina'");
+                linha("serie", "LAZER", "2027-01-04", "00:30", "DIARIA", null, 10)));
     escrita.execSQL("UPDATE item SET madrugada = 1 WHERE id = 'serie'");
-    for (var nova : List.of("dose", "estoque", "sobreposicao"))
-      escrita.execSQL("DROP TABLE " + nova);
+    escrita.execSQL("DROP TABLE sobreposicao");
     escrita.execSQL("PRAGMA user_version = 7");
     antes.close();
 
@@ -391,11 +401,6 @@ public class BancoTest {
     var serie = itens.buscar(Id.de("serie")).orElseThrow();
     assertEquals(segunda.atTime(23, 30), serie.momento(segunda).orElseThrow());
     assertEquals(segunda.plusDays(1).atTime(0, 30), serie.terminaEm(segunda).orElseThrow());
-    var estoques = new EstoqueRoomAdapter(depois).todos();
-    assertEquals(1, estoques.size());
-    assertEquals(9, estoques.get(0).resta());
-    assertTrue(
-        itens.buscar(Id.de("Vitamina")).orElseThrow().plano().detalhes().dose().informada());
     assertEquals(
         List.of(
             new Feriado(LocalDate.of(2027, 1, 1), "Ano Novo"),
@@ -411,9 +416,65 @@ public class BancoTest {
     contexto.deleteDatabase("atualizacao.db");
   }
 
+  @Test
+  public void atualizarDaA2TrocaOEstoquePeloQueFaltaComprar() {
+    Context contexto = ApplicationProvider.getApplicationContext();
+    contexto.deleteDatabase("atualizacao.db");
+    var antes = Banco.abrir(contexto, "atualizacao.db");
+    var escrita = antes.getOpenHelper().getWritableDatabase();
+    voltarAContarDoses(escrita);
+    escrita.execSQL(
+        DA_VERSAO_ANTERIOR
+            + String.join(
+                ", ",
+                linha("vitamina", "REMEDIO", "2027-01-04", "08:00", "DIARIA", null, 10),
+                linha("colirio", "REMEDIO", "2027-01-04", "20:00", "DIARIA", null, 10)));
+    escrita.execSQL("UPDATE item SET descricao = 'Com comida' WHERE id = 'vitamina'");
+    for (var tabela :
+        List.of(
+            "dose (item TEXT NOT NULL, posicao INTEGER NOT NULL, miligramas TEXT,"
+                + " unidades INTEGER NOT NULL, PRIMARY KEY(item, posicao))",
+            "estoque (chave TEXT NOT NULL, nome TEXT, miligramas TEXT, saldo INTEGER NOT NULL,"
+                + " contadoEm TEXT, PRIMARY KEY(chave))"))
+      escrita.execSQL("CREATE TABLE " + tabela);
+    escrita.execSQL(
+        "INSERT INTO dose VALUES ('vitamina', 0, '75', 1), ('vitamina', 1, '37.5', 2),"
+            + " ('colirio', 0, '0', 1)");
+    escrita.execSQL(
+        "INSERT INTO estoque VALUES ('vitamina|75', 'Vitamina', '75', 40, '2027-01-04'),"
+            + " ('vitamina|37.5', 'Vitamina', '37.5', 14, '2027-01-04'),"
+            + " ('colirio|0', 'Colirio', '0', 8, '2027-01-04')");
+    escrita.execSQL("PRAGMA user_version = 8");
+    antes.close();
+
+    var depois = Banco.abrir(contexto, "atualizacao.db");
+    var itens = new ItemRoomAdapter(depois);
+    assertEquals(2, itens.todos().size());
+    assertEquals(
+        "Com comida\n1 x 75 mg + 2 x 37,5 mg",
+        itens.buscar(Id.de("vitamina")).orElseThrow().descricao());
+    assertEquals("", itens.buscar(Id.de("colirio")).orElseThrow().descricao());
+    assertEquals(List.of("Vitamina"), new RemedioEmFaltaRoomAdapter(depois).todos());
+    try (var sobras =
+        depois.query(
+            "SELECT name FROM sqlite_master WHERE name IN ('dose', 'estoque', 'item_novo')",
+            null)) {
+      assertEquals(0, sobras.getCount());
+    }
+    depois.close();
+    contexto.deleteDatabase("atualizacao.db");
+  }
+
+  /** Até a versão 8, o item tinha uma coluna a mais. */
+  private static void voltarAContarDoses(SupportSQLiteDatabase banco) {
+    banco.execSQL("ALTER TABLE item ADD COLUMN `quantidade` INTEGER NOT NULL DEFAULT 0");
+    banco.execSQL("DROP TABLE remedio_em_falta");
+  }
+
   /** Recria as tabelas como eram antes da versão 7 do banco. */
   private static void voltarParaAVersao6(SupportSQLiteDatabase banco) {
     semColunas(banco, "item", "madrugada", "ultimoDia");
+    voltarAContarDoses(banco);
     semColunas(banco, "rotina", "ultimoDia");
     semColunas(banco, "feriado", "nome");
     semColunas(banco, "registro", "doDia", "assunto");
@@ -501,7 +562,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":9", "\"formato\":2")
+            .replace("\"formato\":10", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")

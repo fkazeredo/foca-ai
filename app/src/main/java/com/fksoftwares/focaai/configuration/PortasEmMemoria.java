@@ -23,7 +23,7 @@ public final class PortasEmMemoria {
     portas.itens = new ItemMemoriaAdapter();
     portas.rotinas = new RotinaMemoriaAdapter();
     portas.feriados = new FeriadoMemoriaAdapter();
-    portas.estoques = new EstoqueMemoriaAdapter();
+    portas.faltas = new RemedioEmFaltaMemoriaAdapter();
     portas.sobreposicoes = new SobreposicaoMemoriaAdapter();
     portas.sessoes = new SessaoDeFocoMemoriaAdapter();
     portas.distracoes = new DistracaoMemoriaAdapter();

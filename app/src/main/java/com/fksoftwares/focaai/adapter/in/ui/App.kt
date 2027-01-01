@@ -200,6 +200,7 @@ private fun Tela(
             )
         "feriado" -> FeriadoTela(ambiente, navegador, LocalDate.parse(id!!))
         "reorganizar" -> ReorganizarTela(ambiente, navegador, id?.let(LocalDate::parse))
+        "comprar-remedio" -> ComprarRemedioTela(ambiente, navegador)
         "sobreposicoes" ->
             SobreposicoesTela(ambiente, navegador, id?.let(LocalDate::parse))
         "diario" -> DiarioTela(ambiente, navegador)

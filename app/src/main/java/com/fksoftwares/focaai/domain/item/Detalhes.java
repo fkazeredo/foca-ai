@@ -8,7 +8,6 @@ import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Tempo;
 import java.time.LocalDate;
-import java.util.Objects;
 import java.util.Optional;
 
 /** Campos que só alguns tipos usam. O que não foi informado fica neutro. */
@@ -19,7 +18,7 @@ public final class Detalhes {
   public static final int MAIOR_DESLOCAMENTO = 7 * Tempo.UM_DIA;
 
   private static final Detalhes NENHUM =
-      new Detalhes("", 0, 0, 0, "", null, Dinheiro.ZERO, Dose.nenhuma(), Prioridade.NORMAL, null);
+      new Detalhes("", 0, 0, 0, "", null, Dinheiro.ZERO, Prioridade.NORMAL, null);
 
   private final String descricao;
   private final int minutos;
@@ -28,7 +27,6 @@ public final class Detalhes {
   private final String nota;
   private final LocalDate prazo;
   private final Dinheiro valor;
-  private final Dose dose;
   private final Prioridade prioridade;
   private final MetodoDeFoco metodo;
 
@@ -40,7 +38,6 @@ public final class Detalhes {
       String nota,
       LocalDate prazo,
       Dinheiro valor,
-      Dose dose,
       Prioridade prioridade,
       MetodoDeFoco metodo) {
     exigir(minutos >= 0 && minutos <= MAIOR_DURACAO, Frase.ERRO_DURACAO);
@@ -54,7 +51,6 @@ public final class Detalhes {
     this.nota = nota.trim();
     this.prazo = prazo;
     this.valor = valor;
-    this.dose = Objects.requireNonNull(dose);
     this.prioridade = prioridade;
     this.metodo = metodo;
   }
@@ -67,56 +63,50 @@ public final class Detalhes {
   public Detalhes descrevendo(String nova) {
     return new Detalhes(
         nova, minutos, preparo, trajeto, nota, prazo,
-        valor, dose, prioridade, metodo);
+        valor, prioridade, metodo);
   }
 
   public Detalhes durando(int novos) {
     return new Detalhes(
         descricao, novos, preparo, trajeto, nota, prazo,
-        valor, dose, prioridade, metodo);
+        valor, prioridade, metodo);
   }
 
   public Detalhes saindo(int novoPreparo, int novoTrajeto) {
     return new Detalhes(
         descricao, minutos, novoPreparo, novoTrajeto, nota, prazo,
-        valor, dose, prioridade, metodo);
+        valor, prioridade, metodo);
   }
 
   public Detalhes anotando(String nova) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nova, prazo,
-        valor, dose, prioridade, metodo);
+        valor, prioridade, metodo);
   }
 
   public Detalhes ate(LocalDate novo) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nota, novo,
-        valor, dose, prioridade, metodo);
+        valor, prioridade, metodo);
   }
 
   public Detalhes custando(Dinheiro novo) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nota, prazo,
-        novo, dose, prioridade, metodo);
-  }
-
-  public Detalhes tomando(Dose nova) {
-    return new Detalhes(
-        descricao, minutos, preparo, trajeto, nota, prazo,
-        valor, nova, prioridade, metodo);
+        novo, prioridade, metodo);
   }
 
   public Detalhes com(Prioridade nova) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nota, prazo,
-        valor, dose, nova, metodo);
+        valor, nova, metodo);
   }
 
   /** Nulo deixa valer o método preferido. */
   public Detalhes focando(MetodoDeFoco novo) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nota, prazo,
-        valor, dose, prioridade, novo);
+        valor, prioridade, novo);
   }
 
   public String descricao() {
@@ -146,11 +136,6 @@ public final class Detalhes {
 
   public Dinheiro valor() {
     return valor;
-  }
-
-  /** Só um remédio tem. */
-  public Dose dose() {
-    return dose;
   }
 
   public Prioridade prioridade() {

@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 2.0.0.
+Este manual descreve a versão 2.1.0.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -10,7 +10,7 @@ Para ler aqui no app, toque na engrenagem, no alto de qualquer aba, depois em **
 
 | Aba | O que mostra |
 | --- | --- |
-| Hoje | O que fazer agora, o que vem depois, o que falta confirmar, o remédio que está acabando, os itens na mesma hora e a decisão que espera por você |
+| Hoje | O que fazer agora, o que vem depois, o que falta confirmar, o remédio para comprar, os itens na mesma hora e a decisão que espera por você |
 | Agenda | **Próximos**, com dia, semana e mês, e **Histórico**, com o que já aconteceu |
 | Rotinas | O que se repete, com os dias em que vale e os itens de cada rotina |
 | Apoio | **O que você precisa agora?**, **Decidir com calma**, **Modo Rua**, suas regras e decisões anteriores |
@@ -76,7 +76,7 @@ Debaixo de uma hora entre 0:00 e 12:59 existe a caixa **De madrugada, no fim do 
 | Lembrete | Lembrar | Algo rápido | Quando |
 | Conta | Lembrar | Tem vencimento | Valor, vencimento, a hora do aviso e se repete todo mês |
 | Esperando alguém | Lembrar | Depende da resposta de outra pessoa | De quem, o dia e a hora de cobrar |
-| Remédio | Cuidar de mim | Precisa de confirmação | Um ou mais horários, a dose e quantos você tem |
+| Remédio | Cuidar de mim | Precisa de confirmação | Um ou mais horários |
 | Água, comida e pausa | Cuidar de mim | Cuidados simples ao longo do dia | Um ou mais horários |
 | Acordar | Cuidar de mim | Um alarme que volta até você levantar | A hora e os dias |
 | Hora de dormir | Cuidar de mim | Encerrar o dia com calma | A hora |
@@ -94,51 +94,6 @@ Alguns detalhes:
 - **Remédio** e **Água, comida e pausa** com mais de um horário viram um item para cada um.
 - O que se repete e é novo nunca começa no passado: se a hora de hoje já foi, começa na próxima vez.
 - **Ideia** pode virar tarefa quando você quiser, na tela dela.
-
-## Remédios
-
-Não há cadastro de remédios. Você anota um item do tipo **Remédio**, e nele diz a dose e quantos tem. Os dois são opcionais.
-
-### Dizer a dose e quantos tem
-
-1. Em **Anotar**, escolha **Remédio**, ou abra um que já existe e toque em editar.
-2. Toque em **Dizer a dose e quantos tenho**.
-3. Preencha quantos mg cada um tem, quantos você toma por vez e quantos tem agora.
-4. Se a dose usa tamanhos diferentes, toque em **Somar outro tamanho**. Um de 75 mg e dois de 37,5 mg somam 150 mg, e o app mostra o total.
-5. Salve.
-
-Basta fazer isso em um. Os outros de mesmo nome, em qualquer rotina, passam a usar a mesma dose e a mesma quantidade. Maiúsculas não importam, mas o nome precisa ser igual.
-
-- Mudar a dose muda também a do mesmo remédio nas outras rotinas, no horário mais próximo.
-- Dois na mesma rotina, como o da manhã e o da noite, podem ter doses diferentes. Os dois descontam da mesma quantidade.
-
-### O que desconta
-
-| O que você faz | O que acontece com a quantidade |
-| --- | --- |
-| Marca como feito | Desconta a dose |
-| Reabre o que marcou | A dose volta |
-| Pula | Não desconta |
-| Não responde | Não desconta, mas a previsão conta como tomada, para o aviso não atrasar |
-
-### Quando está acabando
-
-O app olha os dias em que você toma e calcula até quando dá. Com 7 dias de sobra, avisa no alto de **Hoje** e toca um alarme às 9:00, às 14:00 e às 19:00, todos os dias, até você dizer que comprou.
-
-Em **Ajustes**, em **Avisos e alarmes**, você muda os dias e os horários. Se depende de consulta ou de receita, escolha mais dias. Sem nenhum horário, o aviso fica só em Hoje.
-
-Ao comprar, toque em **Comprei mais**, em Hoje ou na tela do remédio, e diga quantos. O app soma ao que você já tinha.
-
-### Corrigir
-
-Tudo fica na tela do remédio:
-
-- **A quantidade não bate com a caixa:** toque nela e escreva quantos você tem agora. Vale esse número, e o que aconteceu antes dele não desconta de novo.
-- **Tomou e esqueceu de marcar:** em **Últimos dias**, toque no dia e marque.
-- **Marcou, mas não tomou:** toque no dia e em **Reabrir**. Depois, pule.
-- **A dose está errada:** edite o remédio. Vale dali em diante.
-
-O app conta e lembra. Ele não diz o que fazer com uma dose esquecida: isso é com quem orienta você.
 
 ## O que vem primeiro
 
@@ -264,29 +219,34 @@ Nenhum aplicativo garante um aviso em qualquer condição. Para o que é crític
 
 ## Hoje
 
-O cartão azul mostra uma coisa só, nesta ordem:
+O dia aparece em uma linha do tempo: o que já passou, o que fazer agora e o que vem depois. A parte mais forte da linha é o que passou.
+
+Deslize para o lado para mudar de dia. O título diz qual é: **Ontem**, **Hoje**, **Amanhã** e, depois, o dia da semana. Dá para ver até três semanas à frente. Tocar na aba **Hoje** volta para hoje.
+
+No meio da linha, o cartão azul mostra uma coisa só, nesta ordem:
 
 1. o foco que está correndo;
 2. o que chegou na hora;
 3. uma tarefa que cabe até o próximo horário, na ordem de **O que vem primeiro**;
 4. o tempo livre, com o botão **Anotar**.
 
-Abaixo dele:
+Na linha:
 
+- **Círculo verde:** feito. Ele continua no lugar, na hora dele.
 - **Falta confirmar:** passou há mais de 30 minutos e ficou sem resposta.
-- **Mais tarde:** o que ainda tem hora hoje.
-- **Sem hora:** o que é de hoje, sem horário.
-- **Amanhã:** tudo o que está marcado para o dia seguinte, das rotinas e de fora delas.
-- **Reorganizar o dia:** deixa você escolher o que vale no dia e a que horas. Diz também quantos itens ficaram de outros dias.
+- **Livre por:** um intervalo de uma hora ou mais até o próximo item.
+- **Falta comprar:** o remédio que você marcou em **Apoio**, no próximo horário dele, com o botão **Comprei mais**. Sem outro horário no dia, ele fica acima do cartão azul.
 
-Quando é o caso, aparece logo abaixo do cartão azul:
+Depois da linha:
 
-- **Remédio acabando:** até quando dá e o botão **Comprei mais**.
-- **Itens na mesma hora** ou **Itens muito perto:** veja **Itens na mesma hora**.
+- **Sem hora:** o que é do dia, sem horário.
+- **Reorganizar o dia:** deixa você escolher o que vale no dia e a que horas. Em hoje, diz também quantos itens ficaram de outros dias.
 
-Ali também pode aparecer uma decisão, uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. A resposta é dada ali mesmo. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**. Quando não há decisão, pode aparecer ali uma sugestão de regra.
+Acima da linha, só quando é o caso, ficam os avisos: o feriado, **Itens na mesma hora** e **Itens muito perto**, uma decisão ou uma sugestão de regra, a rotina desligada hoje e o **Modo Rua**. Sem nenhum aviso, a tela já abre perto do cartão azul.
 
-Toque no círculo à esquerda para concluir. Toque no nome para abrir.
+A decisão vem uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. Responda ali mesmo ou toque nela para ver os seus motivos. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**. Quando não há decisão, pode aparecer ali uma sugestão de regra.
+
+Toque no círculo para concluir. Toque de novo para reabrir. Toque no nome para abrir.
 
 Hoje se atualiza sozinha: quando você muda alguma coisa e a cada minuto, enquanto está aberta. Se algo parecer parado, puxe a tela para baixo. O app refaz os avisos e lê tudo de novo.
 
@@ -389,7 +349,7 @@ Serve para um dia quase igual a outro, como uma sexta em que você dorme mais ta
 3. Mude, tire ou acrescente o que for diferente.
 4. Toque em **Salvar rotina**. Antes disso, nada é criado. A original não muda.
 
-Os itens da cópia são novos: mudar um deles não mexe no da outra rotina. O histórico não é copiado. Um remédio copiado usa a mesma dose e a mesma quantidade do original.
+Os itens da cópia são novos: mudar um deles não mexe no da outra rotina. O histórico não é copiado.
 
 Se um dia ficar nas duas rotinas, o formulário mostra qual é. Nesse dia, o que é igual avisa duas vezes. Para a sexta ser só da cópia, edite a original e desmarque a sexta.
 
@@ -453,7 +413,15 @@ Fica dentro da tarefa e no cartão azul de Hoje. Serve para quando você quer co
 | Retomar | Volta para a tarefa que você deixou pela metade, com a anotação de onde parou. Também guarda o que distraiu você |
 | Reorganizar | Abre **Reorganizar o dia**, para escolher o que vale hoje e mudar de dia o que não cabe |
 
-**Escolher** e **Retomar** só aparecem quando há o que escolher ou retomar. Em **Mais opções**:
+**Escolher** e **Retomar** só aparecem quando há o que escolher ou retomar.
+
+**Comprar remédio** é para quando você vê que um está faltando:
+
+1. Toque em **Comprar remédio** e ligue o que precisa comprar. A lista traz os remédios que você já tem no app. Para outro, escreva o nome em **Outro remédio**.
+2. Ele aparece em **Hoje** e toca um alarme três vezes por dia, de manhã, às 14:00 e à noite, até você comprar. A manhã e a noite são as de **Ajustes**, em **Meu dia**.
+3. Quando comprar, toque em **Comprei mais**, em **Hoje**. O aviso para, e a compra fica no **Histórico**. Se marcou por engano, desligue em **Comprar remédio**.
+
+Em **Mais opções**:
 
 - **Estou com pouca energia:** Hoje mostra só o essencial até o dia seguinte.
 - **Não consigo parar:** mostra o foco e o lazer que estão abertos e encerra tudo de uma vez.
@@ -606,7 +574,7 @@ Remédios, sono, humor, energia e observações só entram se estiverem marcados
 
 Abrem pela engrenagem, no alto de todas as abas. Cada assunto mostra o valor de agora.
 
-- **Avisos e alarmes:** permissões, som, antecedência dos próximos itens, intervalo e quantidade de perguntas, com quantos dias de sobra e a que horas avisar que um remédio está acabando e **Testar um aviso**.
+- **Avisos e alarmes:** permissões, som, antecedência dos próximos itens, intervalo e quantidade de perguntas e **Testar um aviso**.
 - **Meu dia:** a hora em que começam a sua manhã e a sua noite.
 - **Foco:** a técnica padrão.
 - **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
@@ -629,10 +597,14 @@ O widget mostra o próximo objetivo, com botões para anotar e para Decidir com 
 
 Da 1.6.0 em diante, instale por cima: os seus dados continuam no app.
 
+Ao atualizar para a 2.1.0:
+
+- **Remédio** deixa de contar doses e quantidade. O que estava acabando passa para **Comprar remédio**, em **Apoio**, e continua avisando.
+- A dose que você escreveu vai para a descrição do item, como "2 x 75 mg".
+
 Ao atualizar para a 2.0.0:
 
 - O feriado marcado em 1º de janeiro vira **Ano Novo**. Os outros aparecem como **Feriado** até você tocar neles e dizer qual é.
-- As doses que você já contava em **Remédio** continuam. Se o mesmo nome estava em mais de um item, fica a menor contagem. Confira e diga a dose em mg em um deles.
 - Um **Lazer** guardava só a hora de parar, e ela continua a mesma. O começo fica uma hora antes, e a duração, em 1 hora. Ajuste no item.
 
 Da 1.10.0 em diante, a caixa **De madrugada, no fim do dia** já vem marcada no que estava em uma rotina antes das 4:00, menos **Acordar**. Assim, tudo continua tocando na mesma hora.

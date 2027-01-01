@@ -7,9 +7,7 @@ import com.fksoftwares.focaai.domain.foco.Instante;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.item.Detalhes;
-import com.fksoftwares.focaai.domain.item.Dose;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
-import com.fksoftwares.focaai.domain.item.Porcao;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.Frase;
@@ -19,13 +17,11 @@ import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 
 /** O aplicativo de verdade, com dados de exemplo e sem tocar em nada da pessoa. */
@@ -114,16 +110,9 @@ public final class Demonstracao {
         .id();
   }
 
-  /** Um remédio no fim e dois compromissos na mesma hora. */
+  /** Um remédio para comprar e dois compromissos na mesma hora. */
   private static void comAvisos(CasosDeUso casos, LocalDate hoje, Idioma idioma) {
-    var remedio = idioma.textos.ler(Texto.de(Frase.DEMO_REMEDIO));
-    var miligramas = BigDecimal.valueOf(500);
-    casos.itens.salvar(
-        null,
-        plano(TipoDeItem.REMEDIO, remedio)
-            .quando(Quando.em(hoje, LocalTime.of(20, 0)).repetindo(Recorrencia.diaria()))
-            .com(Detalhes.nenhum().tomando(Dose.de(List.of(new Porcao(miligramas, 1))))));
-    casos.estoque.contar(remedio, Map.of(miligramas, 5));
+    casos.remedios.marcar(new Titulo(idioma.textos.ler(Texto.de(Frase.DEMO_REMEDIO))));
     casos.itens.salvar(
         null,
         plano(TipoDeItem.COMPROMISSO, idioma.textos.ler(Texto.de(Frase.DEMO_COMPROMISSO_JUNTO)))

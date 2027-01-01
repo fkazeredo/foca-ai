@@ -19,20 +19,21 @@ import java.time.LocalDate
 /** O caminho para marcar ou rever um feriado, nas telas que mostram um dia. */
 @Composable
 fun LinhaDoFeriado(data: LocalDate, feriado: Feriado?, navegador: Navegador) =
-    GrupoDeLinhas(listOf(data)) {
-        Linha(
-            feriado?.chamado() ?: t(R.string.marcar_como_feriado),
-            detalhe =
-                when {
-                    feriado == null -> t(R.string.ou_folga_voce_escolhe_se_as)
-                    feriado.nome().isEmpty() -> t(R.string.toque_para_dizer_qual_e)
-                    else -> t(R.string.feriado_toque_para_mudar_ou_desmarcar)
-                },
-            aoTocar = { navegador.ir("feriado/$data") },
-            inicio = { Selo(Icons.Rounded.BeachAccess, cores.destaque) },
-            fim = { Seta() },
-        )
-    }
+    GrupoDeLinhas(listOf(data)) { AvisoDeFeriado(it, feriado, navegador) }
+
+@Composable
+fun AvisoDeFeriado(data: LocalDate, feriado: Feriado?, navegador: Navegador) =
+    LinhaDeAviso(
+        Icons.Rounded.BeachAccess,
+        cores.destaque,
+        feriado?.chamado() ?: t(R.string.marcar_como_feriado),
+        when {
+            feriado == null -> t(R.string.ou_folga_voce_escolhe_se_as)
+            feriado.nome().isEmpty() -> t(R.string.toque_para_dizer_qual_e)
+            else -> t(R.string.feriado_toque_para_mudar_ou_desmarcar)
+        },
+        { navegador.ir("feriado/$data") },
+    )
 
 /** O nome que a pessoa deu, ou só "Feriado" nos que vieram de versões sem nome. */
 @Composable fun Feriado.chamado(): String = nome().ifEmpty { t(R.string.feriado) }

@@ -96,7 +96,6 @@ fun AnotarTela(
             envio,
             editando?.let { Id.de(it) },
             { rascunho.planos(cadastro) },
-            mapOf(rascunho.titulo() to rascunho.contagem()),
             R.string.salvo,
             navegador::voltar,
         )
@@ -268,7 +267,6 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
         TipoDeItem.CUIDADO -> {
             DiaEHora(rascunho, t(R.string.horario))
             if (rascunho.id == null) MaisHorarios(rascunho)
-            if (tipo == TipoDeItem.REMEDIO) CampoDeDose(rascunho, cadastro)
         }
         TipoDeItem.ACORDAR -> DiaEHora(rascunho, t(R.string.acordar_as))
         TipoDeItem.SONO -> DiaEHora(rascunho, t(R.string.quero_dormir_as))

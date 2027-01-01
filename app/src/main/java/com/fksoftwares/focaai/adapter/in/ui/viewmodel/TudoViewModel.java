@@ -8,10 +8,8 @@ import com.fksoftwares.focaai.domain.shared.Alcance;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Supplier;
 
 public final class TudoViewModel {
@@ -45,14 +43,10 @@ public final class TudoViewModel {
       String nome,
       Recorrencia dias,
       Supplier<List<ItemDaRotina>> itens,
-      Map<String, Map<BigDecimal, Integer>> contagens,
       Runnable aoSalvar) {
     ambiente.umaVez(
         envio,
-        () -> {
-          casos.rotinas.salvar(id, new Titulo(nome), dias, itens.get());
-          contagens.forEach(casos.estoque::contar);
-        },
+        () -> casos.rotinas.salvar(id, new Titulo(nome), dias, itens.get()),
         aoSalvar);
   }
 

@@ -65,32 +65,6 @@ fun CampoDeTexto(
     )
 }
 
-/** Um número com o teclado de números. Guarda o texto, para a vírgula não sumir no meio. */
-@Composable
-fun CampoDeNumero(
-    valor: String,
-    rotulo: String,
-    decimal: Boolean = false,
-    aoMudar: (String) -> Unit,
-) =
-    TextField(
-        valor,
-        { novo ->
-            if (novo.length <= 6 && novo.all { it.isDigit() || (decimal && it in ",.") })
-                aoMudar(novo)
-        },
-        Modifier.fillMaxWidth(),
-        label = { Text(rotulo) },
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge,
-        shape = MaterialTheme.shapes.medium,
-        keyboardOptions =
-            KeyboardOptions(
-                keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
-                imeAction = ImeAction.Done,
-            ),
-    )
-
 /** Uma senha escondida, com o olho para conferir o que foi digitado. */
 @Composable
 fun CampoDeSenha(

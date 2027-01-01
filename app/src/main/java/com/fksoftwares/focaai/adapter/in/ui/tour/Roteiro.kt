@@ -57,8 +57,8 @@ val Passos =
             Escrito,
         ),
         Passo(
-            R.string.ja_esta_no_seu_dia,
-            R.string.quando_terminar_toque_no_circulo_ao,
+            R.string.seu_dia_em_uma_linha_do,
+            R.string.o_que_voce_anotou_ja_esta,
             "daqui",
             Hoje,
         ),
@@ -91,12 +91,6 @@ val Passos =
             R.string.anote_aqui_e_continue_depois_ela,
             "anotar-no-foco",
             EmFoco,
-        ),
-        Passo(
-            R.string.o_remedio_nao_acaba_de_surpresa,
-            R.string.diga_a_dose_e_quantos_voce,
-            "acabando",
-            ComAvisos,
         ),
         Passo(
             R.string.dois_itens_na_mesma_hora,
@@ -150,6 +144,12 @@ val Passos =
             R.string.cada_opcao_ja_faz_algo,
             R.string.comecar_abre_o_foco_no_primeiro,
             "caminhos",
+            Quadro("apoio"),
+        ),
+        Passo(
+            R.string.um_remedio_esta_faltando,
+            R.string.marque_aqui_ele_aparece_em_hoje,
+            "comprar-remedio",
             Quadro("apoio"),
         ),
         Passo(

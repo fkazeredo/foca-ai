@@ -11,7 +11,7 @@ public final class CasosDeUso {
   public final GerenciarItensPort itens;
   public final GerenciarRotinasPort rotinas;
   public final PersonalizarDiaPort dia;
-  public final CuidarDoEstoquePort estoque;
+  public final ComprarRemedioPort remedios;
   public final ConferirSobreposicoesPort sobreposicoes;
   public final FecharDiasPort dias;
   public final DecidirComCalmaPort decisoes;
@@ -38,7 +38,7 @@ public final class CasosDeUso {
         new ProgramarAvisosUseCase(
             p.itens,
             p.rotinas,
-            p.estoques,
+            p.faltas,
             p.sessoes,
             p.saidas,
             p.decisoes,
@@ -48,11 +48,11 @@ public final class CasosDeUso {
     programarAvisos = programacao;
     itens =
         new GerenciarItensUseCase(
-            p.itens, p.rotinas, p.estoques, p.historico, p.relogio, p.transacao, programacao, p.textos,
+            p.itens, p.rotinas, p.historico, p.relogio, p.transacao, programacao, p.textos,
             p.preferencias);
     rotinas =
         new GerenciarRotinasUseCase(
-            p.rotinas, p.itens, p.estoques, p.historico, p.relogio, p.transacao, programacao);
+            p.rotinas, p.itens, p.historico, p.relogio, p.transacao, programacao);
     dia =
         new PersonalizarDiaUseCase(
             p.feriados,
@@ -62,15 +62,9 @@ public final class CasosDeUso {
             p.relogio,
             p.transacao,
             programacao);
-    estoque =
-        new CuidarDoEstoqueUseCase(
-            p.estoques,
-            p.itens,
-            p.rotinas,
-            p.preferencias,
-            p.relogio,
-            p.transacao,
-            programacao);
+    remedios =
+        new ComprarRemedioUseCase(
+            p.faltas, p.itens, p.historico, p.relogio, p.transacao, programacao, p.textos);
     sobreposicoes =
         new ConferirSobreposicoesUseCase(p.itens, p.rotinas, p.sobreposicoes, p.relogio);
     dias = new FecharDiasUseCase(p.itens, p.rotinas, p.planejados, p.relogio);
@@ -102,7 +96,7 @@ public final class CasosDeUso {
             p.regras,
             p.textos,
             regras,
-            estoque,
+            p.faltas,
             sobreposicoes,
             p.preferencias,
             p.relogio);

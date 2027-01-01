@@ -8,7 +8,7 @@ public final class Portas {
   public ItemRepositoryPort itens;
   public RotinaRepositoryPort rotinas;
   public FeriadoRepositoryPort feriados;
-  public EstoqueRepositoryPort estoques;
+  public RemedioEmFaltaRepositoryPort faltas;
   public SobreposicaoRepositoryPort sobreposicoes;
   public SessaoDeFocoRepositoryPort sessoes;
   public DistracaoRepositoryPort distracoes;

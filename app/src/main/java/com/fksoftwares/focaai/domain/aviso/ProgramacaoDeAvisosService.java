@@ -14,9 +14,11 @@ import com.fksoftwares.focaai.domain.shared.Tempo;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -25,6 +27,7 @@ public final class ProgramacaoDeAvisosService {
   private static final int DIAS_A_FRENTE = 65;
   private static final int OCORRENCIAS = 2;
   private static final int MINUTOS_DA_ULTIMA_ETAPA = 5;
+  private static final LocalTime MEIO_DO_DIA = LocalTime.of(14, 0);
 
   public List<Aviso> programar(Fontes fontes, LocalDateTime agora) {
     var avisos = new ArrayList<Aviso>();
@@ -34,7 +37,7 @@ public final class ProgramacaoDeAvisosService {
     fontes.sessao.ifPresent(sessao -> daSessao(sessao, avisos));
     fontes.saida.ifPresent(saida -> daSaida(saida, agora, avisos));
     for (var decisao : fontes.decisoes) daDecisao(decisao, avisos);
-    doEstoque(fontes, agora.toLocalDate(), avisos);
+    if (!fontes.remediosEmFalta.isEmpty()) doQueFaltaComprar(fontes, agora.toLocalDate(), avisos);
     return avisos.stream()
         .filter(aviso -> aviso.quando().isAfter(agora))
         .sorted(Comparator.comparing(Aviso::quando))
@@ -178,29 +181,16 @@ public final class ProgramacaoDeAvisosService {
   }
 
   /**
-   * Um alarme por horário, com todos os que estão acabando. Toca até a pessoa dizer que comprou.
-   * Dois dias bastam, porque cada entrega refaz a conta.
+   * De manhã, à tarde e à noite, todos os dias, até a pessoa dizer que comprou. Um alarme só para
+   * todos, e dois dias bastam, porque cada entrega refaz a conta.
    */
-  private void doEstoque(Fontes fontes, LocalDate hoje, List<Aviso> avisos) {
-    int dias = fontes.avisoDeEstoque.dias();
-    var comeca =
-        fontes.estoques.stream()
-            .flatMap(previsao -> previsao.falta().stream())
-            .map(falta -> falta.minusDays(dias))
-            .min(Comparator.naturalOrder());
-    if (comeca.isEmpty()) return;
-    var primeiro = comeca.get().isBefore(hoje) ? hoje : comeca.get();
-    for (var dia : List.of(primeiro, primeiro.plusDays(1))) {
-      var nomes =
-          fontes.estoques.stream()
-              .filter(previsao -> previsao.acabando(dia, dias))
-              .map(previsao -> previsao.estoque().nome())
-              .distinct()
-              .collect(Collectors.joining(", "));
-      for (var hora : fontes.avisoDeEstoque.horarios())
+  private void doQueFaltaComprar(Fontes fontes, LocalDate hoje, List<Aviso> avisos) {
+    var nomes = String.join(", ", fontes.remediosEmFalta);
+    for (var dia : List.of(hoje, hoje.plusDays(1)))
+      for (var hora : new TreeSet<>(List.of(fontes.ritmo.manha(), MEIO_DO_DIA, fontes.ritmo.noite())))
         avisos.add(
-            Aviso.geral(TipoDeAviso.ESTOQUE, nomes, dia.atTime(hora), Intensidade.ALARME));
-    }
+            Aviso.geral(
+                TipoDeAviso.COMPRAR_REMEDIO, nomes, dia.atTime(hora), Intensidade.ALARME));
   }
 
   private Intensidade intensidade(TipoDeItem tipo, Passo passo) {

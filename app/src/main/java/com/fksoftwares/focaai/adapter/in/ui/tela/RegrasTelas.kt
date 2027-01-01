@@ -6,6 +6,7 @@ import android.graphics.drawable.Icon
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.atalho.AntesDeAgirTile
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
+import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.RegraEmUso
@@ -289,32 +291,29 @@ private fun Espera(momento: Momento, espera: Int, aoEscolher: (Int) -> Unit) {
 
 /** Aparece em Hoje quando há um padrão. Uma por vez, com a regra já pronta. */
 @Composable
-fun CartaoDaSugestao(
+fun AvisoDeSugestao(
     sugestao: Sugestao,
     ambiente: Ambiente,
     navegador: Navegador,
     aoResponder: () -> Unit,
-) =
-    Destaque {
-        Text(t(R.string.um_padrao_recente), style = MaterialTheme.typography.labelMedium)
-        Text(sugestao.motivo().ler(), style = MaterialTheme.typography.titleMedium)
-        if (sugestao.trocar())
-            BotaoPrincipal(t(R.string.trocar_o_que_eu_faco), Modifier.fillMaxWidth()) {
-                navegador.ir("regra/${sugestao.regra().get()}")
-            }
-        else {
-            Text(t(R.string.regra_pronta_x, sugestao.termos().texto().ler()))
-            BotaoPrincipal(t(R.string.usar_esta_regra), Modifier.fillMaxWidth()) {
-                ambiente.regras.aceitar(sugestao, aoResponder)
-            }
-            BotaoSuave(t(R.string.mudar_antes), Modifier.fillMaxWidth()) {
-                navegador.ir("regra/$SUGERIDA")
-            }
-        }
-        BotaoDeTexto(t(R.string.agora_nao), Modifier.fillMaxWidth()) {
-            ambiente.regras.recusar(sugestao, aoResponder)
-        }
-    }
+) {
+    val rota =
+        if (sugestao.trocar()) "regra/${sugestao.regra().get()}" else "regra/$SUGERIDA"
+    val motivo = sugestao.motivo().ler()
+    LinhaDeAviso(
+        Icons.Rounded.Lightbulb,
+        cores.alarme,
+        t(R.string.um_padrao_recente),
+        if (sugestao.trocar()) motivo
+        else "$motivo ${t(R.string.regra_pronta_x, sugestao.termos().texto().ler())}",
+        { navegador.ir(rota) },
+        listOf(
+            t(R.string.agora_nao) to { ambiente.regras.recusar(sugestao, aoResponder) },
+            if (sugestao.trocar()) t(R.string.trocar_o_que_eu_faco) to { navegador.ir(rota) }
+            else t(R.string.usar_esta_regra) to { ambiente.regras.aceitar(sugestao, aoResponder) },
+        ),
+    )
+}
 
 @Composable
 private fun Momento.nome(): String =

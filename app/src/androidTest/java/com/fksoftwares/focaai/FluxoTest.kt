@@ -27,6 +27,7 @@ import com.fksoftwares.focaai.domain.historico.Periodo
 import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.Antecedencia
 import com.fksoftwares.focaai.domain.item.Detalhes
+import com.fksoftwares.focaai.domain.item.Item
 import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
@@ -162,6 +163,8 @@ class FluxoTest {
     private fun mostrar(aviso: Aviso) =
         NotificadorAndroidAdapter(app.activity) { "" }
             .mostrar(aviso, casos().responderAvisos.conversar(aviso).get())
+
+    private fun diaDe(item: Item) = item.plano().quando().dia().get()
 
     private fun aberto(aviso: Aviso) =
         casos().itens.buscar(aviso.item().get()).filter { it.aberto(aviso.dia().get()) }.isPresent
@@ -334,7 +337,7 @@ class FluxoTest {
                 PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Separar as notas"))
                     .quando(Quando.noDia(LocalDate.now())),
             )
-        app.onNode(hasScrollToNodeAction()).performTouchInput { swipeDown() }
+        app.onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput { swipeDown() }
         esperar("Separar as notas")
     }
 
@@ -407,51 +410,39 @@ class FluxoTest {
     }
 
     @Test
-    fun oRemedioDescontaAvisaEDaParaCorrigir() {
+    fun oRemedioMarcadoNoApoioApareceEmHojeAteComprar() {
         comecar()
-        val hoje = LocalDate.now()
-        abrirPorFora("anotar/tipo/REMEDIO")
-        esperar("Escreva em uma frase")
-        app.onNodeWithText("Escreva em uma frase").performTextInput("Vitamina")
+        casos()
+            .itens
+            .salvar(
+                null,
+                PlanoDeItem.de(TipoDeItem.REMEDIO, Titulo("Vitamina"))
+                    .quando(Quando.em(LocalDate.now(), LocalTime.of(23, 0))),
+            )
+        tocarEmApoio("Comprar remédio")
+        esperar("Qual está faltando?")
+        tocar("Vitamina")
+        esperar("Falta comprar")
+        app.onNodeWithText("Outro remédio").performTextInput("Pomada")
+        app.onNodeWithContentDescription("Adicionar").performClick()
+        esperar("Pomada")
         fecharTeclado()
-        tocar("Horário")
-        esperar("Pronto")
-        app.onNodeWithText("Pronto").performClick()
-        tocar("Dizer a dose e quantos tenho")
-        esperar("Quantos mg cada um tem")
-        app.onNodeWithText("Quantos mg cada um tem").performTextInput("37,5")
-        app.onNodeWithText("Quantos você toma por vez").performTextReplacement("2")
-        app.onNodeWithText("Quantos você tem agora").performTextInput("8")
-        app.onNodeWithText("Pronto").performClick()
-        esperar("Dose de 75 mg")
         semDefeitos()
-        fotografar("fluxo-remedio-dose")
-        app.onNodeWithText("Salvar").performClick()
-        esperar("Remédio acabando")
-        fotografar("fluxo-remedio-acabando")
-        fun tem() = casos().estoque.listar().single { it.nome() == "Vitamina" }.resta()
-        assertEquals(8, tem())
-        val item = casos().itens.listar().single { it.titulo() == "Vitamina" }
-        val dia = item.plano().quando().dia().get()
-        casos().itens.concluir(item.id(), dia)
-        assertEquals(6, tem())
-        abrirPorFora("item/${item.id()}/${hoje.plusDays(1)}")
-        esperar("Dose e quantidade")
-        // Enquanto está na tela, o recado de que salvou cobre o que fica embaixo.
+        fotografar("fluxo-comprar-remedio")
+        assertEquals(listOf("Vitamina", "Pomada"), casos().hoje.consultar().remediosEmFalta())
+        abrirPorFora("hoje")
         app.waitUntil(20_000) {
-            app.onAllNodesWithText("Salvo").fetchSemanticsNodes(false).isEmpty()
+            app.onAllNodesWithText("Comprei mais")
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .size == 2
         }
-        fotografar("fluxo-remedio-item")
-        app.onNodeWithContentDescription("Corrigir a quantidade").performScrollTo().performClick()
-        esperar("Quantos você tem agora?")
-        app.onNode(hasSetTextAction()).performTextReplacement("50")
-        app.onNodeWithText("Pronto").performClick()
-        app.waitUntil(20_000) { tem() == 50 }
-        tocar("Comprei mais")
-        esperar("Quantos você comprou?")
-        app.onNode(hasSetTextAction()).performTextInput("30")
-        app.onNodeWithText("Pronto").performClick()
-        app.waitUntil(20_000) { tem() == 80 }
+        semDefeitos()
+        fotografar("fluxo-comprar-remedio-em-hoje")
+        // A pomada não tem horário: fica acima do que fazer agora. A vitamina, na hora dela.
+        app.onAllNodesWithText("Comprei mais").onFirst().performClick()
+        esperar("Comprado: Pomada")
+        assertEquals(listOf("Vitamina"), casos().hoje.consultar().remediosEmFalta())
+        casos().remedios.desmarcar("Vitamina")
     }
 
     @Test
@@ -476,6 +467,44 @@ class FluxoTest {
         tocar("Está certo assim")
         esperar("Tudo certo")
         assertTrue(casos().sobreposicoes.proximas().isEmpty())
+    }
+
+    @Test
+    fun hojeDeslizaParaOntemEParaOsProximosDias() {
+        comecar()
+        val hoje = LocalDate.now()
+        fun anotar(titulo: String, dia: LocalDate) =
+            casos()
+                .itens
+                .salvar(
+                    null,
+                    PlanoDeItem.de(TipoDeItem.COMPROMISSO, Titulo(titulo))
+                        .quando(Quando.em(dia, LocalTime.of(12, 0)))
+                        .com(Detalhes.nenhum().durando(60)),
+                )
+        val reuniao = anotar("Reunião", hoje.minusDays(1))
+        anotar("Ensaio", hoje.plusDays(1))
+        fun deslizar(movimento: TouchInjectionScope.() -> Unit) =
+            app.onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput(movimento)
+        abrirPorFora("hoje")
+        esperarHoje()
+        deslizar { swipeLeft() }
+        esperar("Amanhã")
+        esperar("Ensaio")
+        semDefeitos()
+        fotografar("fluxo-hoje-amanha")
+        deslizar { swipeRight() }
+        esperarHoje()
+        deslizar { swipeRight() }
+        esperar("Ontem")
+        app.onNodeWithContentDescription("Concluir Reunião").performClick()
+        app.waitUntil(20_000) {
+            casos().itens.buscar(reuniao).get().feito(hoje.minusDays(1))
+        }
+        semDefeitos()
+        fotografar("fluxo-hoje-ontem")
+        abrirAba("Hoje")
+        esperarHoje()
     }
 
     /** Abre o campo Rotinas de um dia e marca ou desmarca uma delas. */
@@ -942,6 +971,10 @@ class FluxoTest {
         fotografar("fluxo-alarme")
         app.onNodeWithText("Já fiz").performClick()
         app.waitUntil(20_000) { tocando() == null }
+        // O som para antes de a resposta ser gravada.
+        app.waitUntil(20_000) {
+            casos().itens.listar().any { it.titulo() == "Teste de aviso" && !it.aberto(diaDe(it)) }
+        }
     }
 
     @Test

@@ -35,7 +35,7 @@ import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 
-private val Margem = 20.dp
+val Margem = 20.dp
 
 /** Página de uma aba: título grande, Ajustes no topo e lista rolável. */
 @Composable
@@ -52,27 +52,36 @@ fun PaginaDeAba(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "cabecalho") {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    if (sobre != null) Apoio(sobre)
-                    Text(
-                        titulo,
-                        Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineLarge,
-                    )
-                }
-                acoes()
-                IconButton({ navegador.ir("ajustes") }, Modifier.alvo("ajustes")) {
-                    Icon(Icons.Rounded.Settings, t(R.string.ajustes))
-                }
-            }
+            CabecalhoDeAba(titulo, navegador, sobre, acoes)
         }
         conteudo()
     }
 }
+
+@Composable
+fun CabecalhoDeAba(
+    titulo: String,
+    navegador: Navegador,
+    sobre: String? = null,
+    acoes: @Composable RowScope.() -> Unit = {},
+) =
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            if (sobre != null) Apoio(sobre)
+            Text(
+                titulo,
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineLarge,
+            )
+        }
+        acoes()
+        IconButton({ navegador.ir("ajustes") }, Modifier.alvo("ajustes")) {
+            Icon(Icons.Rounded.Settings, t(R.string.ajustes))
+        }
+    }
 
 /** Página aberta por cima das abas. O rodapé fica sempre à vista, mesmo com o teclado aberto. */
 @Composable
