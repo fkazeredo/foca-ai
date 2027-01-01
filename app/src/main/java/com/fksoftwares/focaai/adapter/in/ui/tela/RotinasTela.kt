@@ -1,22 +1,25 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
-import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Tudo
+import com.fksoftwares.focaai.domain.item.Item
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.rotina.Rotina
 import java.time.LocalTime
@@ -29,6 +32,7 @@ fun RotinasTela(ambiente: Ambiente, navegador: Navegador) {
         ambiente.tudo.carregar()
         onPauseOrDispose {}
     }
+    var aberta by rememberSaveable { mutableStateOf<String?>(null) }
     val tudo = ambiente.tudo.estado().observar() ?: return
     PaginaDeAba(t(R.string.rotinas), navegador) {
         if (tudo.rotinas.isEmpty())
@@ -42,7 +46,19 @@ fun RotinasTela(ambiente: Ambiente, navegador: Navegador) {
                 }
             }
         tudo.rotinas.forEachIndexed { indice, rotina ->
-            umaRotina(rotina, tudo, indice == 0, ambiente, navegador)
+            val id = rotina.id().valor()
+            item(key = "rotina-$id") {
+                CartaoDaRotina(
+                    rotina,
+                    tudo,
+                    id == aberta,
+                    ambiente,
+                    navegador,
+                    if (indice == 0) Modifier.alvo("rotina") else Modifier,
+                ) {
+                    aberta = if (id == aberta) null else id
+                }
+            }
         }
         if (tudo.rotinas.isNotEmpty())
             item(key = "nova") {
@@ -53,12 +69,16 @@ fun RotinasTela(ambiente: Ambiente, navegador: Navegador) {
     }
 }
 
-private fun LazyListScope.umaRotina(
+/** Fechado, só o que ajuda a achar a rotina. Os itens aparecem ao tocar. */
+@Composable
+private fun CartaoDaRotina(
     rotina: Rotina,
     tudo: Tudo,
-    primeira: Boolean,
+    aberta: Boolean,
     ambiente: Ambiente,
     navegador: Navegador,
+    modifier: Modifier,
+    aoTocar: () -> Unit,
 ) {
     val itens =
         tudo.itens
@@ -67,41 +87,59 @@ private fun LazyListScope.umaRotina(
                 val quando = it.plano().quando()
                 ordemNaRotina(quando.hora().orElse(null), quando.madrugada())
             }
-    item(key = "rotina-${rotina.id()}") {
-        Column(if (primeira) Modifier.alvo("rotina") else Modifier) {
-            Cabecalho(rotina, tudo, ambiente, navegador)
-            if (itens.isNotEmpty())
-                GrupoDeLinhas(itens) { item ->
-                    Linha(
-                        item.titulo(),
-                        detalhe = detalheNaRotina(
-                            item.tipo(),
-                            item.plano().detalhes().minutos(),
-                            item.plano().quando().madrugada(),
-                        ),
-                        aoTocar = { navegador.ir("item/${item.id()}/${tudo.hoje}") },
-                        inicio = { Selo(item.tipo().icone(), item.tipo().par()) },
-                        fim = {
-                            Text(
-                                item.plano().quando().hora().orElse(null)?.texto()
-                                    ?: t(R.string.sem_hora),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        },
-                    )
-                }
-            if (itens.isEmpty()) Apoio(t(R.string.ainda_nao_tem_nada_nesta_rotina))
-            FlowRow {
-                BotaoDeTexto(t(R.string.editar_rotina)) {
-                    navegador.ir("rotina-form/${rotina.id()}")
-                }
-                BotaoDeTexto(t(R.string.duplicar_rotina)) {
-                    navegador.ir("rotina-form/${rotina.id()}/$DUPLICAR")
-                }
-            }
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
+        Column(Modifier.animateContentSize()) {
+            Cabecalho(rotina, itens.size, tudo, aberta, ambiente, aoTocar)
+            if (aberta) ItensEAcoes(rotina, itens, tudo, navegador)
         }
     }
 }
+
+@Composable
+private fun ItensEAcoes(
+    rotina: Rotina,
+    itens: List<Item>,
+    tudo: Tudo,
+    navegador: Navegador,
+) {
+    itens.forEach { item ->
+        HorizontalDivider(
+            Modifier.padding(horizontal = 18.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        ItemDaLista(item) { navegador.ir("item/${item.id()}/${tudo.hoje}") }
+    }
+    FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+        BotaoDeTexto(t(R.string.editar_rotina)) { navegador.ir("rotina-form/${rotina.id()}") }
+        BotaoDeTexto(t(R.string.duplicar_rotina)) {
+            navegador.ir("rotina-form/${rotina.id()}/$DUPLICAR")
+        }
+    }
+}
+
+@Composable
+private fun ItemDaLista(item: Item, aoTocar: () -> Unit) =
+    Linha(
+        item.titulo(),
+        detalhe =
+            detalheNaRotina(
+                item.tipo(),
+                item.plano().detalhes().minutos(),
+                item.plano().quando().madrugada(),
+            ),
+        aoTocar = aoTocar,
+        inicio = { Selo(item.tipo().icone(), item.tipo().par()) },
+        fim = {
+            Text(
+                item.plano().quando().hora().orElse(null)?.texto() ?: t(R.string.sem_hora),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        },
+    )
 
 /** O tipo, quanto dura e se é de madrugada: sem isso, 1:00 depois de 23:00 confunde. */
 @Composable
@@ -124,21 +162,26 @@ fun ordemNaRotina(hora: LocalTime?, madrugada: Boolean): Int =
 @Composable
 private fun Cabecalho(
     rotina: Rotina,
+    quantos: Int,
     tudo: Tudo,
+    aberta: Boolean,
     ambiente: Ambiente,
-    navegador: Navegador,
+    aoTocar: () -> Unit,
 ) {
-    val vale = rotina.vale(tudo.hoje)
     val descricao = t(R.string.rotina_vale_hoje, rotina.nome().texto())
     Linha(
         rotina.nome().texto(),
-        detalhe =
-            if (vale) t(R.string.dias_vale_hoje, rotina.dias().daRotina())
-            else t(R.string.dias_nao_vale_hoje, rotina.dias().daRotina()),
-        inicio = { Selo(Icons.Rounded.Repeat, cores.destaque) },
+        detalhe = "${rotina.dias().daRotina()}, ${contar(R.plurals.quantos_itens, quantos)}",
+        aoTocar = aoTocar,
+        inicio = {
+            Icon(
+                if (aberta) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                if (aberta) t(R.string.esconder) else t(R.string.mostrar),
+            )
+        },
         fim = {
             Switch(
-                vale,
+                rotina.vale(tudo.hoje),
                 { ambiente.tudo.ligarRotina(rotina.id(), tudo.hoje, it) },
                 Modifier.semantics { contentDescription = descricao },
             )

@@ -7,15 +7,19 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import androidx.test.core.app.ApplicationProvider;
 import com.fksoftwares.focaai.adapter.out.persistencia.*;
 import com.fksoftwares.focaai.domain.decisao.*;
+import com.fksoftwares.focaai.domain.estoque.Estoque;
 import com.fksoftwares.focaai.domain.foco.*;
 import com.fksoftwares.focaai.domain.historico.*;
 import com.fksoftwares.focaai.domain.item.*;
+import com.fksoftwares.focaai.domain.item.Dose;
+import com.fksoftwares.focaai.domain.item.Porcao;
 import com.fksoftwares.focaai.domain.regra.Momento;
 import com.fksoftwares.focaai.domain.regra.Regra;
 import com.fksoftwares.focaai.domain.regra.Termos;
 import com.fksoftwares.focaai.domain.rotina.*;
 import com.fksoftwares.focaai.domain.saida.*;
 import com.fksoftwares.focaai.domain.shared.*;
+import java.math.BigDecimal;
 import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -87,14 +91,20 @@ public class BancoTest {
         Item.novo(
             PlanoDeItem.de(TipoDeItem.REMEDIO, new Titulo("Vitamina"))
                 .quando(Quando.em(hoje, LocalTime.of(8, 0)).depoisDe(marco))
-                .com(Detalhes.nenhum().restando(9))
+                .com(
+                    Detalhes.nenhum()
+                        .tomando(
+                            Dose.de(
+                                List.of(
+                                    new Porcao(new BigDecimal("75"), 1),
+                                    new Porcao(new BigDecimal("37.5"), 2)))))
                 .naRotina(rotina));
     item.concluir(hoje, hoje.atTime(8, 2));
     item.adiar(hoje.plusDays(1), hoje.plusDays(1).atTime(8, 30), hoje.plusDays(1).atTime(8, 0));
     repositorio.salvar(item);
     var lido = repositorio.todos().get(0);
     assertTrue(lido.feito(hoje));
-    assertEquals(8, lido.plano().detalhes().quantidade());
+    assertEquals(item.plano().detalhes().dose(), lido.plano().detalhes().dose());
     assertEquals(
         hoje.plusDays(1).atTime(8, 30), lido.momento(hoje.plusDays(1)).orElseThrow());
     assertEquals(1, lido.adiamentos(hoje.plusDays(1)));
@@ -231,6 +241,23 @@ public class BancoTest {
     assertTrue(repositorio.todos().isEmpty());
   }
 
+  @Test
+  public void estoqueESobreposicaoVoltamIguaisTambemDoBackup() {
+    var estoques = new EstoqueRoomAdapter(banco);
+    var sobreposicoes = new SobreposicaoRoomAdapter(banco);
+    estoques.salvar(Estoque.contado("Vitamina", new BigDecimal("37.5"), 28, hoje));
+    sobreposicoes.aceitar("um|outro");
+    var retrato = new RetratoDoBanco(banco);
+    var copia = retrato.tirar();
+    estoques.excluir(Estoque.chave("vitamina", new BigDecimal("37.50")));
+    assertTrue(estoques.todos().isEmpty());
+    retrato.recolocar(copia);
+    var lido = estoques.buscar(Estoque.chave("vitamina", new BigDecimal("37.5"))).orElseThrow();
+    assertEquals(28, lido.resta());
+    assertEquals(hoje, lido.contadoEm());
+    assertEquals(Set.of("um|outro"), sobreposicoes.aceitas());
+  }
+
   /** O que a 1.8 gravava em uma rotina criada na madrugada de sexta: tudo começava na quinta. */
   private static final String DA_VERSAO_ANTERIOR =
       "INSERT INTO item (id, tipo, titulo, dia, hora, recorrencia, rotina, notificacaoAntes,"
@@ -344,8 +371,14 @@ public class BancoTest {
             + String.join(
                 ", ",
                 linha("jogo", "LAZER", "2027-01-04", "22:00", "DIARIA", null, 10),
-                linha("serie", "LAZER", "2027-01-04", "00:30", "DIARIA", null, 10)));
+                linha("serie", "LAZER", "2027-01-04", "00:30", "DIARIA", null, 10),
+                linha("Vitamina", "REMEDIO", "2027-01-04", "08:00", "DIARIA", null, 10),
+                linha("vitamina", "REMEDIO", "2027-01-04", "20:00", "DIARIA", null, 10)));
+    escrita.execSQL("UPDATE item SET quantidade = 12 WHERE id = 'Vitamina'");
+    escrita.execSQL("UPDATE item SET quantidade = 9 WHERE id = 'vitamina'");
     escrita.execSQL("UPDATE item SET madrugada = 1 WHERE id = 'serie'");
+    for (var nova : List.of("dose", "estoque", "sobreposicao"))
+      escrita.execSQL("DROP TABLE " + nova);
     escrita.execSQL("PRAGMA user_version = 7");
     antes.close();
 
@@ -358,6 +391,11 @@ public class BancoTest {
     var serie = itens.buscar(Id.de("serie")).orElseThrow();
     assertEquals(segunda.atTime(23, 30), serie.momento(segunda).orElseThrow());
     assertEquals(segunda.plusDays(1).atTime(0, 30), serie.terminaEm(segunda).orElseThrow());
+    var estoques = new EstoqueRoomAdapter(depois).todos();
+    assertEquals(1, estoques.size());
+    assertEquals(9, estoques.get(0).resta());
+    assertTrue(
+        itens.buscar(Id.de("Vitamina")).orElseThrow().plano().detalhes().dose().informada());
     assertEquals(
         List.of(
             new Feriado(LocalDate.of(2027, 1, 1), "Ano Novo"),

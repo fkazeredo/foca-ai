@@ -26,7 +26,6 @@ import com.fksoftwares.focaai.domain.dia.Relevancia
 import com.fksoftwares.focaai.domain.item.Grupo
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 
-private const val POUCOS = 7
 
 fun TipoDeItem.icone() =
     when (this) {
@@ -167,7 +166,7 @@ fun ItemDoDia.detalhes(): List<String> {
         },
         campos.prazo().orElse(null)?.let { t(R.string.ate_x, it.curto().lowercase()) },
         campos.valor().takeIf { it.positivo() }?.texto(),
-        campos.quantidade().takeIf { it in 1..POUCOS }?.let { t(R.string.restam_x, it) },
+        campos.dose().total().takeIf { it.signum() > 0 }?.emMg(),
     )
 }
 

@@ -6,7 +6,6 @@ import com.fksoftwares.focaai.domain.shared.Feriado;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -138,19 +137,6 @@ public final class Dia {
         .map(item -> item.interrompe().orElseThrow())
         .map(hora -> hora.isBefore(agora) ? agora : hora)
         .min(Comparator.naturalOrder());
-  }
-
-  /** O que se sobrepõe entre compromissos e marcos com duração, em pares. */
-  public List<List<String>> conflitos() {
-    var ocupados =
-        filtrar(
-            item -> item.aberto() && item.tipo().ocupaTempo() && item.termina().isPresent());
-    var pares = new ArrayList<List<String>>();
-    for (int i = 0; i < ocupados.size(); i++)
-      for (int j = i + 1; j < ocupados.size(); j++)
-        if (ocupados.get(i).conflitaCom(ocupados.get(j)))
-          pares.add(List.of(ocupados.get(i).titulo(), ocupados.get(j).titulo()));
-    return pares;
   }
 
   private List<ItemDoDia> filtrar(Predicate<ItemDoDia> criterio) {

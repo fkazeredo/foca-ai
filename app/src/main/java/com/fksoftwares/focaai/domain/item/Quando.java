@@ -82,7 +82,7 @@ public final class Quando {
     return Optional.of((madrugada ? noDia.plusDays(1) : noDia).atTime(hora));
   }
 
-  boolean espera(Id outro) {
+  public boolean espera(Id outro) {
     return outro.equals(depoisDe);
   }
 

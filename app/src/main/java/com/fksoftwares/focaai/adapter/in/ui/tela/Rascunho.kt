@@ -12,6 +12,7 @@ import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Prioridade
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -41,6 +42,9 @@ private val COM_DURACAO_INICIAL = setOf(TipoDeItem.COMPROMISSO, TipoDeItem.LAZER
 /** Cada horário sabe se é a madrugada que fecha o dia. */
 data class Horario(val hora: LocalTime, val madrugada: Boolean)
 
+/** @param tenho nulo enquanto a pessoa não mexe: vale o que o app já sabe */
+data class PorcaoEmEdicao(val miligramas: BigDecimal, val unidades: Int, val tenho: Int?)
+
 /** O formulário de anotar enquanto está aberto. Nulo quer dizer "a pessoa ainda não mexeu". */
 @Stable
 class Rascunho(private val vocabulario: Vocabulario) {
@@ -67,7 +71,10 @@ class Rascunho(private val vocabulario: Vocabulario) {
     var prioridade by mutableStateOf(Prioridade.NORMAL)
     var metodo by mutableStateOf<String?>(null)
     var centavos by mutableLongStateOf(0)
-    var quantidade by mutableIntStateOf(0)
+    var porcoes by mutableStateOf<List<PorcaoEmEdicao>?>(null)
+
+    /** O nome de antes de editar, em que o estoque ainda está. */
+    private var nomeGuardado = ""
     var esperar by mutableIntStateOf(1)
     var etapas by mutableStateOf<List<String>?>(null)
     var rotina by mutableStateOf<String?>(null)
@@ -116,6 +123,24 @@ class Rascunho(private val vocabulario: Vocabulario) {
         return rotina != null && hora < MANHA_CEDO && hora < (acordar ?: FIM_DA_NOITE)
     }
 
+    /** Sem uma dose própria, a do remédio de mesmo nome que já existe. */
+    fun porcoesAtuais(cadastro: Cadastro): List<PorcaoEmEdicao> =
+        porcoes
+            ?: cadastro.doseDe(titulo()).porcoes().map {
+                PorcaoEmEdicao(it.miligramas(), it.unidades(), null)
+            }
+
+    /** Nulo quando ninguém contou ainda. */
+    fun tenho(porcao: PorcaoEmEdicao, cadastro: Cadastro): Int? =
+        porcao.tenho
+            ?: cadastro.resta(titulo(), porcao.miligramas)
+            ?: cadastro.resta(nomeGuardado, porcao.miligramas)
+
+    /** Só o que a pessoa contou agora. */
+    fun contagem(): Map<BigDecimal, Int> =
+        if (tipoAtual() != TipoDeItem.REMEDIO) emptyMap()
+        else porcoes.orEmpty().mapNotNull { p -> p.tenho?.let { p.miligramas to it } }.toMap()
+
     fun faltaHora() = tipoAtual().exigeHora() && horaAtual() == null
 
     fun usaMaisOpcoes() =
@@ -130,7 +155,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
         antecedencia ?: tipoAtual().antecedenciaInicial(cadastro.antecedenciaPadrao)
 
     fun minutosAtuais() =
-        minutos
+        minutos?.takeIf { it > 0 || !tipoAtual().temHoraDeParar() }
             ?: entendido().minutos().takeIf { it > 0 }
             ?: if (tipoAtual() in COM_DURACAO_INICIAL) 60 else 0
 
@@ -175,7 +200,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
         val base =
             PlanoDeItem.de(tipo, Titulo(titulo()))
                 .avisando(antecedenciaAtual(cadastro))
-                .com(detalhes(tipo).descrevendo(descricao))
+                .com(detalhes(tipo, cadastro).descrevendo(descricao))
                 .comEtapas(etapasAtuais())
         val horas = listOf(null) + if (tipo.variosHorarios()) maisHoras else listOf()
         val daRotina = rotina?.takeIf { it != NESTA_ROTINA }?.let { Id.de(it) }
@@ -187,7 +212,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
         }
     }
 
-    private fun detalhes(tipo: TipoDeItem): Detalhes {
+    private fun detalhes(tipo: TipoDeItem, cadastro: Cadastro): Detalhes {
         val nenhum = Detalhes.nenhum()
         return when (tipo) {
             TipoDeItem.TAREFA ->
@@ -204,7 +229,10 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 nenhum
                     .custando(Dinheiro.centavos(centavos))
                     .ate(if (repeticaoAtual() != NAO_REPETE) null else diaAtual())
-            TipoDeItem.REMEDIO -> nenhum.restando(quantidade)
+            TipoDeItem.REMEDIO ->
+                nenhum.tomando(
+                    Dose.de(porcoesAtuais(cadastro).map { Porcao(it.miligramas, it.unidades) })
+                )
             TipoDeItem.DESEJO -> nenhum.custando(Dinheiro.centavos(centavos))
             TipoDeItem.HABITO -> nenhum.durando(minutosAtuais()).anotando(nota)
             TipoDeItem.ESPERANDO -> nenhum.anotando(nota)
@@ -296,7 +324,9 @@ class Rascunho(private val vocabulario: Vocabulario) {
             prioridade.name,
             metodo,
             centavos,
-            quantidade,
+            porcoes?.let { lista ->
+                ArrayList(lista.map { "${it.miligramas}|${it.unidades}|${it.tenho ?: ""}" })
+            },
             esperar,
             etapas?.let { ArrayList(it) },
             rotina,
@@ -305,6 +335,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
             descricao,
             duplicado,
             madrugada,
+            nomeGuardado,
         )
 
     companion object {
@@ -333,7 +364,12 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 prioridade = campos.prioridade()
                 metodo = campos.metodo().map { it.codigo() }.orElse(null)
                 centavos = campos.valor().emCentavos()
-                quantidade = campos.quantidade()
+                nomeGuardado = item.titulo()
+                if (campos.dose().informada())
+                    porcoes =
+                        campos.dose().porcoes().map {
+                            PorcaoEmEdicao(it.miligramas(), it.unidades(), null)
+                        }
                 etapas = plano.etapas()
                 rotina = plano.rotina().map { it.valor() }.orElse(null)
                 if (item.tipo().tocaNaHora()) antecedencia = plano.antecedencia()
@@ -363,7 +399,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 prioridade = Prioridade.valueOf(v[13] as String)
                 metodo = v[14] as String?
                 centavos = v[15] as Long
-                quantidade = v[16] as Int
+                porcoes = v[16]?.let { lista -> textos(lista).map(::porcao) }
                 esperar = v[17] as Int
                 etapas = v[18]?.let { textos(it) }
                 rotina = v[19] as String?
@@ -371,7 +407,13 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 descricao = v[22] as String
                 duplicado = v[23] as Boolean
                 madrugada = v[24] as Boolean?
+                nomeGuardado = v[25] as String
             }
+
+        private fun porcao(salva: String): PorcaoEmEdicao {
+            val (miligramas, unidades, tenho) = salva.split('|')
+            return PorcaoEmEdicao(BigDecimal(miligramas), unidades.toInt(), tenho.toIntOrNull())
+        }
 
         private fun textos(salvo: Any?): List<String> =
             (salvo as List<*>).filterIsInstance<String>()

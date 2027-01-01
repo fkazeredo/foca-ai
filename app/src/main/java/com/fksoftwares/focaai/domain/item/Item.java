@@ -166,24 +166,13 @@ public final class Item {
   public Registro concluir(LocalDate dia, LocalDateTime agora) {
     exigirAberto(dia);
     guardar(noDia(dia).respondido(Andamento.Estado.FEITO, agora));
-    contarDose();
     var tipo =
         plano.tipo() == TipoDeItem.DESEJO ? TipoDeRegistro.COMPRA_FEITA : TipoDeRegistro.FEITO;
     return registro(tipo, dia, agora).custando(plano.detalhes().valor());
   }
 
-  private void contarDose() {
-    int resta = plano.detalhes().quantidade();
-    if (plano.tipo() == TipoDeItem.REMEDIO && resta > 0)
-      plano = plano.com(plano.detalhes().restando(resta - 1));
-  }
-
   public void reabrir(LocalDate dia) {
     exigir(!aberto(dia), Frase.ERRO_JA_ABERTO);
-    if (plano.tipo() == TipoDeItem.REMEDIO
-        && noDia(dia).estado() == Andamento.Estado.FEITO
-        && plano.detalhes().quantidade() > 0)
-      plano = plano.com(plano.detalhes().restando(plano.detalhes().quantidade() + 1));
     guardar(noDia(dia).reaberto());
   }
 
@@ -238,7 +227,6 @@ public final class Item {
 
   public boolean passandoDaHora(LocalDate dia, LocalDateTime agora) {
     return tipo().temHoraDeParar()
-        && terminaEm(dia).isPresent()
         && !momento(dia).orElseThrow().isAfter(agora);
   }
 
@@ -314,6 +302,10 @@ public final class Item {
         .filter(andamento -> andamento.estado() == Andamento.Estado.FEITO)
         .filter(andamento -> !andamento.dia().isBefore(de) && !andamento.dia().isAfter(ate))
         .count();
+  }
+
+  public void tomar(Dose dose) {
+    plano = plano.com(plano.detalhes().tomando(dose));
   }
 
   public void ajustarEstimativa(int minutos) {

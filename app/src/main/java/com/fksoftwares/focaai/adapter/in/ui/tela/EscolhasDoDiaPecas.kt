@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -135,26 +136,22 @@ fun ComoFimDeSemana(dia: DiaAberto, edicao: DiaEmEdicao) {
     }
 }
 
-/** As rotinas e os itens de uma data, cada um com a sua caixa. */
+/** As rotinas que valem em uma data e, embaixo, os itens, para mudar um por um. */
 @Composable
 fun EscolhasDoDiaLista(dia: DiaAberto, edicao: DiaEmEdicao, navegador: Navegador) {
     var tocado by remember { mutableStateOf<ItemDoDia?>(null) }
-    if (dia.rotinas().isNotEmpty()) {
-        Secao(t(R.string.rotinas_deste_dia))
-        GrupoDeLinhas(dia.rotinas()) { rotina ->
-            val id = rotina.id().valor()
-            val marcada = id in edicao.rotinas
-            fun alternar() {
-                edicao.rotinas = if (marcada) edicao.rotinas - id else edicao.rotinas + id
-            }
-            Linha(
-                rotina.nome().texto(),
-                detalhe = rotina.dias().daRotina(),
-                aoTocar = ::alternar,
-                inicio = { Caixa(marcada, rotina.nome().texto()) { alternar() } },
-            )
+    if (dia.rotinas().isNotEmpty())
+        EscolhaDeVarios(
+            Icons.Rounded.Repeat,
+            t(R.string.rotinas),
+            dia.rotinas().map {
+                Opcao(it.id().valor(), it.nome().texto(), it.dias().daRotina())
+            },
+            edicao.rotinas,
+            t(R.string.nenhuma),
+        ) {
+            edicao.rotinas = it
         }
-    }
     Secao(t(R.string.itens_do_dia))
     val itens = dia.itensCom(edicao.rotinas.map { Id.de(it) }.toSet())
     if (itens.isEmpty()) Apoio(t(R.string.nada_marcado_para_este_dia))

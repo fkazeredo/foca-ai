@@ -27,6 +27,7 @@ public final class Ambiente extends ViewModel {
   public final AgendaViewModel agenda;
   public final DiaViewModel dia;
   public final RelatorioViewModel relatorio;
+  public final SobreposicaoViewModel sobreposicoes;
   public final TudoViewModel tudo;
   public final ItemViewModel item;
   public final FocoViewModel foco;
@@ -46,6 +47,7 @@ public final class Ambiente extends ViewModel {
     agenda = new AgendaViewModel(this, casos);
     dia = new DiaViewModel(this, casos);
     relatorio = new RelatorioViewModel(this, casos);
+    sobreposicoes = new SobreposicaoViewModel(this, casos);
     tudo = new TudoViewModel(this, casos);
     item = new ItemViewModel(this, casos);
     foco = new FocoViewModel(this, casos);

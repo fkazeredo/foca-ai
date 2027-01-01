@@ -19,7 +19,9 @@ public class ProgramacaoDeAvisosServiceTest {
   private final ProgramacaoDeAvisosService programacao = new ProgramacaoDeAvisosService();
 
   private PlanoDeItem plano(TipoDeItem tipo, String titulo, int hora, int minuto) {
-    return PlanoDeItem.de(tipo, new Titulo(titulo)).quando(Quando.em(HOJE, LocalTime.of(hora, minuto)));
+    return PlanoDeItem.de(tipo, new Titulo(titulo))
+        .quando(Quando.em(HOJE, LocalTime.of(hora, minuto)))
+        .com(Detalhes.nenhum().durando(tipo.temHoraDeParar() ? 60 : 0));
   }
 
   @Test

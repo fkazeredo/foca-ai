@@ -92,22 +92,6 @@ public class ItemTest {
   }
 
   @Test
-  public void confirmarContaACaixaEDesfazerDevolve() {
-    var item =
-        Item.novo(
-            plano(TipoDeItem.REMEDIO, "Vitamina")
-                .quando(segunda(8, 0))
-                .com(Detalhes.nenhum().restando(6))
-                .naRotina(trabalho.id()));
-    item.concluir(SEGUNDA, SEGUNDA.atTime(8, 3));
-    assertEquals(5, item.plano().detalhes().quantidade());
-    assertThrows(RegraVioladaException.class, () -> item.concluir(SEGUNDA, SEGUNDA.atTime(8, 4)));
-    assertEquals(5, item.plano().detalhes().quantidade());
-    item.reabrir(SEGUNDA);
-    assertEquals(6, item.plano().detalhes().quantidade());
-  }
-
-  @Test
   public void oQueTemHoraInsisteAteFicarNaBarraEVoltaANoite() {
     var item =
         Item.novo(
@@ -206,9 +190,7 @@ public class ItemTest {
             SEGUNDA.atTime(17, 10)),
         chamadas.stream().map(Chamada::quando).collect(Collectors.toList()));
     assertEquals(Passo.FIM, chamadas.get(3).passo());
-    assertEquals(
-        List.of(Passo.NOTIFICACAO_ANTES, Passo.ALARME_ANTES, Passo.ABERTURA),
-        passos(Item.novo(jogo)));
+    assertThrows(RegraVioladaException.class, () -> Item.novo(jogo));
   }
 
   @Test

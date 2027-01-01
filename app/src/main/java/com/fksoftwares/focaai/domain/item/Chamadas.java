@@ -58,7 +58,7 @@ final class Chamadas {
         break;
       case LAZER:
         chamar(Passo.ABERTURA, hora);
-        item.terminaEm(dia).ifPresent(this::parar);
+        parar(item.terminaEm(dia).orElseThrow());
         break;
       case ACORDAR:
         chamar(Passo.ABERTURA, hora);

@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.Dia;
+import com.fksoftwares.focaai.domain.dia.Sobreposicao;
 import com.fksoftwares.focaai.domain.historico.Periodo;
 import java.util.List;
 
@@ -11,6 +12,7 @@ public final class AgendaViewModel {
   private final Ambiente ambiente;
   private final CasosDeUso casos;
   private final MutableLiveData<List<Dia>> dias = new MutableLiveData<>();
+  private final MutableLiveData<List<Sobreposicao>> sobreposicoes = new MutableLiveData<>();
   private volatile Periodo aberto;
 
   AgendaViewModel(Ambiente ambiente, CasosDeUso casos) {
@@ -22,9 +24,14 @@ public final class AgendaViewModel {
     return dias;
   }
 
+  public LiveData<List<Sobreposicao>> sobreposicoes() {
+    return sobreposicoes;
+  }
+
   public void carregar(Periodo periodo) {
     aberto = periodo;
     ambiente.ler(() -> casos.agenda.consultar(periodo), dias::postValue);
+    ambiente.ler(() -> casos.sobreposicoes.em(periodo), sobreposicoes::postValue);
   }
 
   /** Depois de qualquer mudança, para a aba não ficar parada no tempo. */

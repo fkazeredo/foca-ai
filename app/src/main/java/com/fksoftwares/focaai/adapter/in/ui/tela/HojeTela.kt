@@ -59,6 +59,19 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
                 item(key = "feriado") { LinhaDoFeriado(hoje.dia().data(), feriado, navegador) }
             if (hoje.naRua()) item(key = "rua") { FaixaDaRua(navegador) }
             item(key = "agora") { Agora(hoje, ambiente, navegador) { adiando = it } }
+            if (hoje.acabando().isNotEmpty())
+                item(key = "acabando") {
+                    CartaoAcabando(hoje.acabando(), ambiente, Modifier.alvo("acabando"))
+                }
+            if (hoje.sobreposicoes().isNotEmpty())
+                item(key = "sobreposicoes") {
+                    LinhaDasSobreposicoes(
+                        hoje.sobreposicoes(),
+                        "sobreposicoes",
+                        navegador,
+                        Modifier.alvo("sobreposicoes"),
+                    )
+                }
             hoje.decisao().ifPresent { pauta ->
                 item(key = "decisao") {
                     CartaoDaDecisao(pauta, ambiente, navegador, ambiente.hoje::carregar)

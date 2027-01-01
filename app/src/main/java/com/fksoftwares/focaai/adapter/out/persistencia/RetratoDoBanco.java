@@ -28,6 +28,9 @@ public final class RetratoDoBanco {
   private static final List<String> TABELAS =
       List.of(
           "item",
+          "dose",
+          "estoque",
+          "sobreposicao",
           "andamento",
           "etapa",
           "rotina",
@@ -87,6 +90,7 @@ public final class RetratoDoBanco {
   }
 
   private void atualizar(JsonObject tabelas, int formato) {
+    for (var nova : List.of("dose", "estoque", "sobreposicao")) tabelas.add(nova, new JsonArray());
     if (formato == 8) return;
     for (var nova : List.of("planejado", "fechamento")) tabelas.add(nova, new JsonArray());
     if (formato == 7) return;

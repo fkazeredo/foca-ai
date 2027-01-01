@@ -26,6 +26,7 @@ import com.fksoftwares.focaai.domain.decisao.Fase
 import com.fksoftwares.focaai.domain.historico.Periodo
 import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.Antecedencia
+import com.fksoftwares.focaai.domain.item.Detalhes
 import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
@@ -185,8 +186,8 @@ class FluxoTest {
         esperar("Dia e hora")
         fotografar("fluxo-quando")
         app.onNodeWithText("Dia e hora").performClick()
-        esperar("Horário")
-        app.onNodeWithText("Horário").performScrollTo().performClick()
+        esperar("Hora")
+        app.onNodeWithText("Hora").performScrollTo().performClick()
         esperar("Pronto")
         fotografar("fluxo-relogio")
         app.onNodeWithText("Cancelar").performClick()
@@ -254,6 +255,10 @@ class FluxoTest {
         abrirRotinaNova()
         esperar("Nome da rotina")
         app.onNodeWithText("Nome da rotina").performTextInput("Trabalho")
+        fecharTeclado()
+        tocar("Dias")
+        esperar("Segunda a sexta")
+        app.onNodeWithText("Segunda a sexta").performClick()
         app.onNodeWithText("Adicionar item e hora")
             .performScrollTo()
             .performTextInput("Almoço às 12h")
@@ -272,7 +277,13 @@ class FluxoTest {
             .performClick()
         fecharTeclado()
         app.onNodeWithText("Salvar rotina").performClick()
+        esperar("Segunda a sexta, 1 item")
+        app.onNodeWithText("Almoço").assertDoesNotExist()
+        semDefeitos()
+        fotografar("fluxo-rotinas-fechadas")
+        tocar("Trabalho")
         esperar("Editar rotina")
+        fotografar("fluxo-rotina-aberta")
         app.onNodeWithText("Almoço").assertExists()
         duplicarParaSexta()
     }
@@ -342,8 +353,7 @@ class FluxoTest {
         app.onNodeWithText("Qual feriado ou folga?").performTextInput("Ano Novo")
         fecharTeclado()
         tocar("Sim")
-        esperar("Expediente")
-        marcar("Expediente")
+        escolherRotina("Expediente")
         semDefeitos()
         fotografar("fluxo-feriado")
         app.onNodeWithText("Marcar como feriado").performClick()
@@ -367,59 +377,112 @@ class FluxoTest {
     }
 
     @Test
-    fun rotinaSemDiasImportaItensEFicaParaQuandoPrecisar() {
+    fun rotinaSemDiasFicaGuardadaParaQuandoPrecisar() {
         comecar()
         val dia = LocalDate.now().plusDays(6)
-        val casa =
-            casos()
-                .rotinas
-                .salvar(
-                    null,
-                    Titulo("Casa"),
-                    Recorrencia.diaria(),
-                    listOf(
-                        ItemDaRotina(
-                            null,
-                            PlanoDeItem.de(TipoDeItem.LEMBRETE, Titulo("Regar as plantas"))
-                                .quando(Quando.em(LocalDate.now(), LocalTime.of(9, 0))),
-                        )
-                    ),
-                )
-        app.onNodeWithText("Rotinas").performClick()
-        tocar("Nova rotina")
+        abrirRotinaNova()
         esperar("Nome da rotina")
         app.onNodeWithText("Nome da rotina").performTextInput("Descanso")
+        app.onNodeWithText("Adicionar item e hora")
+            .performScrollTo()
+            .performTextInput("Regar as plantas às 9h")
+        app.onNodeWithContentDescription("Adicionar").performClick()
+        esperar("09:00")
         fecharTeclado()
-        tocar("Sem dias")
-        tocar("Importar de outra rotina")
-        esperar("Importar")
-        app.onNodeWithText("09:00  Regar as plantas").performClick()
-        semDefeitos()
-        fotografar("fluxo-importar")
-        app.onNodeWithText("Importar").performClick()
-        esperar("Regar as plantas")
         semDefeitos()
         fotografar("fluxo-rotina-sem-dias")
         app.onNodeWithText("Salvar rotina").performClick()
-        fun descanso() = casos().rotinas.listar().firstOrNull { it.nome().texto() == "Descanso" }
-        app.waitUntil(20_000) { descanso() != null }
-        assertFalse(descanso()!!.dias().repete())
+        esperar("Sem dias, 1 item")
+        fun descanso() = casos().rotinas.listar().single { it.nome().texto() == "Descanso" }
+        assertFalse(descanso().dias().repete())
         abrirPorFora("reorganizar/$dia")
-        esperar("Itens do dia")
-        marcar("Casa")
-        marcar("Descanso")
+        escolherRotina("Descanso")
+        esperar("Regar as plantas")
+        semDefeitos()
+        fotografar("fluxo-reorganizar-com-rotina")
         app.onNodeWithText("Salvar").performClick()
-        app.waitUntil(20_000) { descanso()!!.vale(dia) }
-        assertFalse(descanso()!!.vale(dia.plusDays(1)))
-        assertEquals(
-            listOf("Regar as plantas"),
-            casos().agenda.consultar(Periodo.dia(dia)).single().itens().map { it.titulo() },
-        )
-        casos().rotinas.excluir(descanso()!!.id())
-        casos().rotinas.excluir(casa)
+        app.waitUntil(20_000) { descanso().vale(dia) }
+        assertFalse(descanso().vale(dia.plusDays(1)))
+        casos().rotinas.excluir(descanso().id())
     }
 
-    /** Marca ou desmarca a caixa de uma rotina ou de um item. */
+    @Test
+    fun oRemedioDescontaAvisaEDaParaCorrigir() {
+        comecar()
+        val hoje = LocalDate.now()
+        abrirPorFora("anotar/tipo/REMEDIO")
+        esperar("Escreva em uma frase")
+        app.onNodeWithText("Escreva em uma frase").performTextInput("Vitamina")
+        fecharTeclado()
+        tocar("Horário")
+        esperar("Pronto")
+        app.onNodeWithText("Pronto").performClick()
+        tocar("Dizer a dose e quantos tenho")
+        esperar("Quantos mg cada um tem")
+        app.onNodeWithText("Quantos mg cada um tem").performTextInput("37,5")
+        app.onNodeWithText("Quantos você toma por vez").performTextReplacement("2")
+        app.onNodeWithText("Quantos você tem agora").performTextInput("8")
+        app.onNodeWithText("Pronto").performClick()
+        esperar("Dose de 75 mg")
+        semDefeitos()
+        fotografar("fluxo-remedio-dose")
+        app.onNodeWithText("Salvar").performClick()
+        esperar("Remédio acabando")
+        fotografar("fluxo-remedio-acabando")
+        fun tem() = casos().estoque.listar().single { it.nome() == "Vitamina" }.resta()
+        assertEquals(8, tem())
+        val item = casos().itens.listar().single { it.titulo() == "Vitamina" }
+        val dia = item.plano().quando().dia().get()
+        casos().itens.concluir(item.id(), dia)
+        assertEquals(6, tem())
+        abrirPorFora("item/${item.id()}/${hoje.plusDays(1)}")
+        esperar("Dose e quantidade")
+        fotografar("fluxo-remedio-item")
+        app.onNodeWithContentDescription("Corrigir a quantidade").performScrollTo().performClick()
+        esperar("Quantos você tem agora?")
+        app.onNode(hasSetTextAction()).performTextReplacement("50")
+        app.onNodeWithText("Pronto").performClick()
+        app.waitUntil(20_000) { tem() == 50 }
+        tocar("Comprei mais")
+        esperar("Quantos você comprou?")
+        app.onNode(hasSetTextAction()).performTextInput("30")
+        app.onNodeWithText("Pronto").performClick()
+        app.waitUntil(20_000) { tem() == 80 }
+    }
+
+    @Test
+    fun itensNaMesmaHoraAvisamAteAPessoaResolver() {
+        comecar()
+        val dia = LocalDate.now().plusDays(2)
+        fun compromisso(titulo: String, hora: LocalTime) =
+            casos()
+                .itens
+                .salvar(
+                    null,
+                    PlanoDeItem.de(TipoDeItem.COMPROMISSO, Titulo(titulo))
+                        .quando(Quando.em(dia, hora))
+                        .com(Detalhes.nenhum().durando(60)),
+                )
+        compromisso("Dentista", LocalTime.of(15, 0))
+        compromisso("Aula", LocalTime.of(15, 30))
+        abrirPorFora("sobreposicoes")
+        esperar("30 min ao mesmo tempo.")
+        semDefeitos()
+        fotografar("fluxo-sobreposicoes")
+        tocar("Está certo assim")
+        esperar("Tudo certo")
+        assertTrue(casos().sobreposicoes.proximas().isEmpty())
+    }
+
+    /** Abre o campo Rotinas de um dia e marca ou desmarca uma delas. */
+    private fun escolherRotina(nome: String) {
+        tocar("Rotinas")
+        esperar("Pronto")
+        app.onAllNodesWithText(nome).onLast().performClick()
+        app.onNodeWithText("Pronto").performClick()
+    }
+
+    /** Marca ou desmarca a caixa de um item. */
     private fun marcar(nome: String) =
         app.onNodeWithContentDescription(nome).performScrollTo().performClick()
 
@@ -465,7 +528,7 @@ class FluxoTest {
         abrirPorFora("reorganizar/$dia")
         esperar("Itens do dia")
         marcar("Regar as plantas")
-        marcar("Viagem")
+        escolherRotina("Viagem")
         esperar("Fazer a mala")
         app.onNodeWithText("Fazer a mala").performScrollTo().performClick()
         esperar("Hora só neste dia")
@@ -563,8 +626,6 @@ class FluxoTest {
     private fun duplicarParaSexta() {
         tocar("Duplicar rotina")
         esperar("Trabalho (cópia)")
-        esperar("Escolha os dias em que a cópia vale.")
-        app.onNodeWithText("Salvar rotina").assertIsNotEnabled()
         app.onNodeWithContentDescription("sexta-feira").performScrollTo().performClick()
         esperar("Trabalho também vale: sex. O que estiver nas duas avisa duas vezes.")
         semDefeitos()

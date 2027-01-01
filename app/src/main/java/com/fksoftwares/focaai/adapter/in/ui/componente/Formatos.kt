@@ -11,6 +11,8 @@ import com.fksoftwares.focaai.adapter.shared.Textos
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Texto
+import java.math.BigDecimal
+import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -35,6 +37,10 @@ fun contar(@PluralsRes recurso: Int, quantos: Int): String =
 @Composable fun idioma(): Locale = Locale.forLanguageTag(t(R.string.idioma))
 
 private val Hora = DateTimeFormatter.ofPattern("HH:mm")
+
+/** 37,5 mg. */
+@Composable
+fun BigDecimal.emMg(): String = t(R.string.x_mg, NumberFormat.getInstance(idioma()).format(this))
 
 /** Sempre em 24 horas, que não depende do idioma. */
 fun LocalTime.texto(): String = format(Hora)

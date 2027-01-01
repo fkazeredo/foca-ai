@@ -9,6 +9,8 @@ Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lemb
 - **Tudo** reúne dezesseis tipos, de tarefa e compromisso a hábito, conta e acordar, cada um com seus campos.
 - **Rotinas** são conjuntos com dias próprios, montados com seus itens em uma tela só. Várias podem valer no mesmo dia, uma pode nascer da cópia de outra e uma sem dias fica guardada para quando você escolher.
 - **Reorganizar o dia** e **Feriado** deixam escolher, em qualquer data, quais rotinas e itens valem e a que horas.
+- **Remédios** têm dose, somada de vários tamanhos, e quantidade. Cada um feito desconta, e o app avisa em Hoje e com alarme antes de acabar.
+- Itens na mesma hora, ou muito perto, aparecem em Hoje e na Agenda para você resolver.
 - **Relatórios** mostra o planejado e o feito por semana, mês e ano, e exporta em PDF ou planilha só o que você marcar.
 - **Anotar** aceita texto livre e sugere o tipo. Dentro da tarefa, **Preciso de ajuda** mostra um primeiro passo.
 - **Apoio** começa, retoma ou reorganiza o dia em dois toques e reúne o Modo Rua e **Decidir com calma**, que faz perguntas e diz, sem rodeios, se é hora de comprar, responder ou mudar de plano.

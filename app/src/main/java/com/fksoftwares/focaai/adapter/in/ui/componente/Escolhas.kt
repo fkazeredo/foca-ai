@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +91,52 @@ fun <T> EscolhaEmLista(
             confirmButton = { BotaoDeTexto(t(R.string.cancelar)) { aberto = false } },
         )
 }
+
+/** Como [EscolhaEmLista], para mais de uma opção. O campo fechado mostra as escolhidas. */
+@Composable
+fun EscolhaDeVarios(
+    icone: ImageVector,
+    rotulo: String,
+    opcoes: List<Opcao<String>>,
+    escolhidas: List<String>,
+    vazio: String,
+    aoMudar: (List<String>) -> Unit,
+) {
+    var aberto by rememberSaveable { mutableStateOf(false) }
+    val nomes = opcoes.filter { it.valor in escolhidas }.joinToString(", ") { it.nome }
+    LinhaDeEscolha(icone, rotulo, nomes.ifEmpty { vazio }) { aberto = true }
+    if (!aberto) return
+    AlertDialog(
+        onDismissRequest = { aberto = false },
+        title = { Text(rotulo, style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                opcoes.forEach { opcao ->
+                    OpcaoComCaixa(opcao, opcao.valor in escolhidas) { sim ->
+                        aoMudar(if (sim) escolhidas + opcao.valor else escolhidas - opcao.valor)
+                    }
+                }
+            }
+        },
+        confirmButton = { BotaoDeTexto(t(R.string.pronto)) { aberto = false } },
+    )
+}
+
+@Composable
+private fun OpcaoComCaixa(opcao: Opcao<String>, marcada: Boolean, aoMudar: (Boolean) -> Unit) =
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(marcada, role = Role.Checkbox, onValueChange = aoMudar),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Checkbox(marcada, null)
+        Column {
+            Text(opcao.nome, style = MaterialTheme.typography.bodyLarge)
+            opcao.explicacao?.let { Apoio(it) }
+        }
+    }
 
 /** Um campo que se escolhe tocando, nunca digitando. */
 @Composable

@@ -10,6 +10,9 @@ import androidx.room.RoomDatabase;
     exportSchema = false,
     entities = {
       Tabelas.ItemLinha.class,
+      Tabelas.DoseLinha.class,
+      Tabelas.EstoqueLinha.class,
+      Tabelas.SobreposicaoLinha.class,
       Tabelas.AndamentoLinha.class,
       Tabelas.EtapaLinha.class,
       Tabelas.RotinaLinha.class,
@@ -30,6 +33,10 @@ import androidx.room.RoomDatabase;
     })
 public abstract class Banco extends RoomDatabase {
   abstract ItemDao itens();
+
+  abstract EstoqueDao estoques();
+
+  abstract SobreposicaoDao sobreposicoes();
 
   abstract EtapaDao etapas();
 

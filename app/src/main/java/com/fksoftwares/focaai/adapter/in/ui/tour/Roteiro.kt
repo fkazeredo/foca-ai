@@ -26,6 +26,7 @@ private val Inicio = Quadro("hoje", Momento.INICIO)
 private val Escrito = Quadro("anotar", Momento.INICIO, escrito = true)
 private val Hoje = Quadro("hoje")
 private val EmFoco = Quadro("foco", Momento.EM_FOCO)
+private val ComAvisos = Quadro("hoje", Momento.COM_AVISOS)
 private val Rotinas = Quadro("rotinas")
 
 /** Tudo acontece nas telas de verdade, com dados de exemplo. */
@@ -92,6 +93,18 @@ val Passos =
             EmFoco,
         ),
         Passo(
+            R.string.o_remedio_nao_acaba_de_surpresa,
+            R.string.diga_a_dose_e_quantos_voce,
+            "acabando",
+            ComAvisos,
+        ),
+        Passo(
+            R.string.dois_itens_na_mesma_hora,
+            R.string.o_app_olha_os_proximos_dias,
+            "sobreposicoes",
+            ComAvisos,
+        ),
+        Passo(
             R.string.a_agenda_tem_o_dia_inteiro,
             R.string.tambem_da_para_ver_a_semana,
             "aba-agenda",
@@ -123,7 +136,7 @@ val Passos =
         ),
         Passo(
             R.string.cada_rotina_tem_seus_dias,
-            R.string.no_mesmo_dia_cabem_varias_e,
+            R.string.no_mesmo_dia_cabem_varias_toque,
             "rotina",
             Rotinas,
         ),

@@ -65,6 +65,8 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
             }
         if (item.tipo() == TipoDeItem.HABITO) SemanaDoHabito(item)
         if (item.aberto()) Aberto(item, ambiente, navegador) else Respondido(item, ambiente)
+        if (item.tipo() == TipoDeItem.REMEDIO)
+            ambiente.item.remedio().observar()?.let { DoseEEstoque(item, it, ambiente, navegador) }
         if (item.item().plano().repete())
             ExcluirAte(t(R.string.excluir), alcances(item)) {
                 ambiente.item.excluir(item, it, navegador::voltar)

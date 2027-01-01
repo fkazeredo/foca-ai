@@ -7,20 +7,25 @@ import com.fksoftwares.focaai.domain.foco.Instante;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.item.Detalhes;
+import com.fksoftwares.focaai.domain.item.Dose;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.item.Porcao;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import com.fksoftwares.focaai.domain.shared.Titulo;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 /** O aplicativo de verdade, com dados de exemplo e sem tocar em nada da pessoa. */
@@ -33,7 +38,8 @@ public final class Demonstracao {
   public enum Momento {
     INICIO,
     ANOTADO,
-    EM_FOCO
+    EM_FOCO,
+    COM_AVISOS
   }
 
   /** @param anotacao o que a pessoa teria acabado de anotar */
@@ -42,7 +48,9 @@ public final class Demonstracao {
     var casos = montar(hoje, idioma);
     if (momento == Momento.INICIO) return casos;
     casos.itens.salvar(
-        null, plano(TipoDeItem.LEMBRETE, anotacao).quando(Quando.em(hoje, LocalTime.of(18, 5))));
+        null, plano(TipoDeItem.LEMBRETE, anotacao)
+            .quando(Quando.em(hoje, LocalTime.of(18, 5)).depoisDe(marco(casos))));
+    if (momento == Momento.COM_AVISOS) comAvisos(casos, hoje, idioma);
     if (momento == Momento.EM_FOCO) {
       var tarefa = casos.hoje.consultar().proximaAcao().orElseThrow().item();
       casos.foco.iniciar(
@@ -96,6 +104,31 @@ public final class Demonstracao {
     portas.historico.registrar(
         Registro.de(TipoDeRegistro.FEITO, dizer.apply(Frase.DEMO_FEITO), hoje.atTime(11, 20)));
     return casos;
+  }
+
+  private static Id marco(CasosDeUso casos) {
+    return casos.itens.listar().stream()
+        .filter(item -> item.tipo() == TipoDeItem.MARCO)
+        .findFirst()
+        .orElseThrow()
+        .id();
+  }
+
+  /** Um remédio no fim e dois compromissos na mesma hora. */
+  private static void comAvisos(CasosDeUso casos, LocalDate hoje, Idioma idioma) {
+    var remedio = idioma.textos.ler(Texto.de(Frase.DEMO_REMEDIO));
+    var miligramas = BigDecimal.valueOf(500);
+    casos.itens.salvar(
+        null,
+        plano(TipoDeItem.REMEDIO, remedio)
+            .quando(Quando.em(hoje, LocalTime.of(20, 0)).repetindo(Recorrencia.diaria()))
+            .com(Detalhes.nenhum().tomando(Dose.de(List.of(new Porcao(miligramas, 1))))));
+    casos.estoque.contar(remedio, Map.of(miligramas, 5));
+    casos.itens.salvar(
+        null,
+        plano(TipoDeItem.COMPROMISSO, idioma.textos.ler(Texto.de(Frase.DEMO_COMPROMISSO_JUNTO)))
+            .quando(Quando.em(hoje, LocalTime.of(14, 30)))
+            .com(Detalhes.nenhum().durando(60)));
   }
 
   private static PlanoDeItem plano(TipoDeItem tipo, String titulo) {
