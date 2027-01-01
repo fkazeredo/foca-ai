@@ -11,7 +11,9 @@ import java.util.Optional;
  */
 public final class ProximaAcaoService {
   public Optional<ProximaAcao> escolher(Dia dia, LocalDateTime agora) {
-    return chegou(dia, agora).or(() -> cabeAgora(dia, agora));
+    return chegou(dia, agora)
+        .or(() -> fimDaNoite(dia, agora))
+        .or(() -> cabeAgora(dia, agora));
   }
 
   private Optional<ProximaAcao> chegou(Dia dia, LocalDateTime agora) {
@@ -19,6 +21,12 @@ public final class ProximaAcaoService {
         .filter(item -> !item.interrompe().orElseThrow().isAfter(agora))
         .findFirst()
         .map(item -> new ProximaAcao(item, ProximaAcao.Motivo.CHEGOU));
+  }
+
+  private Optional<ProximaAcao> fimDaNoite(Dia dia, LocalDateTime agora) {
+    return dia.daNoiteAnterior(agora).stream()
+        .findFirst()
+        .map(item -> new ProximaAcao(item, ProximaAcao.Motivo.FIM_DA_NOITE));
   }
 
   private Optional<ProximaAcao> cabeAgora(Dia dia, LocalDateTime agora) {

@@ -12,7 +12,8 @@ public final class Periodo {
   public enum Tamanho {
     DIA,
     SEMANA,
-    MES
+    MES,
+    ANO
   }
 
   private final Tamanho tamanho;
@@ -41,14 +42,23 @@ public final class Periodo {
         dia.with(TemporalAdjusters.lastDayOfMonth()));
   }
 
+  public static Periodo ano(LocalDate dia) {
+    return new Periodo(
+        Tamanho.ANO,
+        dia.with(TemporalAdjusters.firstDayOfYear()),
+        dia.with(TemporalAdjusters.lastDayOfYear()));
+  }
+
   public static Periodo de(Tamanho tamanho, LocalDate dia) {
     switch (tamanho) {
       case DIA:
         return dia(dia);
       case SEMANA:
         return semana(dia);
-      default:
+      case MES:
         return mes(dia);
+      default:
+        return ano(dia);
     }
   }
 

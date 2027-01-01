@@ -25,6 +25,18 @@ const val NESTA_ROTINA = "nesta-rotina"
 
 private const val NAO_REPETE = "NENHUMA"
 
+/** Até aqui, Hora de dormir costuma ser o fim do dia anterior. */
+private val MANHA_CEDO = LocalTime.of(6, 0)
+
+/** Em uma rotina sem Acordar, a madrugada vai até aqui. */
+private val FIM_DA_NOITE = LocalTime.of(4, 0)
+
+/** O que a pessoa já decidiu sobre uma hora destas não muda sozinho. */
+private fun cedo(hora: LocalTime?) = hora != null && hora < MANHA_CEDO
+
+/** Cada horário sabe se é a madrugada que fecha o dia. */
+data class Horario(val hora: LocalTime, val madrugada: Boolean)
+
 /** O formulário de anotar enquanto está aberto. Nulo quer dizer "a pessoa ainda não mexeu". */
 @Stable
 class Rascunho(private val vocabulario: Vocabulario) {
@@ -36,7 +48,12 @@ class Rascunho(private val vocabulario: Vocabulario) {
     var quando by mutableStateOf<String?>(null)
     var dia by mutableStateOf<LocalDate?>(null)
     var hora by mutableStateOf<LocalTime?>(null)
-    var maisHoras by mutableStateOf(listOf<LocalTime>())
+    /** Nulo enquanto vale a sugestão do app. */
+    var madrugada by mutableStateOf<Boolean?>(null)
+    var maisHoras by mutableStateOf(listOf<Horario>())
+
+    /** A hora de Acordar da rotina que está sendo montada, para sugerir o que é madrugada. */
+    var acordar: LocalTime? = null
     var repeticao by mutableStateOf<String?>(null)
     var minutos by mutableStateOf<Int?>(null)
     var preparo by mutableIntStateOf(0)
@@ -83,6 +100,16 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 )
 
     fun horaAtual(): LocalTime? = hora ?: entendido().hora().orElse(null)
+
+    /** O app sugere, a pessoa decide: a caixa aparece para qualquer hora. */
+    fun madrugadaAtual(): Boolean = madrugada ?: sugereMadrugada(horaAtual())
+
+    fun sugereMadrugada(hora: LocalTime?): Boolean {
+        val tipo = tipoAtual()
+        if (hora == null || tipo == TipoDeItem.ACORDAR) return false
+        if (tipo == TipoDeItem.SONO) return hora < MANHA_CEDO
+        return rotina != null && hora < MANHA_CEDO && hora < (acordar ?: FIM_DA_NOITE)
+    }
 
     fun faltaHora() = tipoAtual().exigeHora() && horaAtual() == null
 
@@ -145,9 +172,14 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 .avisando(antecedenciaAtual(cadastro))
                 .com(detalhes(tipo).descrevendo(descricao))
                 .comEtapas(etapasAtuais())
-        val horas = listOf(horaAtual()) + if (tipo.variosHorarios()) maisHoras else listOf()
+        val horas = listOf(null) + if (tipo.variosHorarios()) maisHoras else listOf()
         val daRotina = rotina?.takeIf { it != NESTA_ROTINA }?.let { Id.de(it) }
-        return horas.map { base.quando(momento(tipo, it, cadastro)).naRotina(daRotina) }
+        return horas.map {
+            val quando =
+                momento(tipo, it?.hora ?: horaAtual(), cadastro)
+                    .deMadrugada(it?.madrugada ?: madrugadaAtual())
+            base.quando(quando).naRotina(daRotina)
+        }
     }
 
     private fun detalhes(tipo: TipoDeItem): Detalhes {
@@ -230,7 +262,8 @@ class Rascunho(private val vocabulario: Vocabulario) {
     }
 
     /** Uma cópia para mexer sem compromisso: voltar descarta. */
-    fun copia(): Rascunho = restaurar(valores(), vocabulario)
+    fun copia(): Rascunho =
+        restaurar(valores(), vocabulario).also { it.acordar = acordar }
 
     /** Os mesmos dados em um item novo. O original fica como está. */
     fun duplicar(): Rascunho =
@@ -247,7 +280,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
             quando,
             dia?.toString(),
             hora?.toString(),
-            ArrayList(maisHoras.map { it.toString() }),
+            ArrayList(maisHoras.map { "${it.hora}|${it.madrugada}" }),
             repeticao,
             minutos,
             preparo,
@@ -265,6 +298,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
             antecedencia?.alarme(),
             descricao,
             duplicado,
+            madrugada,
         )
 
     companion object {
@@ -277,6 +311,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 tipo = item.tipo()
                 dia = plano.quando().dia().orElse(null)
                 hora = plano.quando().hora().orElse(null)
+                madrugada = plano.quando().madrugada().takeIf { it || cedo(hora) }
                 esperar = 0
                 quando =
                     plano.quando().depoisDe().map { DEPOIS_DE + it }.orElse(null)
@@ -306,7 +341,13 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 quando = v[3] as String?
                 dia = (v[4] as String?)?.let { LocalDate.parse(it) }
                 hora = (v[5] as String?)?.let { LocalTime.parse(it) }
-                maisHoras = textos(v[6]).map { LocalTime.parse(it) }
+                maisHoras =
+                    textos(v[6]).map {
+                        Horario(
+                            LocalTime.parse(it.substringBefore('|')),
+                            it.substringAfter('|').toBoolean(),
+                        )
+                    }
                 repeticao = v[7] as String?
                 minutos = v[8] as Int?
                 preparo = v[9] as Int
@@ -323,6 +364,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 antecedencia = (v[20] as Int?)?.let { Antecedencia.de(it, v[21] as Int) }
                 descricao = v[22] as String
                 duplicado = v[23] as Boolean
+                madrugada = v[24] as Boolean?
             }
 
         private fun textos(salvo: Any?): List<String> =

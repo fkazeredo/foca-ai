@@ -21,7 +21,7 @@ public final class AdiamentoService {
             agora.isBefore(noite.minusMinutes(ANTECEDENCIA_DA_NOITE)) ? noite : agora.plusHours(1));
       case AMANHA:
         var amanha = agora.toLocalDate().plusDays(1);
-        return Optional.of(amanha.atTime(item.plano().quando().hora().orElse(ritmo.manha())));
+        return item.plano().quando().momento(amanha).or(() -> Optional.of(amanha.atTime(ritmo.manha())));
       case EM_3_DIAS:
         return Optional.of(agora.toLocalDate().plusDays(3).atTime(ritmo.noite()));
       default:

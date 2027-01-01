@@ -7,9 +7,12 @@ import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import java.text.NumberFormat;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.Month;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
 import java.util.Currency;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -56,6 +59,10 @@ public final class Textos {
     if (parte instanceof Texto) return ler(contexto, (Texto) parte);
     if (parte instanceof LocalTime) return ((LocalTime) parte).format(HORA);
     if (parte instanceof Dinheiro) return dinheiro(contexto, (Dinheiro) parte);
+    if (parte instanceof DayOfWeek)
+      return ((DayOfWeek) parte).getDisplayName(TextStyle.SHORT, idioma(contexto));
+    if (parte instanceof Month)
+      return ((Month) parte).getDisplayName(TextStyle.SHORT, idioma(contexto));
     if (parte instanceof LocalDate) return ((LocalDate) parte).format(data(contexto));
     return parte.toString();
   }

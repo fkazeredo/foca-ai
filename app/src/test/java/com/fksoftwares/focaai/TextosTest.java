@@ -26,8 +26,9 @@ public class TextosTest {
   private static final Pattern UNIDADE =
       Pattern.compile("(?:\\}|%\\d*d|\\d) ?(?:h|m|min)\\b|\\} \\p{L}+ \\$|^ min");
 
-  /** O resultado de um {@code when} escrito à mão na tela. */
-  private static final Pattern SOLTA = Pattern.compile("-> \"\\p{Ll}+\"");
+  /** O resultado de um {@code when} ou uma palavra passada a um componente. */
+  private static final Pattern SOLTA =
+      Pattern.compile("-> \"\\p{Ll}+\"|\"\\p{L}[^\"]*\", Modifier");
 
   @Test
   public void todaFraseTemTexto() {

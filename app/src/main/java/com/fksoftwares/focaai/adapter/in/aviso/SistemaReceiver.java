@@ -13,6 +13,7 @@ public final class SistemaReceiver extends BroadcastReceiver {
     var pendente = goAsync();
     app.executar(
         () -> {
+          app.casos().dias.fechar();
           app.casos().foco.sincronizar(Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction()));
           app.casos().programarAvisos.programar();
         },

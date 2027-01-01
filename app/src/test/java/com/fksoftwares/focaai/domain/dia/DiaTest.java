@@ -92,7 +92,7 @@ public class DiaTest {
     var todoDia = Rotina.nova(new Titulo("Casa"), Recorrencia.diaria(), HOJE);
     var dormir = Item.novo(
         PlanoDeItem.de(TipoDeItem.MARCO, new Titulo("Dormir"))
-            .quando(Quando.em(HOJE, LocalTime.of(0, 0)))
+            .quando(Quando.em(HOJE, LocalTime.of(0, 0)).deMadrugada(true))
             .naRotina(todoDia.id()));
     var dia = new Dia(HOJE, List.of(dormir), new Rotinas(List.of(todoDia)));
     assertEquals(Optional.empty(), agora(dia, 8, 20));

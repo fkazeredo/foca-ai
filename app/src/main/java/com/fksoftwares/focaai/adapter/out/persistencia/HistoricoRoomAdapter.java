@@ -6,6 +6,7 @@ import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Id;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -27,6 +28,8 @@ public final class HistoricoRoomAdapter implements HistoricoRepositoryPort {
     linha.referencia = Colunas.texto(registro.referencia().orElse(null));
     linha.segundos = registro.segundos();
     linha.centavos = registro.valor().emCentavos();
+    linha.doDia = registro.doDia().toString();
+    linha.assunto = registro.assunto();
     banco.historico().gravar(linha);
   }
 
@@ -34,6 +37,11 @@ public final class HistoricoRoomAdapter implements HistoricoRepositoryPort {
   public List<Registro> de(Periodo periodo) {
     return paraDominio(
         banco.historico().entre(periodo.inicio().toString(), periodo.fim().toString()));
+  }
+
+  @Override
+  public List<Registro> desde(LocalDate inicio) {
+    return paraDominio(banco.historico().desde(inicio.toString()));
   }
 
   @Override
@@ -57,7 +65,9 @@ public final class HistoricoRoomAdapter implements HistoricoRepositoryPort {
                     Colunas.instante(linha.quando),
                     linha.referencia == null ? null : Id.de(linha.referencia),
                     linha.segundos,
-                    Dinheiro.centavos(linha.centavos)))
+                    Dinheiro.centavos(linha.centavos),
+                    Colunas.data(linha.doDia),
+                    linha.assunto))
         .collect(Collectors.toList());
   }
 }

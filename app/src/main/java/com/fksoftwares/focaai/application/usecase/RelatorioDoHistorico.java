@@ -31,6 +31,7 @@ final class RelatorioDoHistorico {
                 frase(Frase.RELATORIO_FOCO, panorama.segundosEmFoco() / 60),
                 frase(Frase.RELATORIO_FEITOS, panorama.quantos(TipoDeRegistro.FEITO)),
                 frase(Frase.RELATORIO_PULADOS, panorama.quantos(TipoDeRegistro.PULADO)),
+                frase(Frase.RELATORIO_ABANDONADOS, panorama.quantos(TipoDeRegistro.ABANDONADO)),
                 ""));
     for (var registro : panorama.registros()) linhas.add(linha(registro));
     return String.join("\n", linhas);
@@ -51,14 +52,14 @@ final class RelatorioDoHistorico {
 
   String csv(Panorama panorama) {
     var linhas = new ArrayList<>(List.of("\uFEFF" + frase(Frase.RELATORIO_COLUNAS)));
-    for (var registro : panorama.registros())
+    for (var registro : panorama.todos())
       linhas.add(
           String.join(
               ";",
               registro.dia().toString(),
               hora(registro),
               nome(registro),
-              celula(registro.titulo()),
+              Celula.de(registro.titulo()),
               "" + registro.segundos() / 60,
               registro.valor().emCentavos() / 100
                   + ","
@@ -76,11 +77,5 @@ final class RelatorioDoHistorico {
 
   private String hora(Registro registro) {
     return registro.quando().format(HORA);
-  }
-
-  /** Planilhas executam células que começam com estes sinais; o apóstrofo impede. */
-  private String celula(String texto) {
-    var seguro = texto.matches("^[=+\\-@].*") ? "'" + texto : texto;
-    return "\"" + seguro.replace("\"", "\"\"").replace("\n", " ") + "\"";
   }
 }

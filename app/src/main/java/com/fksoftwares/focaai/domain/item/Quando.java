@@ -13,19 +13,22 @@ import java.util.Optional;
 
 /** Dia e hora de um item. Os dois são opcionais: sem dia, ele espera; sem hora, é "quando der". */
 public final class Quando {
-  private static final Quando SEM_DATA = new Quando(null, null, null, Recorrencia.nenhuma());
+  private static final Quando SEM_DATA = new Quando(null, null, false, null, Recorrencia.nenhuma());
 
   private final LocalDate dia;
   private final LocalTime hora;
+  private final boolean madrugada;
   private final Id depoisDe;
   private final Recorrencia recorrencia;
 
-  private Quando(LocalDate dia, LocalTime hora, Id depoisDe, Recorrencia recorrencia) {
+  private Quando(
+      LocalDate dia, LocalTime hora, boolean madrugada, Id depoisDe, Recorrencia recorrencia) {
     exigir(hora == null || dia != null, Frase.ERRO_DIA_ANTES_DA_HORA);
     exigir(!recorrencia.repete() || dia != null, Frase.ERRO_INICIO_DA_REPETICAO);
     exigir(depoisDe == null || hora != null, Frase.ERRO_HORA_PREVISTA);
     this.dia = dia;
     this.hora = hora;
+    this.madrugada = madrugada && hora != null;
     this.depoisDe = depoisDe;
     this.recorrencia = recorrencia;
   }
@@ -35,37 +38,47 @@ public final class Quando {
   }
 
   public static Quando noDia(LocalDate dia) {
-    return new Quando(Objects.requireNonNull(dia), null, null, Recorrencia.nenhuma());
+    return new Quando(Objects.requireNonNull(dia), null, false, null, Recorrencia.nenhuma());
   }
 
   public static Quando em(LocalDate data, LocalTime hora) {
-    return new Quando(data, hora, null, Recorrencia.nenhuma());
+    return new Quando(data, hora, false, null, Recorrencia.nenhuma());
   }
 
   public static Quando reconstituir(
-      LocalDate dia, LocalTime hora, Id depoisDe, Recorrencia recorrencia) {
-    return new Quando(dia, hora, depoisDe, recorrencia);
+      LocalDate dia, LocalTime hora, boolean madrugada, Id depoisDe, Recorrencia recorrencia) {
+    return new Quando(dia, hora, madrugada, depoisDe, recorrencia);
+  }
+
+  /**
+   * A pessoa diz que a hora é a madrugada que fecha o dia: dormir na sexta à 1:00 toca no sábado,
+   * e continua sendo a última coisa da sexta.
+   */
+  public Quando deMadrugada(boolean sim) {
+    return new Quando(dia, hora, sim && hora != null, depoisDe, recorrencia);
   }
 
   /** A hora continua valendo como previsão até o outro item terminar. */
   public Quando depoisDe(Id outro) {
-    return new Quando(dia, hora, outro, recorrencia);
+    return new Quando(dia, hora, madrugada, outro, recorrencia);
   }
 
   public Quando repetindo(Recorrencia nova) {
-    return new Quando(dia, hora, depoisDe, nova);
+    return new Quando(dia, hora, madrugada, depoisDe, nova);
   }
 
   Quando noOutroDia(LocalDate novo) {
-    return new Quando(novo, hora, null, recorrencia);
+    return new Quando(novo, hora, madrugada, null, recorrencia);
   }
 
   Quando desde(LocalDate novo) {
-    return new Quando(novo, hora, depoisDe, recorrencia);
+    return new Quando(novo, hora, madrugada, depoisDe, recorrencia);
   }
 
-  Optional<LocalDateTime> momento(LocalDate noDia) {
-    return hora == null ? Optional.empty() : Optional.of(noDia.atTime(hora));
+  /** Quando acontece, no calendário, o que pertence a este dia. */
+  public Optional<LocalDateTime> momento(LocalDate noDia) {
+    if (hora == null) return Optional.empty();
+    return Optional.of((madrugada ? noDia.plusDays(1) : noDia).atTime(hora));
   }
 
   boolean espera(Id outro) {
@@ -78,6 +91,10 @@ public final class Quando {
 
   public Optional<LocalTime> hora() {
     return Optional.ofNullable(hora);
+  }
+
+  public boolean madrugada() {
+    return madrugada;
   }
 
   public Optional<Id> depoisDe() {

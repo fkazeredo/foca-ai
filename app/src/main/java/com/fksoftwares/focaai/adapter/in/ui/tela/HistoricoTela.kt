@@ -19,9 +19,11 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Snooze
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
@@ -95,26 +98,7 @@ fun HistoricoTela(
             }
         }
         item(key = "periodo") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ dia = periodo.anterior().inicio() }) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, t(R.string.periodo_anterior))
-                }
-                Text(
-                    nome(periodo),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-                IconButton(
-                    { dia = periodo.seguinte().inicio() },
-                    enabled = periodo.fim() < LocalDate.now(),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        t(R.string.periodo_seguinte),
-                    )
-                }
-            }
+            SetasDoPeriodo(periodo) { dia = it }
         }
         item(key = "foco") { TempoEmFoco(panorama) }
         item(key = "numeros") { Numeros(panorama) }
@@ -129,6 +113,28 @@ fun HistoricoTela(
     }
 }
 
+/** Volta e avança um período por vez, sem passar de hoje. */
+@Composable
+fun SetasDoPeriodo(periodo: Periodo, aoMudar: (LocalDate) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton({ aoMudar(periodo.anterior().inicio()) }) {
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, t(R.string.periodo_anterior))
+        }
+        Text(
+            nome(periodo),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center,
+        )
+        IconButton(
+            { aoMudar(periodo.seguinte().inicio()) },
+            enabled = periodo.fim() < LocalDate.now(),
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, t(R.string.periodo_seguinte))
+        }
+    }
+}
+
 @Composable
 private fun nome(periodo: Periodo): String =
     when (periodo.tamanho()) {
@@ -136,7 +142,8 @@ private fun nome(periodo: Periodo): String =
         Tamanho.SEMANA ->
             if (periodo.contem(LocalDate.now())) t(R.string.esta_semana)
             else t(R.string.de_um_dia_a_outro, periodo.inicio().curto(), periodo.fim().curto())
-        else -> periodo.inicio().mes()
+        Tamanho.MES -> periodo.inicio().mes()
+        Tamanho.ANO -> "${periodo.inicio().year}"
     }
 
 @Composable
@@ -205,9 +212,9 @@ private fun Barras(panorama: Panorama) {
 @Composable
 private fun Numeros(panorama: Panorama) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Numero(panorama.quantos(FEITO), "feitos", Modifier.weight(1f))
-        Numero(panorama.quantos(PULADO), "pulados", Modifier.weight(1f))
-        Numero(panorama.quantos(ADIAMENTO), "adiados", Modifier.weight(1f))
+        Numero(panorama.quantos(FEITO), t(R.string.feitos), Modifier.weight(1f))
+        Numero(panorama.quantos(PULADO), t(R.string.pulados), Modifier.weight(1f))
+        Numero(panorama.quantos(ADIAMENTO), t(R.string.adiados), Modifier.weight(1f))
     }
 }
 
@@ -257,6 +264,8 @@ private fun LinhaDeRegistro(registro: Registro) {
     val (icone, par) =
         when (registro.tipo()) {
             FEITO -> Icons.Rounded.Check to cores.rotina
+            INICIADO -> Icons.Rounded.PlayArrow to cores.tarefa
+            ABANDONADO -> Icons.Rounded.Close to cores.compra
             PULADO -> Icons.Rounded.SkipNext to cores.compra
             FOCO -> Icons.Rounded.Timer to cores.tarefa
             DESCANSO -> Icons.Rounded.Coffee to cores.tarefa
@@ -290,6 +299,8 @@ private fun detalhe(registro: Registro): String =
     when (registro.tipo()) {
         FEITO -> t(R.string.feito)
         PULADO -> t(R.string.pulado)
+        INICIADO -> t(R.string.iniciado)
+        ABANDONADO -> t(R.string.abandonado)
         FOCO -> t(R.string.x_de_foco, duracao(registro.segundos() / 60))
         DESCANSO -> t(R.string.x_de_descanso, duracao(registro.segundos() / 60))
         ADIAMENTO -> t(R.string.adiado)

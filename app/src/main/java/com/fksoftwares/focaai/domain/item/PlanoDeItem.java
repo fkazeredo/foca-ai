@@ -4,7 +4,6 @@ import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
-import com.fksoftwares.focaai.domain.shared.Madrugada;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -87,19 +86,6 @@ public final class PlanoDeItem {
   }
 
   /**
-   * Dentro de uma rotina, a madrugada fecha o dia: acordar às 8:00 e dormir à 1:00 vêm nessa ordem.
-   */
-  public boolean fechaODia() {
-    return rotina != null
-        && tipo != TipoDeItem.ACORDAR
-        && quando.hora().filter(Madrugada::contem).isPresent();
-  }
-
-  Optional<LocalDateTime> momento(LocalDate dia) {
-    return quando.momento(fechaODia() ? dia.plusDays(1) : dia);
-  }
-
-  /**
    * O que é novo nunca nasce no passado: se a hora de hoje já foi, começa na próxima vez. Uma
    * rotina criada de madrugada não chama para a noite que está acabando, a menos que seja um
    * remédio.
@@ -108,11 +94,12 @@ public final class PlanoDeItem {
     var hoje = agora.toLocalDate();
     var hora = quando.hora().orElse(null);
     boolean passou = hora != null && hora.isBefore(agora.toLocalTime());
-    if (fechaODia())
+    if (rotina != null && quando.madrugada())
       return desde(!passou && tipo == TipoDeItem.REMEDIO ? hoje.minusDays(1) : hoje);
     if (rotina != null) return desde(passou ? hoje.plusDays(1) : hoje);
     boolean comecaHoje = quando.dia().equals(Optional.of(hoje));
-    return passou && comecaHoje && podeEsperarAmanha() ? desde(hoje.plusDays(1)) : this;
+    boolean atrasaria = passou && comecaHoje && !quando.madrugada();
+    return atrasaria && podeEsperarAmanha() ? desde(hoje.plusDays(1)) : this;
   }
 
   /** Um vencimento ou um aniversário continua sendo hoje, mesmo anotado à tarde. */

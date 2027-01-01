@@ -3,14 +3,21 @@ package com.fksoftwares.focaai.adapter.`in`.ui
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Support
 import androidx.compose.material.icons.rounded.Widgets
@@ -32,8 +39,10 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.observar
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.t
@@ -43,16 +52,23 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import java.time.LocalDate
 
+/** O nome mais comprido da barra, para caber também com letra grande. */
+private val LARGURA_DO_NOME = 66.sp
+
 private class Aba(val rota: String, @StringRes val nome: Int, val icone: ImageVector)
 
 private val Abas =
     listOf(
         Aba("hoje", R.string.hoje, Icons.Rounded.Home),
         Aba("agenda", R.string.agenda, Icons.Rounded.CalendarMonth),
-        Aba("apoio", R.string.apoio, Icons.Rounded.Support),
-        Aba("tudo", R.string.tudo, Icons.Rounded.Widgets),
         Aba("rotinas", R.string.rotinas, Icons.Rounded.Repeat),
+        Aba("apoio", R.string.apoio, Icons.Rounded.Support),
+        Aba("relatorios", R.string.relatorios, Icons.Rounded.Insights),
+        Aba("tudo", R.string.tudo, Icons.Rounded.Widgets),
     )
+
+/** Quantas cabem na barra. As outras aparecem ao deslizar para o lado. */
+private const val ABAS_A_VISTA = 5
 
 /** Barra de abas, botão de anotar e a tela atual. O tour usa esta mesma estrutura. */
 @Composable
@@ -110,22 +126,36 @@ private fun MostrarRecados(ambiente: Ambiente, recados: SnackbarHostState) {
     }
 }
 
+/** Cinco abas à vista. Com letra grande, cada uma fica mais larga e a barra rola antes. */
 @Composable
 private fun BarraDeAbas(navegador: Navegador) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-        Abas.forEach { aba ->
-            NavigationBarItem(
-                selected = navegador.atual.nome == aba.rota,
-                onClick = { navegador.aba(aba.rota) },
-                icon = { Icon(aba.icone, null) },
-                label = {
-                    Text(t(aba.nome), style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                },
-                modifier = Modifier.alvo("aba-${aba.rota}"),
-            )
+    val rolagem = rememberScrollState()
+    val atual = Abas.indexOfFirst { it.rota == navegador.atual.nome }
+    BoxWithConstraints {
+        val densidade = LocalDensity.current
+        val minima = with(densidade) { LARGURA_DO_NOME.toDp() }
+        val largura = maxOf(maxWidth / ABAS_A_VISTA, minima)
+        val escondido = with(densidade) { (largura * (atual + 1) - maxWidth).roundToPx() }
+        LaunchedEffect(atual, escondido, rolagem.maxValue) {
+            if (atual >= 0) rolagem.animateScrollTo(maxOf(0, escondido))
+        }
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+            Row(Modifier.horizontalScroll(rolagem)) {
+                Abas.forEach { aba -> Row(Modifier.width(largura)) { BotaoDaAba(aba, navegador) } }
+            }
         }
     }
 }
+
+@Composable
+private fun RowScope.BotaoDaAba(aba: Aba, navegador: Navegador) =
+    NavigationBarItem(
+        selected = navegador.atual.nome == aba.rota,
+        onClick = { navegador.aba(aba.rota) },
+        icon = { Icon(aba.icone, null) },
+        label = { Text(t(aba.nome), style = MaterialTheme.typography.labelSmall, maxLines = 1) },
+        modifier = Modifier.alvo("aba-${aba.rota}"),
+    )
 
 @Composable
 private fun Tela(
@@ -160,8 +190,16 @@ private fun Tela(
         "regras" -> RegrasTela(ambiente, navegador)
         "regra" -> RegraTela(ambiente, navegador, id)
         "freio" -> ChegadaDoAviso(ambiente, navegador, argumentos)
+        "relatorios" -> RelatoriosTela(ambiente, navegador)
+        "relatorio-exportar" ->
+            ExportarRelatorioTela(
+                ambiente,
+                navegador,
+                argumentos[0],
+                LocalDate.parse(argumentos[1]),
+            )
         "feriado" -> FeriadoTela(ambiente, navegador, LocalDate.parse(id!!))
-        "reorganizar" -> ReorganizarTela(ambiente, navegador)
+        "reorganizar" -> ReorganizarTela(ambiente, navegador, id?.let(LocalDate::parse))
         "diario" -> DiarioTela(ambiente, navegador)
         "ajustes" -> AjustesTela(ambiente, navegador, id)
         "manual" -> ManualTela(navegador, id?.toInt())

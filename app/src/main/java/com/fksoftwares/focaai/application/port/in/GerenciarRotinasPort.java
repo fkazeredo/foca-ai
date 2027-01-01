@@ -20,5 +20,9 @@ public interface GerenciarRotinasPort {
   void ligarEm(Id id, LocalDate dia, boolean ligada);
 
   /** Leva junto o que está nela. O histórico fica. */
-  void excluir(Id id);
+  /** Leva junto todos os itens, de todos os dias. Devolve como desfazer. */
+  Runnable excluir(Id id);
+
+  /** Deixa de valer deste dia em diante, e o que passou fica. Devolve como desfazer. */
+  Runnable encerrar(Id id, LocalDate dia);
 }

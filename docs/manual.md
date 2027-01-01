@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 1.9.0.
+Este manual descreve a versão 1.10.0.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -12,13 +12,16 @@ Para ler aqui no app, toque na engrenagem, no alto de qualquer aba, depois em **
 | --- | --- |
 | Hoje | O que fazer agora, o que vem depois, o que falta confirmar e a decisão que espera por você |
 | Agenda | **Próximos**, com dia, semana e mês, e **Histórico**, com o que já aconteceu |
-| Apoio | **O que você precisa agora?**, **Decidir com calma**, **Modo Rua**, suas regras e decisões anteriores |
-| Tudo | O que está em aberto, dividido por grupo e por tipo. Só aparecem os tipos que têm algo |
 | Rotinas | O que se repete, com os dias em que vale e os itens de cada rotina |
+| Apoio | **O que você precisa agora?**, **Decidir com calma**, **Modo Rua**, suas regras e decisões anteriores |
+| Relatórios | O que estava planejado, o que foi feito e como isso mudou com o tempo |
+| Tudo | O que está em aberto, dividido por grupo e por tipo. Só aparecem os tipos que têm algo |
+
+**Tudo** fica ao lado das outras: deslize a barra de baixo para a esquerda.
 
 O botão **Anotar**, amarelo, no canto de baixo, está em todas as abas e serve para qualquer coisa nova.
 
-A engrenagem, no alto das cinco abas, abre **Ajustes**.
+A engrenagem, no alto de todas as abas, abre **Ajustes**.
 
 O foco não tem aba. **Começar**, em uma tarefa, abre a escolha da técnica e depois o foco.
 
@@ -51,6 +54,15 @@ O app reconhece dia, hora e tipo pelas palavras que você usa. Isso acontece no 
 | Enviar o orçamento | Tarefa |
 
 Almoço, academia e outros treinos já vêm com 1 hora. Café da manhã e jantar, com 30 minutos. Você muda em **Duração**.
+
+### De madrugada
+
+Debaixo de qualquer hora existe a caixa **De madrugada, no fim do dia**. Ela serve para o que você faz depois da meia-noite, mas que para você ainda é o mesmo dia.
+
+- Marcada, o item pertence ao dia escolhido, aparece no fim dele e toca na madrugada seguinte. Um item de sexta à 1:00 toca quando o calendário já diz sábado. Uma frase abaixo da caixa mostra o dia e a hora em que vai tocar.
+- Desmarcada, vale o calendário: sexta à 1:00 é o começo da sexta.
+- Vale para qualquer tipo e qualquer hora. Com mais de um horário, cada um tem a sua caixa.
+- Em **Hora de dormir** e dentro das rotinas, o app pode trazer a caixa já marcada quando a hora é antes de **Acordar**. É só uma sugestão: desmarque se não for o caso.
 
 ## Os tipos
 
@@ -110,15 +122,15 @@ Tudo o que tem hora avisa três vezes:
 
 | Aviso | Quando | Dá para mudar? |
 | --- | --- | --- |
-| Notificação antes | 10 minutos antes | Sim, em cada item e em Ajustes. Também dá para tirar |
-| Alarme antes | 5 minutos antes | Sim, em cada item e em Ajustes. Também dá para tirar |
+| Notificação antes | 10 minutos antes | Sim, de 1 minuto a 365 dias, em cada item e em Ajustes. Também dá para tirar |
+| Alarme antes | 5 minutos antes | Sim, de 1 minuto a 365 dias, em cada item e em Ajustes. Também dá para tirar |
 | Na hora | Na hora escolhida, com notificação e alarme | Não. Os dois sempre tocam |
 
-- Em um **Compromisso** com trajeto, os avisos antes contam para a hora de sair. Na hora de começar, os dois tocam de novo se você ainda não respondeu.
+- Enquanto você escolhe, a tela mostra quando o aviso vai tocar. Abaixo, **Horários dos avisos** traz todos os horários antes de você salvar.
 - Ao mudar os avisos de um item, **Usar sempre assim** passa a valer para os próximos. Os que já existem ficam como estão.
 - **Acordar**, **Marco do dia** e **Água, comida e pausa** nascem sem aviso antes. Se quiser, ligue a notificação ou o alarme antes em cada item.
 - Se você responde **Combinado** à notificação de antes, o alarme de antes não toca. O da hora toca sempre.
-- **Conta**, **Data especial** e **Esperando alguém** também têm notificação e alarme. Neles, você escolhe a hora em **Avisar às** e quantos dias antes cada um chega: nenhum, 1, 2, 3, 5 ou 7. Conta e Data especial começam com a notificação de 1 dia antes.
+- **Conta**, **Data especial** e **Esperando alguém** também têm notificação e alarme. Neles, você escolhe a hora em **Avisar às** e quanto antes cada um chega. Conta e Data especial começam com a notificação de 1 dia antes.
 - **Conta** sem resposta toca o alarme de novo no dia seguinte.
 - **Desejo** chega só como notificação, porque pode esperar. **Lista** e **Ideia** não avisam.
 - Quando você pede para ser avisado em outro horário, só a hora nova toca.
@@ -128,6 +140,30 @@ O alarme abre em tela cheia e toca até você responder ou parar o som. Parar o 
 O que está em **Sem hora** não avisa. Espera em Hoje.
 
 O som do alarme é escolhido em **Ajustes**, em **Avisos e alarmes**, entre os sons do próprio celular.
+
+### Escolher quanto tempo antes
+
+A mesma tela serve para a notificação, o alarme, a duração, o tempo para se arrumar e o tempo de trajeto. Há um campo para **dias**, um para **horas** e um para **minutos**.
+
+1. Toque em um campo e escolha os números. Dá para usar mais de um, como 1 dia e 2 horas.
+2. Ou toque em um atalho, como **1h** ou **1 dia**. Os atalhos não são limites.
+3. Confira a frase abaixo dos campos e toque em **Pronto**.
+
+O campo de dias aparece só onde faz sentido. Uma duração vai até 24 horas; o tempo para se arrumar e o de trajeto, até 7 dias cada um.
+
+### Se arrumar, sair e começar
+
+Em um **Compromisso**, o app faz a conta de trás para a frente. Um dentista às 15:00, com 2 horas de trajeto e 1 hora para se arrumar, fica assim:
+
+| Hora | O que acontece |
+| --- | --- |
+| 12:00 | Notificação: hora de se arrumar |
+| 12:50 | Notificação antes, 10 minutos antes de sair |
+| 12:55 | Alarme antes, 5 minutos antes de sair |
+| 13:00 | Alarme: hora de sair. Depois, o app pergunta se você já saiu |
+| 15:00 | Notificação e alarme, se você ainda não respondeu |
+
+Com trajeto, **Notificação antes** e **Alarme antes** contam para a hora de **sair**. Sem trajeto, contam para a hora de começar. Se a conta cair no dia anterior, os avisos chegam no dia anterior.
 
 ### As perguntas
 
@@ -195,7 +231,7 @@ Abaixo dele:
 - **Mais tarde:** o que ainda tem hora hoje.
 - **Sem hora:** o que é de hoje, sem horário.
 - **Amanhã:** tudo o que está marcado para o dia seguinte, das rotinas e de fora delas.
-- **Reorganizar o dia:** mostra o tempo que sobrou e deixa você decidir o resto, um por um. Diz também quantos itens ficaram de outros dias.
+- **Reorganizar o dia:** deixa você escolher o que vale no dia e a que horas. Diz também quantos itens ficaram de outros dias.
 
 Logo abaixo do cartão azul pode aparecer uma decisão, uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. A resposta é dada ali mesmo. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**. Quando não há decisão, pode aparecer ali uma sugestão de regra.
 
@@ -203,25 +239,53 @@ Toque no círculo à esquerda para concluir. Toque no nome para abrir.
 
 Hoje se atualiza sozinha: quando você muda alguma coisa e a cada minuto, enquanto está aberta. Se algo parecer parado, puxe a tela para baixo. O app refaz os avisos e lê tudo de novo.
 
-O dia vira à meia-noite. Até a hora em que começa a sua manhã, Hoje também mostra o que sobrou da noite, como a hora de dormir e o que ficou sem resposta.
+O dia vira à meia-noite, e a lista passa a ser a do dia que começou. O que você marcou como **De madrugada, no fim do dia** e ainda não tocou fica só no cartão azul, até a hora dele.
 
 **Estou com pouca energia**, em **Apoio**, deixa só o que tem hora, o que você escolheu fazer primeiro, o que está no prazo e o que tem consequências se for adiado. No dia seguinte, tudo volta sozinho.
+
+### Excluir
+
+**Excluir**, na tela do item, tem **Desfazer** logo depois. No que se repete, o app pergunta até onde vai:
+
+| Opção | O que acontece |
+| --- | --- |
+| Só este dia | Sai só da data aberta. Os outros dias continuam |
+| Este e os próximos | Deixa de acontecer dali em diante. O que passou continua na Agenda |
+| Todos os dias | Sai também dos dias que passaram. O histórico fica |
+
+Só este dia já vem marcado, quando o item está em aberto nessa data.
+
+### Reorganizar o dia
+
+Mostra um dia inteiro para você montar. Começa em hoje, e tocar na data permite escolher qualquer outra.
+
+1. Em **Rotinas deste dia**, marque as que valem. Todas aparecem, inclusive as que não têm dia fixo.
+2. Em **Itens do dia**, desmarque o que não vai acontecer. Ele sai só desse dia e não conta como pulado.
+3. Toque em um item para mudar a hora só nesse dia. Se ele não for de rotina, também dá para mudar de dia.
+4. **Adicionar item a este dia** abre Anotar com a data pronta.
+5. Toque em **Salvar**. Antes disso, nada muda, e trocar de data descarta o que não foi salvo. Depois, **Desfazer** volta tudo.
+
+Em hoje, o alto da tela mostra até que horas você está livre e, em **Ficou de outros dias**, o que passou sem resposta. Cada um vai para hoje ou para amanhã com um toque. À noite, aparece ali também o que amanhã já tem.
+
+Se um remédio for ficar sem lembrete, o app diz qual antes de você salvar.
 
 ## Agenda
 
 Em **Próximos**, o **Dia** mostra tudo em escala, com a duração de cada coisa. **Semana** e **Mês** servem para achar um dia. Se dois compromissos se sobrepõem, o app avisa.
 
-Em **Histórico**, ficam o tempo de foco, o que foi feito, pulado e adiado, cada registro com a hora. Com tempo registrado em pelo menos três dias, o app compara a duração estimada de uma tarefa com a real e sugere outra quando a diferença é grande. No menu, exporte em PDF ou planilha, ou abra **Diário e observações**.
+Em **Histórico**, ficam o tempo de foco, o que foi feito, iniciado, adiado, pulado e abandonado, cada registro com a hora. Com tempo registrado em pelo menos três dias, o app compara a duração estimada de uma tarefa com a real e sugere outra quando a diferença é grande. No menu, exporte em PDF ou planilha, ou abra **Diário e observações**.
 
 ### Feriado ou folga
 
 1. Em **Agenda**, escolha o dia e toque em **Marcar como feriado**. O dia de hoje também pode ser marcado em **Reorganizar o dia**.
-2. Responda a **Alterar os itens deste dia?** Com **Não**, o dia só fica marcado e os avisos continuam iguais. Com **Sim**, escolha se ele usa as rotinas de sábado ou de domingo, ou ligue e desligue uma por uma.
+2. Responda a **Alterar os itens deste dia?** Com **Não**, o dia só fica marcado e os avisos continuam iguais. Com **Sim**, aparece a mesma lista de **Reorganizar o dia**, com atalhos para usar as rotinas de sábado ou de domingo.
 3. Toque em **Marcar como feriado**.
 
-O que não é de rotina, como um dentista, continua marcado. A tela mostra cada um, para você mudar ou excluir se quiser. Se um remédio for ficar sem aviso nesse dia, o app diz qual antes de você confirmar.
+O que não é de rotina, como um dentista, continua marcado até você tirar. Se um remédio for ficar sem lembrete nesse dia, o app diz qual antes de você confirmar.
 
-Para voltar atrás, abra o feriado e toque em **Desmarcar feriado**. As rotinas do dia voltam a ser as de sempre. O app não busca feriados sozinho.
+Qualquer data serve, inclusive as que ainda estão longe: os feriados do ano podem ser marcados de uma vez, um por um.
+
+Para voltar atrás, abra o feriado e toque em **Desmarcar feriado**. As rotinas, os itens e as horas do dia voltam a ser os de sempre. O app não busca feriados sozinho.
 
 ## Rotinas
 
@@ -237,12 +301,13 @@ O que está em uma rotina se repete nos dias dela. Não há outra repetição pa
 
 Várias rotinas podem valer no mesmo dia. Separar ajuda: em um feriado, **Trabalho** fica de fora e o resto continua.
 
-- A lista segue a ordem do seu dia. Acordar às 8:00 vem primeiro, e dormir às 3:00 vem por último, com a marca **depois da meia-noite**. Isso vale para o que acontece até as 4:00, menos **Acordar**.
+- A lista segue a ordem do seu dia. Acordar às 8:00 vem primeiro. Dormir às 3:00, com a caixa **De madrugada, no fim do dia**, vem por último.
 - Uma rotina nova começa no dia em que foi criada. De madrugada, ela não chama para a noite que está acabando. **Remédio** é a exceção: vale já na próxima hora.
 - Editar uma rotina não muda o dia em que ela começou.
+- **Só quando eu ligar** cria uma rotina sem dia fixo, como a de uma viagem. Ela entra no dia que você escolher, em **Reorganizar o dia** ou ao marcar um feriado, e vale só nele.
 - A chave ao lado do nome liga ou desliga a rotina **só hoje**.
 - **Pular só hoje**, na tela do item, tira um dia sem mudar a rotina.
-- Excluir uma rotina leva junto o que se repete nela. O histórico fica.
+- Ao excluir uma rotina, escolha **De hoje em diante**, que deixa na Agenda o que passou, ou **Todos os dias**. O que se repete nela vai junto, o histórico fica e dá para desfazer. Tirar um item da rotina vale de hoje em diante.
 
 ### Duplicar uma rotina
 
@@ -315,7 +380,7 @@ Fica dentro da tarefa e no cartão azul de Hoje. Serve para quando você quer co
 | Começar | Abre o foco de 5 minutos já no primeiro passo da tarefa que vem primeiro |
 | Escolher | Mostra quais tarefas cabem no tempo livre. A que você tocar passa a vir primeiro hoje |
 | Retomar | Volta para a tarefa que você deixou pela metade, com a anotação de onde parou. Também guarda o que distraiu você |
-| Reorganizar | Muda de dia o que não cabe. À noite, mostra primeiro o que já está marcado para amanhã |
+| Reorganizar | Abre **Reorganizar o dia**, para escolher o que vale hoje e mudar de dia o que não cabe |
 
 **Escolher** e **Retomar** só aparecem quando há o que escolher ou retomar. Em **Mais opções**:
 
@@ -428,9 +493,47 @@ Fica em **Apoio**. Antes de sair, combine quanto pode gastar, quanto separar par
 
 Os avisos aparecem no intervalo escolhido e perto da volta. Eles nunca falam de dinheiro nem do combinado.
 
+## Relatórios
+
+Mostra uma semana, um mês ou um ano, com setas para voltar e avançar. Os números vêm do que você responde no dia a dia. Não há nada para preencher.
+
+| Parte | O que mostra |
+| --- | --- |
+| Resumo | Quanto foi feito do que estava planejado, comparado com o período anterior, e em quantos dias houve registro |
+| Planejado e feito | Um gráfico por dia, por semana ou por mês |
+| Evolução | Os últimos períodos lado a lado |
+| O que aconteceu | Feito, iniciado, pulado, abandonado e sem resposta, e quantas vezes algo foi adiado |
+| Por rotina e Por item | O planejado e o feito em cada um |
+| O que mais ficou para depois | O que foi adiado ou abandonado mais vezes |
+| Ao longo do dia | Manhã, tarde, noite e madrugada |
+| Remédios | Quantas vezes você confirmou e quanto tempo depois da hora |
+| Sono | A que horas você marcou que deitou e levantou, e a média dos dias em que anotou o sono no diário |
+| Humor e energia | O que você marcou no diário |
+| Foco e tempo | Tempo de foco, sessões, anotações feitas no meio e o tempo real perto do estimado |
+| Decisões e regras | Esperas, desistências, compras, gasto na rua, regras seguidas e exceções |
+| Observações | O que você escreveu no diário |
+
+Como ler:
+
+- **Sem resposta** não quer dizer que não foi feito. Quer dizer que o app não soube.
+- Dias sem nenhum registro ficam fora da conta. Onde não há informação aparece **Sem dados**, nunca zero.
+- O plano de cada dia fica guardado quando o dia termina. Mudar uma rotina hoje não muda os relatórios de ontem.
+- O plano começa a ser guardado quando a versão 1.10.0 é instalada. Antes disso, só entra o que você respondeu.
+- O app mostra o que aconteceu. Ele não diz o motivo e não dá nota.
+
+### Exportar
+
+1. Toque em **Exportar relatório**.
+2. Escolha um **Modelo**: **Completo**, **Dia a dia** ou **Saúde**. Ele marca as partes para você.
+3. Em **O que incluir**, marque e desmarque o que quiser.
+4. Confira a **Prévia**, que é igual ao que vai no arquivo.
+5. Toque em **Salvar PDF** ou em **Salvar planilha** e escolha o lugar.
+
+Remédios, sono, humor, energia e observações só entram se estiverem marcados. Em **Saúde**, tudo isso já vem marcado, menos as observações. O app não envia nada: quem recebe o arquivo é quem você escolher.
+
 ## Ajustes
 
-Abrem pela engrenagem, no alto das cinco abas. Cada assunto mostra o valor de agora.
+Abrem pela engrenagem, no alto de todas as abas. Cada assunto mostra o valor de agora.
 
 - **Avisos e alarmes:** permissões, som, antecedência dos próximos itens, intervalo e quantidade de perguntas e **Testar um aviso**.
 - **Meu dia:** a hora em que começam a sua manhã e a sua noite.
@@ -454,6 +557,8 @@ O widget mostra o próximo objetivo, com botões para anotar e para Decidir com 
 ## Vindo de outra versão
 
 Da 1.6.0 em diante, instale por cima: os seus dados continuam no app.
+
+Da 1.10.0 em diante, a caixa **De madrugada, no fim do dia** já vem marcada no que estava em uma rotina antes das 4:00, menos **Acordar**. Assim, tudo continua tocando na mesma hora.
 
 A 1.9.0 corrige sozinha o que as anteriores gravaram no dia errado, porque nelas o dia virava às 4:00. O que se repete deixa de constar em dias em que ainda não existia, e o que estava marcado entre a meia-noite e as 4:00 vai para a data certa. As respostas e o histórico não mudam.
 

@@ -4,6 +4,7 @@ import android.content.ContentResolver;
 import android.net.Uri;
 import com.fksoftwares.focaai.adapter.out.persistencia.RetratoDoBanco;
 import com.fksoftwares.focaai.application.port.out.ArquivoPort;
+import com.fksoftwares.focaai.domain.relatorio.Documento;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import java.io.FileNotFoundException;
@@ -29,6 +30,15 @@ public final class ArquivoAndroidAdapter implements ArquivoPort {
   public void gravarPdf(String destino, String texto) {
     try (var saida = abrirSaida(destino)) {
       new PaginasPdf().escrever(texto, saida);
+    } catch (IOException erro) {
+      throw naoGravou();
+    }
+  }
+
+  @Override
+  public void gravarRelatorio(String destino, Documento documento) {
+    try (var saida = abrirSaida(destino)) {
+      new RelatorioPdf(documento).escrever(saida);
     } catch (IOException erro) {
       throw naoGravou();
     }

@@ -7,31 +7,26 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +38,6 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,13 +46,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fksoftwares.focaai.R
-import com.fksoftwares.focaai.domain.item.Antecedencia
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import java.time.DayOfWeek
@@ -196,6 +190,37 @@ fun EscolhaDeHora(
         }
 }
 
+/**
+ * Diz que a hora é a madrugada que fecha o dia, e mostra quando vai tocar de verdade.
+ *
+ * @param dia nulo quando o item se repete nos dias de uma rotina
+ */
+@Composable
+fun CaixaDeMadrugada(
+    marcada: Boolean,
+    hora: LocalTime,
+    dia: LocalDate?,
+    aoMudar: (Boolean) -> Unit,
+) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(marcada, role = Role.Checkbox, onValueChange = aoMudar),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Checkbox(marcada, null, Modifier.padding(start = 12.dp))
+            Text(t(R.string.de_madrugada_no_fim_do_dia), style = MaterialTheme.typography.bodyLarge)
+        }
+        if (marcada)
+            Apoio(
+                if (dia == null) t(R.string.toca_as_x_do_dia_seguinte, hora.texto())
+                else t(R.string.toca_x_as_x, dia.plusDays(1).curto(), hora.texto())
+            )
+    }
+}
+
 fun proximaHoraCheia(): LocalTime =
     LocalTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0)
 
@@ -225,99 +250,6 @@ fun DialogoDeHora(
         },
         dismissButton = { TextButton(aoFechar) { Text(t(R.string.cancelar)) } },
     )
-}
-
-@Composable
-fun EscolhaDeDuracao(
-    rotulo: String,
-    minutos: Int,
-    opcoes: List<Int>,
-    icone: ImageVector = Icons.Rounded.Timelapse,
-    vazio: String = t(R.string.nao_sei),
-    aoEscolher: (Int) -> Unit,
-) {
-    var aberto by remember { mutableStateOf(false) }
-    LinhaDeEscolha(
-        icone,
-        rotulo,
-        if (minutos == 0) vazio else duracao(minutos.toLong()),
-        aoLimpar = if (minutos > 0) ({ aoEscolher(0) }) else null,
-    ) {
-        aberto = true
-    }
-    if (aberto)
-        DialogoDeMinutos(rotulo, minutos, opcoes, { aberto = false }) {
-            aoEscolher(it)
-            aberto = false
-        }
-}
-
-@Composable
-fun DialogoDeMinutos(
-    titulo: String,
-    inicial: Int,
-    opcoes: List<Int>,
-    aoFechar: () -> Unit,
-    aoEscolher: (Int) -> Unit,
-) {
-    var valor by remember { mutableIntStateOf(if (inicial == 0) opcoes.first() else inicial) }
-    AlertDialog(
-        onDismissRequest = aoFechar,
-        title = { Text(titulo, style = MaterialTheme.typography.titleMedium) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    FilledTonalIconButton(
-                        { valor = maxOf(1, if (valor <= 5) valor - 1 else valor - 5) },
-                        Modifier.size(56.dp),
-                    ) {
-                        Icon(Icons.Rounded.Remove, t(R.string.menos))
-                    }
-                    Text(duracao(valor.toLong()), style = MaterialTheme.typography.headlineMedium)
-                    FilledTonalIconButton(
-                        { valor = minOf(720, if (valor < 5) valor + 1 else valor + 5) },
-                        Modifier.size(56.dp),
-                    ) {
-                        Icon(Icons.Rounded.Add, t(R.string.mais))
-                    }
-                }
-                AtalhosDeDuracao(opcoes, valor) { valor = it }
-            }
-        },
-        confirmButton = { TextButton({ aoEscolher(valor) }) { Text(t(R.string.pronto)) } },
-        dismissButton = { TextButton(aoFechar) { Text(t(R.string.cancelar)) } },
-    )
-}
-
-@Composable
-private fun AtalhosDeDuracao(opcoes: List<Int>, valor: Int, aoEscolher: (Int) -> Unit) {
-    val esquema = MaterialTheme.colorScheme
-    opcoes.chunked(3).forEach { fila ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            fila.forEach { minutos ->
-                val marcado = minutos == valor
-                Surface(
-                    { aoEscolher(minutos) },
-                    Modifier.weight(1f).heightIn(min = 48.dp).semantics { selected = marcado },
-                    shape = MaterialTheme.shapes.extraSmall,
-                    color = if (marcado) esquema.primary else esquema.surfaceContainerHighest,
-                    contentColor = if (marcado) esquema.onPrimary else esquema.onSurface,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            duracao(minutos.toLong()),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                }
-            }
-            repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
 }
 
 /** R$ 99.999,99. */
@@ -353,24 +285,9 @@ fun DialogoDeValor(
                     Dinheiro.centavos(centavos).texto(),
                     style = MaterialTheme.typography.headlineLarge,
                 )
-                listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"))
-                    .forEach { fila -> FilaDeTeclas(fila) { digitar(it) } }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tecla("00", Modifier.weight(1f)) { digitar("00") }
-                    Tecla("0", Modifier.weight(1f)) { digitar("0") }
-                    Surface(
-                        {
-                            centavos /= 10
-                            intacto = false
-                        },
-                        Modifier.weight(1f).heightIn(min = 56.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.AutoMirrored.Rounded.Backspace, t(R.string.apagar))
-                        }
-                    }
+                Teclado(::digitar) {
+                    centavos /= 10
+                    intacto = false
                 }
             }
         },
@@ -383,6 +300,33 @@ fun DialogoDeValor(
     )
 }
 
+/** Os números do app. Nada de teclado do aparelho por cima da tela. */
+@Composable
+fun Teclado(aoDigitar: (String) -> Unit, aoApagar: () -> Unit) =
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            listOf("1", "2", "3"),
+            listOf("4", "5", "6"),
+            listOf("7", "8", "9"),
+        ).forEach { fila ->
+            FilaDeTeclas(fila, aoDigitar)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tecla("00", Modifier.weight(1f)) { aoDigitar("00") }
+            Tecla("0", Modifier.weight(1f)) { aoDigitar("0") }
+            Surface(
+                aoApagar,
+                Modifier.weight(1f).heightIn(min = 52.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Rounded.Backspace, t(R.string.apagar))
+                }
+            }
+        }
+    }
+
 @Composable
 private fun FilaDeTeclas(teclas: List<String>, aoTocar: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -394,7 +338,7 @@ private fun FilaDeTeclas(teclas: List<String>, aoTocar: (String) -> Unit) {
 private fun Tecla(texto: String, modifier: Modifier, aoTocar: () -> Unit) {
     Surface(
         aoTocar,
-        modifier.heightIn(min = 56.dp),
+        modifier.heightIn(min = 52.dp),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
@@ -473,58 +417,6 @@ fun DiasDaSemana(escolhidos: Set<DayOfWeek>, aoMudar: (Set<DayOfWeek>) -> Unit) 
         }
     }
 }
-
-/** Quanto antes avisar. Não há o que escolher para a hora: nela, os dois tocam. */
-@Composable
-fun EscolhaDeAntecedencia(antecedencia: Antecedencia, aoEscolher: (Antecedencia) -> Unit) {
-    val notificacao = antecedencia.notificacao()
-    val alarme = antecedencia.alarme()
-    Text(t(R.string.avisos), style = MaterialTheme.typography.titleSmall)
-    EscolhaDeDuracao(
-        t(R.string.notificacao_antes),
-        notificacao,
-        listOf(5, 10, 15, 30, 60),
-        Icons.Rounded.Notifications,
-        t(R.string.sem_aviso),
-    ) {
-        aoEscolher(Antecedencia.de(it, alarme))
-    }
-    EscolhaDeDuracao(
-        t(R.string.alarme_antes),
-        alarme,
-        listOf(5, 10, 15, 30, 60),
-        Icons.Rounded.Alarm,
-        t(R.string.sem_aviso),
-    ) {
-        aoEscolher(Antecedencia.de(notificacao, it))
-    }
-    Apoio(t(R.string.na_hora_a_notificacao_e_o))
-}
-
-/** Para vencimentos e datas, minutos não ajudam: a antecedência é em dias. */
-@Composable
-fun EscolhaDeDiasAntes(antecedencia: Antecedencia, aoEscolher: (Antecedencia) -> Unit) {
-    val notificacao = antecedencia.notificacaoEmDias()
-    val alarme = antecedencia.alarmeEmDias()
-    Text(t(R.string.avisos), style = MaterialTheme.typography.titleSmall)
-    EscolhaEmLista(
-        Icons.Rounded.Notifications,
-        t(R.string.notificacao_antes),
-        diasAntes(),
-        notificacao,
-    ) {
-        aoEscolher(Antecedencia.emDias(it, alarme))
-    }
-    EscolhaEmLista(Icons.Rounded.Alarm, t(R.string.alarme_antes), diasAntes(), alarme) {
-        aoEscolher(Antecedencia.emDias(notificacao, it))
-    }
-    Apoio(t(R.string.no_dia_a_notificacao_e_o))
-}
-
-@Composable
-private fun diasAntes(): List<Opcao<Int>> =
-    listOf(Opcao(0, t(R.string.sem_aviso)), Opcao(1, t(R.string.n_1_dia_antes))) +
-        listOf(2, 3, 5, 7).map { Opcao(it, t(R.string.x_dias_antes, it)) }
 
 @Composable
 fun EscolhaDeValor(

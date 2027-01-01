@@ -1,8 +1,13 @@
 package com.fksoftwares.focaai.application.port.out;
 
+import com.fksoftwares.focaai.domain.relatorio.Documento;
+
 /** Grava e lê arquivos no lugar que a pessoa escolheu. */
 public interface ArquivoPort {
   void gravarPdf(String destino, String texto);
+
+  /** O mesmo relatório da tela, com as barras desenhadas. */
+  void gravarRelatorio(String destino, Documento documento);
 
   void gravarTexto(String destino, String texto);
 

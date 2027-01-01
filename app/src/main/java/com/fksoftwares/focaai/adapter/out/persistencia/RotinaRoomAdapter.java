@@ -35,6 +35,7 @@ public final class RotinaRoomAdapter implements RotinaRepositoryPort {
     linha.nome = rotina.nome().texto();
     linha.dias = rotina.dias().codigo();
     linha.inicio = rotina.inicio().toString();
+    linha.ultimoDia = Colunas.texto(rotina.ultimoDia().orElse(null));
     var excecoes = new ArrayList<Tabelas.ExcecaoLinha>();
     rotina.excecoes().forEach((dia, ligada) -> excecoes.add(excecao(linha.id, dia, ligada)));
     banco.runInTransaction(
@@ -68,6 +69,7 @@ public final class RotinaRoomAdapter implements RotinaRepositoryPort {
         new Titulo(linha.nome),
         Recorrencia.de(linha.dias),
         Colunas.data(linha.inicio),
+        Colunas.data(linha.ultimoDia),
         banco.rotinas().excecoes(linha.id).stream()
             .collect(Collectors.toMap(e -> Colunas.data(e.dia), e -> e.ligada)));
   }

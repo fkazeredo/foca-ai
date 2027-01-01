@@ -104,6 +104,13 @@ public final class Dia {
     return filtrar(item -> item.aberto() && item.comeca().isPresent() && !passou(item, agora));
   }
 
+  /** O que ainda vem nesta noite e pertence ao dia que terminou. */
+  List<ItemDoDia> daNoiteAnterior(LocalDateTime agora) {
+    return daquiParaFrente(agora).stream()
+        .filter(item -> item.dia().isBefore(data))
+        .collect(Collectors.toList());
+  }
+
   private boolean passou(ItemDoDia item, LocalDateTime agora) {
     return item.tipo().pedeResposta()
         ? item.comeca().orElseThrow().isBefore(limite(agora))

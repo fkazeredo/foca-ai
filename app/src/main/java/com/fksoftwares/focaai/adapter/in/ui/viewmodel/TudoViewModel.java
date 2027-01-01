@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
+import com.fksoftwares.focaai.domain.shared.Alcance;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
@@ -53,8 +54,13 @@ public final class TudoViewModel {
     mudar(() -> casos.rotinas.ligarEm(id, dia, ligada));
   }
 
-  public void excluirRotina(Id id, Runnable aoConseguir) {
-    ambiente.fazer(() -> casos.rotinas.excluir(id), aoConseguir);
+  public void excluirRotina(Id id, Alcance alcance, Runnable aoConseguir) {
+    ambiente.excluir(
+        () ->
+            alcance == Alcance.TODOS
+                ? casos.rotinas.excluir(id)
+                : casos.rotinas.encerrar(id, LocalDate.now()),
+        aoConseguir);
   }
 
   public void virarTarefa(Id distracao) {
@@ -63,6 +69,11 @@ public final class TudoViewModel {
 
   public void descartarDistracao(Id distracao) {
     mudar(() -> casos.foco.descartarDistracao(distracao));
+  }
+
+  /** Depois de qualquer mudança, para a aba não ficar parada no tempo. */
+  void recarregar() {
+    if (estado.getValue() != null) carregar();
   }
 
   private void mudar(Runnable acao) {

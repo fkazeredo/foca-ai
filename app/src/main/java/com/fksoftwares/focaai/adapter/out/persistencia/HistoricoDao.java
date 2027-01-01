@@ -10,6 +10,9 @@ interface HistoricoDao {
   @Query("SELECT * FROM registro WHERE dia BETWEEN :inicio AND :fim")
   List<Tabelas.RegistroLinha> entre(String inicio, String fim);
 
+  @Query("SELECT * FROM registro WHERE dia >= :inicio")
+  List<Tabelas.RegistroLinha> desde(String inicio);
+
   @Query("SELECT * FROM registro WHERE referencia = :item")
   List<Tabelas.RegistroLinha> sobre(String item);
 

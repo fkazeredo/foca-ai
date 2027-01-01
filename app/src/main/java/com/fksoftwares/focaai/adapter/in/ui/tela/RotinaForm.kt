@@ -23,8 +23,10 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
 import com.fksoftwares.focaai.application.port.`in`.ItemDaRotina
 import com.fksoftwares.focaai.domain.item.Item
+import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.item.Vocabulario
 import com.fksoftwares.focaai.domain.rotina.Rotina
+import com.fksoftwares.focaai.domain.shared.Alcance
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import java.time.DayOfWeek
@@ -95,11 +97,15 @@ private fun Montagem(
     var sugestao by rememberSaveable { mutableStateOf("") }
     val envio = novoEnvio()
     val posicao = editando
+    val acordar =
+        itens.firstOrNull { it.tipoAtual() == TipoDeItem.ACORDAR }?.horaAtual()
+    itens.forEach { it.acordar = acordar }
     if (posicao != null) {
         val rascunho =
             rememberSaveable(posicao, saver = Rascunho.salvo(cadastro.vocabulario)) {
                 itens.getOrNull(posicao)?.copia() ?: novoItem(sugestao, cadastro.vocabulario)
             }
+        rascunho.acordar = acordar
         EditorDeItem(
             if (posicao < itens.size) t(R.string.editar_item) else t(R.string.novo_item),
             t(R.string.o_que_acontece_nessa_hora),
@@ -160,11 +166,22 @@ private fun Montagem(
         if (falta != null) Apoio(t(R.string.escolha_a_hora_de_x_para, falta.titulo()))
         ItensDaRotina(itens, { itens = itens - it }) { editando = itens.indexOf(it) }
         if (rotina != null && !duplicar)
-            Excluir(
+            ExcluirAte(
                 t(R.string.excluir_rotina),
-                t(R.string.tudo_o_que_faz_parte_dela),
+                listOf(
+                    Opcao(
+                        Alcance.ESTE_E_OS_PROXIMOS,
+                        t(R.string.de_hoje_em_diante),
+                        t(R.string.o_que_passou_continua_na_agenda),
+                    ),
+                    Opcao(
+                        Alcance.TODOS,
+                        t(R.string.todos_os_dias),
+                        t(R.string.os_dias_que_passaram_tambem_saem),
+                    ),
+                ),
             ) {
-                ambiente.tudo.excluirRotina(rotina.id(), navegador::voltar)
+                ambiente.tudo.excluirRotina(rotina.id(), it, navegador::voltar)
             }
     }
 }
@@ -250,11 +267,11 @@ private fun ItensDaRotina(
         Apoio(t(R.string.escreva_o_que_acontece_e_a))
         return
     }
-    GrupoDeLinhas(itens.sortedBy { ordemNaRotina(it.tipoAtual(), it.horaAtual()) }) { item ->
+    GrupoDeLinhas(itens.sortedBy { ordemNaRotina(it.horaAtual(), it.madrugadaAtual()) }) { item ->
         val tipo = item.tipoAtual()
         Linha(
             item.titulo(),
-            detalhe = detalheNaRotina(tipo, item.horaAtual(), item.minutosAtuais()),
+            detalhe = detalheNaRotina(tipo, item.minutosAtuais(), item.madrugadaAtual()),
             aoTocar = { aoAbrir(item) },
             inicio = { Selo(tipo.icone(), tipo.par()) },
             fim = {

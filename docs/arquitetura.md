@@ -9,7 +9,8 @@ com.fksoftwares.focaai
 │   ├── rotina  foco  saida  decisao  regra  diario
 │   ├── dia                visão de um dia inteiro
 │   ├── aviso              o que avisar e quando
-│   ├── historico          fatos que já aconteceram
+│   ├── historico          fatos que já aconteceram e o plano de cada dia
+│   ├── relatorio          o que os fatos e o plano dizem de um período
 │   ├── preferencia
 │   └── shared             objetos de valor comuns
 ├── application
@@ -40,16 +41,19 @@ com.fksoftwares.focaai
 - `Rotina` é um conjunto com nome e dias. O item aponta para ela; a rotina não conhece os itens. `GerenciarRotinasPort.salvar` recebe a rotina com seus itens e grava tudo na mesma transação.
 - `Relevancia` diz por que uma tarefa vem antes de outra. A ordem da enumeração é a ordem na tela, e o motivo é mostrado para a pessoa.
 - `MetodoDeFoco` descreve foco, pausa e blocos. A tarefa pode ter o seu; sem ele, vale o das preferências.
-- `Decisao` vai da espera até a pergunta "valeu a pena?". `Reflexao` guarda os fatos e as respostas, e `ParecerService` junta tudo aao `Contexto`: os `Termos` da regra, o limite do Modo Rua e o `Retrospecto`. As mesmas respostas dão sempre o mesmo `Parecer`. Um fato grave basta para "não agora".
+- `Decisao` vai da espera até a pergunta "valeu a pena?". `Reflexao` guarda os fatos e as respostas, e `ParecerService` junta tudo ao `Contexto`: os `Termos` da regra, o limite do Modo Rua e o `Retrospecto`. As mesmas respostas dão sempre o mesmo `Parecer`. Um fato grave basta para "não agora".
 - `Regra` guarda os `Termos` de hoje e, se houver, os de amanhã: afrouxar só vale no dia seguinte. As regras de fábrica existem sem estar no banco e só são gravadas quando a pessoa muda uma delas.
 - `FreioService` recebe um `Impulso` e devolve uma `Freada`, com a saída que ainda existe. `SugestaoService` procura padrões nas `Ocorrencias`. Um impulso passa sempre por `AntesDeAgirPort`, venha da tela ou da notificação.
-- O dia é o do calendário. Só dentro de uma rotina a madrugada fecha o dia anterior: `PlanoDeItem.fechaODia` decide, e `Dia.deAgora` mantém em Hoje o que sobrou da noite até a manhã.
+- O dia é o do calendário. Quem diz que uma hora é a madrugada do fim do dia é a pessoa, e isso fica em `Quando.madrugada`: o item pertence a um dia e `Quando.momento` cai no seguinte. A tela sugere, o domínio não adivinha. O que sobrou da noite anterior só aparece como `ProximaAcao`, com o motivo `FIM_DA_NOITE`.
+- Excluir o que se repete tem um `Alcance`. `Item.encerrar` e `Rotina.encerrar` guardam o último dia em vez de apagar, e é isso que mantém o passado na Agenda. `excluir` devolve um `Runnable` que desfaz.
 - `PlanoDeItem.estreando` diz o primeiro dia do que é novo. Nada nasce no passado, e editar não muda o começo.
-- Um feriado é um dia marcado. `MarcarFeriadoPort` troca as rotinas daquele dia, e `Rotina.comoDeCostume` desfaz.
+- `PersonalizarDiaPort` muda uma data só: rotinas ligadas, itens fora do dia, horas e mudanças de data, tudo em `EscolhasDoDia` e em uma transação. Ele devolve as escolhas anteriores, e é com elas que a tela desfaz. Reorganizar e Feriado usam a mesma porta. Um feriado é só um dia marcado.
+- `Andamento` guarda o que vale para um dia. `FORA` tira o item dele sem contar como pulado.
 - `Ritmo` junta as horas em que começam a manhã e a noite e o intervalo das perguntas. Ele vem das preferências.
 - `Fase` diz em que ponto a decisão está, e a ordem da enumeração é a de quem aparece primeiro em Hoje.
 - `PrimeiroPassoService` escolhe o passo de **Preciso de ajuda** pela etapa aberta ou pelo verbo do título, que `Vocabulario` reconhece.
-- Uma mudança que vira história devolve um `Registro`. O caso de uso grava os dois na mesma transação.
+- Uma mudança que vira história devolve um `Registro`. O caso de uso grava os dois na mesma transação. Tudo é gravado, mesmo o que nenhuma tela mostra ainda: `TipoDeRegistro.aparece` separa o que vai para o Histórico.
+- `Registro.doDia` é o dia a que o fato pertence, que pode não ser aquele em que aconteceu.
 - Os objetos de valor recusam valores inválidos ao nascer. A recusa é uma `RegraVioladaException`, com um `Texto` que a tela pode mostrar.
 - Os objetos de valor são classes finais em vez de `record`, porque o build de depuração do Android não empacota a classe de apoio dos records.
 
@@ -57,7 +61,7 @@ com.fksoftwares.focaai
 
 `ProgramacaoDeAvisosService` calcula todos os próximos avisos a partir do estado atual. Cada mudança refaz a programação inteira. Na hora da entrega, a conta é refeita: se o plano mudou, o aviso antigo é descartado.
 
-`Antecedencia` guarda quanto tempo antes a notificação e o alarme chegam. Conta, data especial e esperando alguém contam em dias. Responder ao aviso antes marca o dia como combinado e dispensa o alarme antes. A hora escolhida não depende de nada disso: `ProgramacaoDeAvisosService` sempre a entrega com intensidade de alarme e nunca a adia por causa de um compromisso.
+`Antecedencia` guarda quantos minutos antes a notificação e o alarme chegam, até um ano. Com deslocamento, a conta parte da hora de sair. O que se repete entra com as duas próximas ocorrências e, das seguintes, só com os avisos que chegam antes da próxima conta. `Tempo` diz uma quantidade de minutos em palavras. Responder ao aviso antes marca o dia como combinado e dispensa o alarme antes. A hora escolhida não depende de nada disso: `ProgramacaoDeAvisosService` sempre a entrega com intensidade de alarme e nunca a adia por causa de um compromisso.
 
 `Chamadas` define quando procurar a pessoa e `ConversaService` define o que dizer e quais respostas oferecer em cada `Passo`. A notificação, o alarme e o cartão mostram a mesma conversa e devolvem a resposta para `ResponderAvisosPort`.
 
@@ -68,6 +72,12 @@ Cada som de alarme tem um canal próprio, porque o Android não deixa mudar o so
 O Room guarda tudo em `foca-itens.db`. Cada versão do banco tem a sua migração em `Migracoes`, e `BancoTest` abre um banco da versão anterior para conferir que nada se perde. `RetratoDoBanco` é o backup: o formato acompanha o banco e continua lendo os anteriores, com as mesmas correções.
 
 Toda gravação feita pela tela passa por `Ambiente.fazer`, que também recarrega Hoje.
+
+## Relatórios
+
+Um relatório compara o plano com os fatos. O plano de um dia muda junto com as rotinas, então `FecharDiasPort` grava em `planejado` o de cada dia que termina, antes de qualquer mudança: `Ambiente.fazer`, Hoje, Relatórios e os receptores chamam `fechar` primeiro. Os dias anteriores à primeira gravação não têm plano, e o relatório não inventa um.
+
+`Relatorio` faz as contas, `RedatorDoRelatorio` escolhe as palavras e devolve um `Documento`. A tela, a prévia e o PDF desenham o mesmo `Documento`. `Secao.reservada` marca o que é pessoal e só sai do app quando a pessoa escolhe.
 
 ## Textos e idiomas
 

@@ -6,13 +6,17 @@ import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
+import com.fksoftwares.focaai.domain.shared.Tempo;
 import java.time.LocalDate;
 import java.util.Optional;
 
 /** Campos que só alguns tipos usam. O que não foi informado fica neutro. */
 public final class Detalhes {
-  private static final int DIA_INTEIRO = 1440;
-  private static final int MEIO_DIA = 720;
+  public static final int MAIOR_DURACAO = Tempo.UM_DIA;
+
+  /** Uma viagem pode começar dias antes. */
+  public static final int MAIOR_DESLOCAMENTO = 7 * Tempo.UM_DIA;
+
   private static final Detalhes NENHUM =
       new Detalhes("", 0, 0, 0, "", null, Dinheiro.ZERO, 0, Prioridade.NORMAL, null);
 
@@ -38,9 +42,9 @@ public final class Detalhes {
       int quantidade,
       Prioridade prioridade,
       MetodoDeFoco metodo) {
-    exigir(minutos >= 0 && minutos <= DIA_INTEIRO, Frase.ERRO_DURACAO);
-    exigir(preparo >= 0 && preparo <= MEIO_DIA, Frase.ERRO_PREPARO);
-    exigir(trajeto >= 0 && trajeto <= MEIO_DIA, Frase.ERRO_TRAJETO);
+    exigir(minutos >= 0 && minutos <= MAIOR_DURACAO, Frase.ERRO_DURACAO);
+    exigir(preparo >= 0 && preparo <= MAIOR_DESLOCAMENTO, Frase.ERRO_PREPARO);
+    exigir(trajeto >= 0 && trajeto <= MAIOR_DESLOCAMENTO, Frase.ERRO_TRAJETO);
     exigir(!valor.negativo(), Frase.ERRO_VALOR_NEGATIVO);
     exigir(quantidade >= 0, Frase.ERRO_QUANTIDADE);
     this.descricao = descricao.trim();

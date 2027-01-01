@@ -49,16 +49,38 @@ public class ItemTest {
   }
 
   @Test
-  public void soDentroDaRotinaAMadrugadaFechaODia() {
-    var plano = plano(TipoDeItem.SONO, "Dormir").quando(Quando.em(SEGUNDA, LocalTime.of(1, 0)));
-    assertEquals(SEGUNDA.atTime(1, 0), Item.novo(plano).momento(SEGUNDA).orElseThrow());
-    var naRotina = Item.novo(plano.naRotina(Id.novo()));
+  public void aMadrugadaFechaODiaQuandoAPessoaMarca() {
+    var hora = Quando.em(SEGUNDA, LocalTime.of(1, 0));
+    var plano = plano(TipoDeItem.COMPROMISSO, "Show");
     assertEquals(
-        SEGUNDA.plusDays(1).atTime(1, 0), naRotina.momento(SEGUNDA).orElseThrow());
-    var acordar = plano(TipoDeItem.ACORDAR, "Acordar").quando(Quando.em(SEGUNDA, LocalTime.of(3, 30)));
+        SEGUNDA.atTime(1, 0),
+        Item.novo(plano.quando(hora)).momento(SEGUNDA).orElseThrow());
     assertEquals(
-        SEGUNDA.atTime(3, 30),
-        Item.novo(acordar.naRotina(Id.novo())).momento(SEGUNDA).orElseThrow());
+        SEGUNDA.plusDays(1).atTime(1, 0),
+        Item.novo(plano.quando(hora.deMadrugada(true))).momento(SEGUNDA).orElseThrow());
+  }
+
+  @Test
+  public void adiarNaMadrugadaMantemODia() {
+    var show =
+        Item.novo(
+            plano(TipoDeItem.LEMBRETE, "Show")
+                .quando(Quando.em(SEGUNDA, LocalTime.of(1, 0)).deMadrugada(true)));
+    var umaHora = SEGUNDA.plusDays(1).atTime(1, 0);
+    show.adiar(SEGUNDA, umaHora.plusMinutes(30), umaHora);
+    assertEquals(Optional.of(SEGUNDA), show.plano().quando().dia());
+    assertEquals(umaHora.plusMinutes(30), show.momento(SEGUNDA).orElseThrow());
+  }
+
+  @Test
+  public void tirarDeUmDiaNaoEPularENaoSePerde() {
+    var tarefa = Item.novo(plano(TipoDeItem.TAREFA, "Organizar").quando(segunda(9, 0)));
+    tarefa.tirarDoDia(SEGUNDA, SEGUNDA.atTime(8, 0));
+    assertFalse(tarefa.acontece(SEGUNDA, rotinas));
+    assertTrue(tarefa.chamadas(SEGUNDA, Ritmo.padrao()).isEmpty());
+    assertTrue(tarefa.atrasado(SEGUNDA.plusDays(1)));
+    tarefa.mudarDeDia(SEXTA);
+    assertTrue(tarefa.acontece(SEXTA, rotinas));
   }
 
   @Test
@@ -220,7 +242,7 @@ public class ItemTest {
     assertEquals(
         List.of(Passo.ALARME_ANTES, Passo.ABERTURA),
         passos(Item.novo(plano.avisando(Antecedencia.de(0, 20)))));
-    assertThrows(RegraVioladaException.class, () -> Antecedencia.emDias(8, 0));
+    assertThrows(RegraVioladaException.class, () -> Antecedencia.emDias(366, 0));
   }
 
   @Test

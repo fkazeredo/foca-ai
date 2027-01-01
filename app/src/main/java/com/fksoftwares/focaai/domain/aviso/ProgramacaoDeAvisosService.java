@@ -10,6 +10,7 @@ import com.fksoftwares.focaai.domain.item.Passo;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.saida.Lembrete;
 import com.fksoftwares.focaai.domain.saida.Saida;
+import com.fksoftwares.focaai.domain.shared.Tempo;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -39,7 +40,10 @@ public final class ProgramacaoDeAvisosService {
         .collect(Collectors.toList());
   }
 
-  /** O que se repete entra com as próximas ocorrências; cada entrega refaz a conta. */
+  /**
+   * O que se repete entra com as próximas ocorrências, e cada entrega refaz a conta. Das que vêm
+   * depois, entram só os avisos que chegam antes da próxima conta, como o de uma semana antes.
+   */
   private void doItem(
       Item item,
       Fontes fontes,
@@ -47,11 +51,16 @@ public final class ProgramacaoDeAvisosService {
       List<ItemDoDia> reservados,
       List<Aviso> avisos) {
     int encontrados = 0;
+    var proximaConta = LocalDateTime.MAX;
     for (var dia : dias(item, agora)) {
       if (!item.pendente(dia, fontes.rotinas)) continue;
+      boolean sobra = encontrados >= OCORRENCIAS;
+      if (sobra && dia.minusDays(diasAntes(item)).isAfter(proximaConta.toLocalDate())) return;
+      var limite = proximaConta;
       var futuras =
           semInterromper(item, item.chamadas(dia, fontes.ritmo), reservados).stream()
               .filter(chamada -> chamada.quando().isAfter(agora))
+              .filter(chamada -> !sobra || chamada.quando().isBefore(limite))
               .collect(Collectors.toList());
       for (var chamada : futuras)
         avisos.add(
@@ -63,7 +72,8 @@ public final class ProgramacaoDeAvisosService {
                 item.titulo(),
                 chamada.quando(),
                 intensidade(item.tipo(), chamada.passo())));
-      if (!futuras.isEmpty() && ++encontrados == OCORRENCIAS) return;
+      if (!futuras.isEmpty() && ++encontrados == OCORRENCIAS)
+        proximaConta = futuras.get(futuras.size() - 1).quando();
     }
   }
 
@@ -89,11 +99,22 @@ public final class ProgramacaoDeAvisosService {
     return ajustadas;
   }
 
+  /** Quantos dias antes da hora o item pode começar a chamar. */
+  private static int diasAntes(Item item) {
+    var antecedencia = item.plano().antecedencia();
+    var detalhes = item.plano().detalhes();
+    int minutos =
+        Math.max(antecedencia.notificacao(), antecedencia.alarme())
+            + detalhes.trajeto()
+            + detalhes.preparo();
+    return minutos / Tempo.UM_DIA + 1;
+  }
+
   private List<LocalDate> dias(Item item, LocalDateTime agora) {
     if (!item.plano().repete()) return item.plano().quando().dia().map(List::of).orElse(List.of());
     var ontem = agora.toLocalDate().minusDays(1);
     return Stream.iterate(ontem, dia -> dia.plusDays(1))
-        .limit(DIAS_A_FRENTE)
+        .limit(DIAS_A_FRENTE + diasAntes(item))
         .collect(Collectors.toList());
   }
 

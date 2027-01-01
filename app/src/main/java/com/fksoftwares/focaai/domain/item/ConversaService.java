@@ -5,9 +5,11 @@ import static com.fksoftwares.focaai.domain.item.Resposta.que;
 
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Ritmo;
+import com.fksoftwares.focaai.domain.shared.Tempo;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -92,45 +94,81 @@ public final class ConversaService {
       case NOTIFICACAO_ANTES:
         return antes(item, dia, item.plano().antecedencia().notificacao());
       case VESPERA:
-        return diasAntes(item, dia, item.plano().antecedencia().notificacaoEmDias());
+        return daData(item, dia, item.plano().antecedencia().notificacao());
       case ALARME_ANTES:
         return item.tipo().avisaComDias()
-            ? diasAntes(item, dia, item.plano().antecedencia().alarmeEmDias())
+            ? daData(item, dia, item.plano().antecedencia().alarme())
             : antes(item, dia, item.plano().antecedencia().alarme());
       default:
         return chamada(item, dia, passo);
     }
   }
 
-  private Conversa diasAntes(Item item, LocalDate dia, int dias) {
+  /** O que tem uma data, e não uma hora: o que importa é quantos dias faltam. */
+  private Conversa daData(Item item, LocalDate dia, int minutos) {
+    long dias = diasDeEspera(item.momento(dia).orElseThrow(), minutos);
     var combinado = que(Frase.COMBINADO, Acao.COMBINADO);
     switch (item.tipo()) {
       case CONTA:
         return sobreOTitulo(
             item,
-            dias == 1 ? Texto.de(Frase.VENCE_AMANHA) : Texto.de(Frase.VENCE_EM, dia),
+            quando(dias, Frase.VENCE_HOJE, Frase.VENCE_AMANHA, Frase.VENCE_EM, dia),
             que(Frase.JA_PAGUEI, Acao.FEITO),
             combinado);
       case DATA_ESPECIAL:
         return sobreOTitulo(
             item,
-            dias == 1 ? Texto.de(Frase.E_AMANHA) : Texto.de(Frase.E_NO_DIA, dia),
+            quando(dias, Frase.E_HOJE, Frase.E_AMANHA, Frase.E_NO_DIA, dia),
             combinado);
       default:
         return esperando(item);
     }
   }
 
+  private static Texto quando(
+      long dias, Frase hoje, Frase amanha, Frase noDia, LocalDate dia) {
+    if (dias == 0) return Texto.de(hoje);
+    return dias == 1 ? Texto.de(amanha) : Texto.de(noDia, dia);
+  }
+
+  private static long diasDeEspera(LocalDateTime hora, int minutos) {
+    return ChronoUnit.DAYS.between(
+        hora.minusMinutes(minutos).toLocalDate(), hora.toLocalDate());
+  }
+
+  /** "Daqui a 2h" ajuda no mesmo dia. Com mais tempo, o que ajuda é a data. */
+  private static Texto falta(
+      LocalDateTime hora, int minutos, Frase daquiA, Frase amanha, Frase noDia) {
+    long dias = diasDeEspera(hora, minutos);
+    if (dias == 0 || minutos < Tempo.UM_DIA / 2)
+      return Texto.de(daquiA, Tempo.emPalavras(minutos), hora.toLocalTime());
+    return dias == 1
+        ? Texto.de(amanha, hora.toLocalTime())
+        : Texto.de(noDia, hora.toLocalDate(), hora.toLocalTime());
+  }
+
+  private static Texto falta(LocalDateTime hora, int minutos) {
+    return falta(hora, minutos, Frase.DAQUI_A, Frase.E_AMANHA_AS, Frase.E_NO_DIA_AS);
+  }
+
   private Conversa antes(Item item, LocalDate dia, int minutos) {
-    var hora = item.momento(dia).orElseThrow().toLocalTime();
+    var momento = item.momento(dia).orElseThrow();
+    var hora = momento.toLocalTime();
     var combinado = que(Frase.COMBINADO, Acao.COMBINADO);
     switch (item.tipo()) {
       case COMPROMISSO:
         return sobreOTitulo(
             item,
             item.saiEm(dia)
-                .map(sai -> Texto.de(Frase.SAIA_DAQUI_A, minutos, sai.toLocalTime()))
-                .orElse(Texto.de(Frase.DAQUI_A, minutos, hora)),
+                .map(
+                    sai ->
+                        falta(
+                            sai,
+                            minutos,
+                            Frase.SAIA_DAQUI_A,
+                            Frase.SAIA_AMANHA_AS,
+                            Frase.SAIA_NO_DIA_AS))
+                .orElse(falta(momento, minutos)),
             que(Frase.JA_VOU, Acao.COMBINADO),
             leva(Frase.NAO_VOU, Passo.REMARCAR));
       case SONO:
@@ -140,13 +178,13 @@ public final class ConversaService {
       case ACORDAR:
         return sobreOTitulo(
             item,
-            Texto.de(Frase.DAQUI_A, minutos, hora),
+            falta(momento, minutos),
             combinado,
             que(Frase.JA_LEVANTEI, Acao.FEITO));
       default:
         return sobreOTitulo(
             item,
-            Texto.de(Frase.DAQUI_A, minutos, hora),
+            falta(momento, minutos),
             combinado,
             que(Frase.JA_FIZ, Acao.FEITO));
     }

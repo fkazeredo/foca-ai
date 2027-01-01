@@ -223,6 +223,8 @@ private fun situacao(hoje: Hoje, proxima: ProximaAcao?, emFoco: Boolean): String
         emFoco -> t(R.string.em_foco)
         proxima == null -> livre
         proxima.motivo() == ProximaAcao.Motivo.CHEGOU -> t(R.string.agora)
+        proxima.motivo() == ProximaAcao.Motivo.FIM_DA_NOITE ->
+            t(R.string.ainda_nesta_noite_as_x, proxima.item().comeca().get().hora())
         else ->
             listOf(livre, proxima.item().relevancia().motivo() ?: t(R.string.cabe_agora))
                 .joinToString(". ")
@@ -335,7 +337,7 @@ private fun prioridade(item: ItemDoDia): String? =
 /** Dormir à 1:00 aparece no fim de hoje, mas acontece depois da meia-noite. */
 @Composable
 private fun madrugada(item: ItemDoDia): String? =
-    if (item.item().plano().fechaODia()) t(R.string.x_na_madrugada_seguinte) else null
+    if (item.item().plano().quando().madrugada()) t(R.string.x_na_madrugada_seguinte) else null
 
 /** Concluir fica à esquerda, longe do botão de anotar. */
 @Composable

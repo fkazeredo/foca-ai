@@ -17,6 +17,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tela.Assunto
 import com.fksoftwares.focaai.adapter.`in`.ui.tela.FreioTela
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.TemaFoca
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.application.port.`in`.EscolhasDoDia
 import com.fksoftwares.focaai.configuration.CasosDeUso
 import com.fksoftwares.focaai.configuration.Demonstracao
 import com.fksoftwares.focaai.configuration.FocaAiApplication
@@ -41,12 +42,11 @@ import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
 import java.time.LocalDate
 import java.time.LocalTime
-import java.util.Optional
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-private const val CAPITULOS_DO_MANUAL = 17
+private const val CAPITULOS_DO_MANUAL = 18
 
 /** Abre todas as telas com dados de exemplo e procura texto cortado e botão pequeno. */
 class LayoutTest {
@@ -92,7 +92,10 @@ class LayoutTest {
             MetodoDeFoco.INICIO_CURTO,
         )
         casos.foco.encerrar("Falta conferir a seção 3")
-        casos.feriados.marcar(hoje.plusDays(1), Optional.of(setOf()))
+        casos.dia.salvar(
+            hoje.plusDays(1),
+            EscolhasDoDia(true, setOf(), setOf(), mapOf(), mapOf()),
+        )
         return casos
     }
 
@@ -159,6 +162,11 @@ class LayoutTest {
                 "descansar" to "descansar",
                 "ajuda" to "ajuda/$tarefa/$hoje",
                 "reorganizar" to "reorganizar",
+                "reorganizar-amanha" to "reorganizar/${hoje.plusDays(1)}",
+                "relatorios" to "relatorios",
+                "relatorio-exportar" to "relatorio-exportar/SEMANA/$hoje",
+                "relatorio-exportar-ano" to "relatorio-exportar/ANO/$hoje",
+                "anotar-em-um-dia" to "anotar/dia/${hoje.plusDays(1)}",
                 "feriado" to "feriado/$hoje",
                 "feriado-marcado" to "feriado/${hoje.plusDays(1)}",
                 "diario" to "diario",

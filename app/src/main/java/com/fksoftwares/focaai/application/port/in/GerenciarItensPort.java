@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.application.port.in;
 import com.fksoftwares.focaai.domain.item.Acao;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.shared.Alcance;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import java.time.LocalDate;
@@ -26,7 +27,11 @@ public interface GerenciarItensPort {
 
   void mudarDeDia(Id id, LocalDate dia);
 
-  void excluir(Id id);
+  /** Sai de todos os dias. Devolve como desfazer. */
+  Runnable excluir(Id id);
+
+  /** Para o que se repete: só um dia, dele em diante ou todos. Devolve como desfazer. */
+  Runnable excluir(Id id, LocalDate dia, Alcance alcance);
 
   void alternarEtapa(Id id, LocalDate dia, int indice);
 

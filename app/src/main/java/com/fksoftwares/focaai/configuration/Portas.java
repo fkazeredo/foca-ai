@@ -14,6 +14,7 @@ public final class Portas {
   public DecisaoRepositoryPort decisoes;
   public RegraRepositoryPort regras;
   public HistoricoRepositoryPort historico;
+  public PlanejadoRepositoryPort planejados;
   public DiarioRepositoryPort diario;
   public PreferenciasPort preferencias;
   public RelogioPort relogio;

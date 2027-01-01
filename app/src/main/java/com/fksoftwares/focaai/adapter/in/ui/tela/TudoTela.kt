@@ -76,7 +76,9 @@ private fun LazyListScope.anotadas(tudo: Tudo, ambiente: Ambiente) {
 
 private fun emAberto(tipo: TipoDeItem, tudo: Tudo): List<Item> =
     tudo.itens
-        .filter { it.tipo() == tipo && (it.plano().repete() || it.aberto(tudo.hoje)) }
+        .filter {
+            it.tipo() == tipo && (it.plano().repete() || it.aberto(tudo.hoje) || it.fora(tudo.hoje))
+        }
         .sortedWith(
             compareBy(
                 { it.plano().rotina().isPresent },

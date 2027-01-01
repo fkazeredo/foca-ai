@@ -4,6 +4,8 @@ package com.fksoftwares.focaai.domain.dia;
 public final class ProximaAcao {
   public enum Motivo {
     CHEGOU,
+    /** Ainda é da noite anterior, como dormir à 1:00 quando já é 0:30. */
+    FIM_DA_NOITE,
     CABE_AGORA
   }
 

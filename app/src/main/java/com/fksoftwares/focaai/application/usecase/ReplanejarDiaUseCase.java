@@ -8,8 +8,6 @@ import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
-import com.fksoftwares.focaai.domain.shared.Id;
-import java.time.LocalDate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -39,10 +37,5 @@ public final class ReplanejarDiaUseCase implements ReplanejarDiaPort {
             .filter(item -> !item.item().plano().repete());
     return new Replanejamento(
         agora, dia.livreAte(agora), Stream.concat(deAntes, deHoje).collect(Collectors.toList()));
-  }
-
-  @Override
-  public void mover(Id item, LocalDate dia) {
-    itens.mudarDeDia(item, dia);
   }
 }

@@ -70,8 +70,11 @@ public final class Hoje {
     return dia.faltaConfirmar(agora);
   }
 
+  /** O que é da noite anterior aparece só no cartão do alto: a lista é a do dia que começou. */
   public List<ItemDoDia> daquiParaFrente() {
-    return dia.daquiParaFrente(agora);
+    return dia.daquiParaFrente(agora).stream()
+        .filter(item -> item.dia().equals(dia.data()))
+        .collect(Collectors.toList());
   }
 
   public Optional<LocalDateTime> livreAte() {

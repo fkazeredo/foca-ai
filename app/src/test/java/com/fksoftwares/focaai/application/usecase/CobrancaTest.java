@@ -46,7 +46,7 @@ public class CobrancaTest {
     c.tocar("Já fiz");
     assertTrue(c.app.itens.buscar(id).orElseThrow().feito(hoje));
     assertTrue(c.programados.isEmpty());
-    assertEquals(List.of(TipoDeRegistro.FEITO), historico());
+    assertEquals(List.of(TipoDeRegistro.FEITO, TipoDeRegistro.INICIADO), historico());
   }
 
   @Test
@@ -97,7 +97,7 @@ public class CobrancaTest {
     c.ate(LocalTime.of(10, 50));
     c.tocar("Desistir");
     assertTrue(c.app.itens.buscar(id).isEmpty());
-    assertEquals(List.of(TipoDeRegistro.PULADO), historico());
+    assertEquals(List.of(TipoDeRegistro.ABANDONADO), historico());
   }
 
   @Test
@@ -286,6 +286,20 @@ public class CobrancaTest {
     assertEquals("Daqui a 5 min, às 15:00.", c.texto());
     c.ate(LocalTime.of(15, 0));
     assertEquals(Intensidade.ALARME, c.naTela.get(c.naTela.size() - 1).intensidade());
+  }
+
+  @Test
+  public void oAvisoAntesPodeSerDeHorasOuDeDias() {
+    c.app.itens.salvar(
+        null,
+        PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo("Avisar"))
+            .quando(Quando.em(hoje.plusDays(1), LocalTime.of(15, 0)))
+            .avisando(Antecedencia.de(24 * 60, 90)));
+    c.ate(LocalTime.of(15, 0));
+    assertEquals("É amanhã, às 15:00.", c.texto());
+    c.agora = hoje.plusDays(1).atTime(13, 29);
+    c.ate(LocalTime.of(13, 30));
+    assertEquals("Daqui a 1h30, às 15:00.", c.texto());
   }
 
   @Test

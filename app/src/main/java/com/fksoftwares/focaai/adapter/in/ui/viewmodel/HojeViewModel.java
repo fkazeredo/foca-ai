@@ -5,7 +5,6 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.application.port.in.Hoje;
-import com.fksoftwares.focaai.application.port.in.Replanejamento;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Acao;
@@ -17,7 +16,6 @@ public final class HojeViewModel {
   private final Ambiente ambiente;
   private final CasosDeUso casos;
   private final MutableLiveData<Hoje> estado = new MutableLiveData<>();
-  private final MutableLiveData<Replanejamento> replanejamento = new MutableLiveData<>();
 
   HojeViewModel(Ambiente ambiente, CasosDeUso casos) {
     this.ambiente = ambiente;
@@ -28,13 +26,13 @@ public final class HojeViewModel {
     return estado;
   }
 
-  public LiveData<Replanejamento> replanejamento() {
-    return replanejamento;
-  }
-
   public void carregar() {
-    ambiente.ler(casos.hoje::consultar, estado::postValue);
-    ambiente.ler(casos.replanejar::avaliar, replanejamento::postValue);
+    ambiente.ler(
+        () -> {
+          casos.dias.fechar();
+          return casos.hoje.consultar();
+        },
+        estado::postValue);
   }
 
   /** Refaz tudo do zero, quando a pessoa puxa a tela: os avisos programados e o que aparece. */
@@ -54,13 +52,13 @@ public final class HojeViewModel {
     ambiente.fazer(() -> casos.rotinas.ligarEm(rotina.id(), dia, true), this::carregar);
   }
 
-  public void mover(Id tarefa, LocalDate dia, LocalDate anterior) {
+  public void mover(Id tarefa, LocalDate dia, LocalDate anterior, Runnable aoMudar) {
     ambiente.fazer(
-        () -> casos.replanejar.mover(tarefa, dia),
+        () -> casos.itens.mudarDeDia(tarefa, dia),
         () -> {
-          carregar();
+          aoMudar.run();
           ambiente.avisar(
-              () -> ambiente.fazer(() -> casos.replanejar.mover(tarefa, anterior), this::carregar),
+              () -> ambiente.fazer(() -> casos.itens.mudarDeDia(tarefa, anterior), aoMudar),
               R.string.dia_alterado);
         });
   }
