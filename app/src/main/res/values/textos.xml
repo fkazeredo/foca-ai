@@ -465,7 +465,7 @@
     <string name="tipo_ideia_explicado">Um registro para não esquecer. Depois, pode virar tarefa.</string>
     <string name="tipo_data_especial_explicado">Aniversários e outras datas. Repete todo ano e avisa na véspera.</string>
     <string name="tipo_desejo_explicado">Algo que você quer comprar. O app espera um tempo e pergunta de novo.</string>
-    <string name="o_minimo_que_ja_conta">Versão mínima</string>
+    <string name="o_minimo_que_ja_conta">Mínimo</string>
     <string name="se_ficar_para_depois_da_problema">Adiar tem consequências</string>
     <string name="dura_quanto">Duração</string>
     <string name="leva_quanto_tempo">Duração estimada</string>

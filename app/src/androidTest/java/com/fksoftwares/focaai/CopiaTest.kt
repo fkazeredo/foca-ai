@@ -58,7 +58,10 @@ class CopiaTest {
             }
 
             override fun restaurarCopia(origem: String, senha: CharArray) {
-                RegraVioladaException.exigir(String(senha) != SENHA_ERRADA, Frase.ERRO_SENHA_OU_ARQUIVO)
+                RegraVioladaException.exigir(
+                    String(senha) != SENHA_ERRADA,
+                    Frase.ERRO_SENHA_OU_ARQUIVO,
+                )
                 restaurados += origem to String(senha)
             }
         }

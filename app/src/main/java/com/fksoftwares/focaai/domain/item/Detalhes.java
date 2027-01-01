@@ -131,7 +131,7 @@ public final class Detalhes {
     return trajeto;
   }
 
-  /** O que levar, de quem se espera resposta, a versão mínima: depende do tipo. */
+  /** O que levar, de quem se espera resposta, o mínimo: depende do tipo. */
   public String nota() {
     return nota;
   }

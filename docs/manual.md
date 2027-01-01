@@ -53,7 +53,7 @@ O app reconhece dia, hora e tipo pelas palavras que você usa. Isso acontece no 
 | Tipo | Grupo | Para que serve | O que ele pede |
 | --- | --- | --- | --- |
 | Tarefa | Fazer | Algo que tem começo e fim | Quando, duração, técnica de foco, etapas, prazo e o que acontece se for adiada |
-| Hábito | Fazer | Algo que você quer repetir | Dias, hora e uma versão mínima |
+| Hábito | Fazer | Algo que você quer repetir | Dias, hora e um mínimo |
 | Compromisso | Na agenda | Tem hora marcada | Dia, hora, duração, tempo para se arrumar, tempo até lá e o que levar |
 | Marco do dia | Na agenda | Um ponto fixo, como o almoço | Hora e duração |
 | Data especial | Na agenda | Aniversário e outras datas | O dia e se volta todo ano |
@@ -73,7 +73,7 @@ Alguns detalhes:
 
 - **Tarefa** e **Lembrete** podem ficar para **depois de** um marco ou de Acordar. O app chama cinco minutos depois da hora dele e, se você marcar o marco como feito, conta a partir dali.
 - **Compromisso** com tempo para se arrumar ou para chegar mostra a hora de cada passo antes de você salvar.
-- **Hábito** conta quantas vezes aconteceu na semana e não fala do que faltou.
+- **Hábito** conta quantas vezes aconteceu na semana e não fala do que faltou. **Mínimo** é o menor tamanho que você ainda considera feito, como "ler 1 página". Ele aparece no aviso.
 - **Remédio** e **Água, comida e pausa** com mais de um horário viram um item para cada um. Um horário que já passou hoje começa amanhã. Quando restam sete doses ou menos, o aviso lembra de comprar mais.
 - **Ideia** pode virar tarefa quando você quiser, na tela dela.
 
