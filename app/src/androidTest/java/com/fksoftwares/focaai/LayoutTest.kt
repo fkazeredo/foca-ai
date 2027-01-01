@@ -58,7 +58,10 @@ class LayoutTest {
     private var tema by mutableStateOf(Preferencias.Tema.CLARO)
 
     private fun exemplo(): CasosDeUso {
-        val casos = Demonstracao.montar(hoje, FocaAiApplication.idioma(ApplicationProvider.getApplicationContext()))
+        val casos = Demonstracao.montar(
+            hoje,
+            FocaAiApplication.idioma(ApplicationProvider.getApplicationContext()),
+        )
         fun guardar(plano: PlanoDeItem) = casos.itens.salvar(null, plano)
         fun plano(tipo: TipoDeItem, titulo: String) = PlanoDeItem.de(tipo, Titulo(titulo))
         guardar(plano(TipoDeItem.REMEDIO, "Vitamina").quando(Quando.em(hoje, LocalTime.of(20, 0))))

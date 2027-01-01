@@ -85,7 +85,10 @@ class CopiaTest {
         }
 
     private fun abrir() {
-        val portas = PortasEmMemoria.silenciosas(relogio, FocaAiApplication.idioma(ApplicationProvider.getApplicationContext()))
+        val portas = PortasEmMemoria.silenciosas(
+            relogio,
+            FocaAiApplication.idioma(ApplicationProvider.getApplicationContext()),
+        )
         portas.arquivo = arquivos
         val ambiente = Ambiente(CasosDeUso(portas), Runnable::run, Runnable::run)
         tela.setContent {
