@@ -1,6 +1,8 @@
 package com.fksoftwares.focaai.application.usecase;
 
+import com.fksoftwares.focaai.application.port.in.ConferirSobreposicoesPort;
 import com.fksoftwares.focaai.application.port.in.ConsultarHojePort;
+import com.fksoftwares.focaai.application.port.in.CuidarDoEstoquePort;
 import com.fksoftwares.focaai.application.port.in.DecisaoEmPauta;
 import com.fksoftwares.focaai.application.port.in.GerenciarRegrasPort;
 import com.fksoftwares.focaai.application.port.in.Hoje;
@@ -27,6 +29,8 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
   private final SaidaRepositoryPort saidas;
   private final DecisaoRepositoryPort decisoes;
   private final GerenciarRegrasPort regras;
+  private final CuidarDoEstoquePort estoques;
+  private final ConferirSobreposicoesPort sobreposicoes;
   private final Combinados combinados;
   private final PreferenciasPort preferencias;
   private final RelogioPort relogio;
@@ -42,6 +46,8 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
       RegraRepositoryPort combinadas,
       TextosPort textos,
       GerenciarRegrasPort regras,
+      CuidarDoEstoquePort estoques,
+      ConferirSobreposicoesPort sobreposicoes,
       PreferenciasPort preferencias,
       RelogioPort relogio) {
     this.itens = itens;
@@ -51,6 +57,8 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
     this.saidas = saidas;
     this.decisoes = decisoes;
     this.regras = regras;
+    this.estoques = estoques;
+    this.sobreposicoes = sobreposicoes;
     this.combinados = new Combinados(combinadas, relogio, textos);
     this.preferencias = preferencias;
     this.relogio = relogio;
@@ -65,7 +73,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
     var escolhas = preferencias.ler();
     var dia =
         Dia.deAgora(agora, todos, todas, escolhas.ritmo().manha())
-            .sendoFeriado(feriados.todos().contains(data));
+            .com(feriados.todos());
     return new Hoje(
         agora,
         dia,
@@ -79,6 +87,8 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
         todos.stream()
             .filter(item -> item.atrasado(data) && !dia.tem(item))
             .collect(Collectors.toList()),
-        todas.desligadasEm(data));
+        todas.desligadasEm(data),
+        estoques.acabando(),
+        sobreposicoes.proximas());
   }
 }

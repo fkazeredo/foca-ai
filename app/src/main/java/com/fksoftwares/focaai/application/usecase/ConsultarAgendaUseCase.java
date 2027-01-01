@@ -28,7 +28,7 @@ public final class ConsultarAgendaUseCase implements ConsultarAgendaPort {
     var todas = new Rotinas(rotinas.todas());
     var marcados = feriados.todos();
     return periodo.dias().stream()
-        .map(dia -> new Dia(dia, todos, todas).sendoFeriado(marcados.contains(dia)))
+        .map(dia -> new Dia(dia, todos, todas).com(marcados))
         .collect(Collectors.toList());
   }
 }

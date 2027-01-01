@@ -32,11 +32,40 @@ final class Tabelas {
     public String descricao;
     public String prazo;
     public long centavos;
+
+    /** Até a 1.10, as doses que restavam. Hoje só serve para trazer o que vem de lá. */
     public int quantidade;
+
     public String prioridade;
     public String metodo;
     public String primeiraEm;
     public String ultimoDia;
+  }
+
+  /** Um tamanho da dose de um remédio. */
+  @Entity(
+      tableName = "dose",
+      primaryKeys = {"item", "posicao"})
+  static class DoseLinha {
+    @NonNull public String item = "";
+    public int posicao;
+    public String miligramas;
+    public int unidades;
+  }
+
+  @Entity(tableName = "estoque")
+  static class EstoqueLinha {
+    @PrimaryKey @NonNull public String chave = "";
+    public String nome;
+    public String miligramas;
+    public int saldo;
+    public String contadoEm;
+  }
+
+  /** Um par que a pessoa disse que está certo assim. */
+  @Entity(tableName = "sobreposicao")
+  static class SobreposicaoLinha {
+    @PrimaryKey @NonNull public String chave = "";
   }
 
   /** O que aconteceu com um item em um dia. */
@@ -88,6 +117,10 @@ final class Tabelas {
   @Entity(tableName = "feriado")
   static class FeriadoLinha {
     @PrimaryKey @NonNull public String dia = "";
+
+    @ColumnInfo(defaultValue = "")
+    @NonNull
+    public String nome = "";
   }
 
   @Entity(tableName = "sessao")

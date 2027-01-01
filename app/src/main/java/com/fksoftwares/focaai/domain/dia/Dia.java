@@ -2,10 +2,10 @@ package com.fksoftwares.focaai.domain.dia;
 
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import com.fksoftwares.focaai.domain.shared.Feriado;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +20,7 @@ public final class Dia {
 
   private final LocalDate data;
   private final List<ItemDoDia> itens;
-  private final boolean feriado;
+  private final Feriado feriado;
 
   public Dia(LocalDate data, List<Item> todos, Rotinas rotinas) {
     this(
@@ -28,10 +28,10 @@ public final class Dia {
         todos.stream()
             .filter(item -> item.acontece(data, rotinas))
             .map(item -> new ItemDoDia(item, data)),
-        false);
+        null);
   }
 
-  private Dia(LocalDate data, Stream<ItemDoDia> itens, boolean feriado) {
+  private Dia(LocalDate data, Stream<ItemDoDia> itens, Feriado feriado) {
     this.data = data;
     this.feriado = feriado;
     this.itens =
@@ -56,7 +56,7 @@ public final class Dia {
         hoje.data,
         Stream.concat(
             ontem.itens.stream().filter(item -> ontem.sobrou(item, agora)), hoje.itens.stream()),
-        false);
+        null);
   }
 
   private boolean sobrou(ItemDoDia item, LocalDateTime agora) {
@@ -67,13 +67,17 @@ public final class Dia {
     return item.comeca().isPresent() && (!passou(item, agora) || item.tipo().pedeResposta());
   }
 
-  public Dia sendoFeriado(boolean sim) {
-    return new Dia(data, itens.stream(), sim);
+  /** Usa o feriado desta data, se houver um na lista. */
+  public Dia com(List<Feriado> feriados) {
+    return new Dia(
+        data,
+        itens.stream(),
+        feriados.stream().filter(outro -> outro.dia().equals(data)).findFirst().orElse(null));
   }
 
   /** A pessoa marcou o dia como feriado ou folga. */
-  public boolean feriado() {
-    return feriado;
+  public Optional<Feriado> feriado() {
+    return Optional.ofNullable(feriado);
   }
 
   public LocalDate data() {
@@ -133,19 +137,6 @@ public final class Dia {
         .map(item -> item.interrompe().orElseThrow())
         .map(hora -> hora.isBefore(agora) ? agora : hora)
         .min(Comparator.naturalOrder());
-  }
-
-  /** O que se sobrepõe entre compromissos e marcos com duração, em pares. */
-  public List<List<String>> conflitos() {
-    var ocupados =
-        filtrar(
-            item -> item.aberto() && item.tipo().ocupaTempo() && item.termina().isPresent());
-    var pares = new ArrayList<List<String>>();
-    for (int i = 0; i < ocupados.size(); i++)
-      for (int j = i + 1; j < ocupados.size(); j++)
-        if (ocupados.get(i).conflitaCom(ocupados.get(j)))
-          pares.add(List.of(ocupados.get(i).titulo(), ocupados.get(j).titulo()));
-    return pares;
   }
 
   private List<ItemDoDia> filtrar(Predicate<ItemDoDia> criterio) {

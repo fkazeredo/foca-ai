@@ -92,22 +92,6 @@ public class ItemTest {
   }
 
   @Test
-  public void confirmarContaACaixaEDesfazerDevolve() {
-    var item =
-        Item.novo(
-            plano(TipoDeItem.REMEDIO, "Vitamina")
-                .quando(segunda(8, 0))
-                .com(Detalhes.nenhum().restando(6))
-                .naRotina(trabalho.id()));
-    item.concluir(SEGUNDA, SEGUNDA.atTime(8, 3));
-    assertEquals(5, item.plano().detalhes().quantidade());
-    assertThrows(RegraVioladaException.class, () -> item.concluir(SEGUNDA, SEGUNDA.atTime(8, 4)));
-    assertEquals(5, item.plano().detalhes().quantidade());
-    item.reabrir(SEGUNDA);
-    assertEquals(6, item.plano().detalhes().quantidade());
-  }
-
-  @Test
   public void oQueTemHoraInsisteAteFicarNaBarraEVoltaANoite() {
     var item =
         Item.novo(
@@ -187,11 +171,33 @@ public class ItemTest {
 
   @Test
   public void oQueELeveNaoInsiste() {
-    for (var tipo : List.of(TipoDeItem.SONO, TipoDeItem.LAZER))
-      assertEquals(
-          List.of(
-              Passo.NOTIFICACAO_ANTES, Passo.ALARME_ANTES, Passo.ABERTURA, Passo.PERGUNTA),
-          passos(Item.novo(plano(tipo, "Assunto").quando(segunda(16, 0)))));
+    assertEquals(
+        List.of(Passo.NOTIFICACAO_ANTES, Passo.ALARME_ANTES, Passo.ABERTURA, Passo.PERGUNTA),
+        passos(Item.novo(plano(TipoDeItem.SONO, "Assunto").quando(segunda(16, 0)))));
+  }
+
+  @Test
+  public void oLazerTocaNoComecoEAvisaAntesDeParar() {
+    var jogo = plano(TipoDeItem.LAZER, "Jogar").quando(segunda(16, 0));
+    var chamadas =
+        Item.novo(jogo.com(Detalhes.nenhum().durando(60))).chamadas(SEGUNDA, Ritmo.padrao());
+    assertEquals(
+        List.of(
+            SEGUNDA.atTime(16, 0),
+            SEGUNDA.atTime(16, 50),
+            SEGUNDA.atTime(16, 55),
+            SEGUNDA.atTime(17, 0),
+            SEGUNDA.atTime(17, 10)),
+        chamadas.stream().map(Chamada::quando).collect(Collectors.toList()));
+    assertEquals(Passo.FIM, chamadas.get(3).passo());
+    assertThrows(RegraVioladaException.class, () -> Item.novo(jogo));
+  }
+
+  @Test
+  public void aTardeEANoiteNaoSaoMadrugada() {
+    assertTrue(Quando.em(SEGUNDA, LocalTime.of(12, 59)).deMadrugada(true).madrugada());
+    for (var hora : List.of(LocalTime.of(13, 0), LocalTime.of(23, 59)))
+      assertFalse(Quando.em(SEGUNDA, hora).deMadrugada(true).madrugada());
   }
 
   @Test

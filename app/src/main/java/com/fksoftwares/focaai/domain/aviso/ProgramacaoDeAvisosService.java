@@ -34,6 +34,7 @@ public final class ProgramacaoDeAvisosService {
     fontes.sessao.ifPresent(sessao -> daSessao(sessao, avisos));
     fontes.saida.ifPresent(saida -> daSaida(saida, agora, avisos));
     for (var decisao : fontes.decisoes) daDecisao(decisao, avisos);
+    doEstoque(fontes, agora.toLocalDate(), avisos);
     return avisos.stream()
         .filter(aviso -> aviso.quando().isAfter(agora))
         .sorted(Comparator.comparing(Aviso::quando))
@@ -176,11 +177,38 @@ public final class ProgramacaoDeAvisosService {
         .ifPresent(avisos::add);
   }
 
+  /**
+   * Um alarme por horário, com todos os que estão acabando. Toca até a pessoa dizer que comprou.
+   * Dois dias bastam, porque cada entrega refaz a conta.
+   */
+  private void doEstoque(Fontes fontes, LocalDate hoje, List<Aviso> avisos) {
+    int dias = fontes.avisoDeEstoque.dias();
+    var comeca =
+        fontes.estoques.stream()
+            .flatMap(previsao -> previsao.falta().stream())
+            .map(falta -> falta.minusDays(dias))
+            .min(Comparator.naturalOrder());
+    if (comeca.isEmpty()) return;
+    var primeiro = comeca.get().isBefore(hoje) ? hoje : comeca.get();
+    for (var dia : List.of(primeiro, primeiro.plusDays(1))) {
+      var nomes =
+          fontes.estoques.stream()
+              .filter(previsao -> previsao.acabando(dia, dias))
+              .map(previsao -> previsao.estoque().nome())
+              .distinct()
+              .collect(Collectors.joining(", "));
+      for (var hora : fontes.avisoDeEstoque.horarios())
+        avisos.add(
+            Aviso.geral(TipoDeAviso.ESTOQUE, nomes, dia.atTime(hora), Intensidade.ALARME));
+    }
+  }
+
   private Intensidade intensidade(TipoDeItem tipo, Passo passo) {
     switch (passo) {
       case ALARME_ANTES:
       case DIA_SEGUINTE:
       case SAIR:
+      case FIM:
         return Intensidade.ALARME;
       case ABERTURA:
         return tipo.tocaNaHora() ? Intensidade.ALARME : Intensidade.LEMBRETE;

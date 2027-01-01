@@ -74,6 +74,7 @@ public final class PlanoDeItem {
     if (rotina != null) validarNaRotina();
     exigir(!tipo.ocupaTempo() || quando.hora().isPresent(), Frase.ERRO_DIA_E_HORA);
     exigir(!tipo.exigeHora() || quando.hora().isPresent(), Frase.ERRO_HORARIO);
+    exigir(!tipo.temHoraDeParar() || detalhes.minutos() > 0, Frase.ERRO_LAZER_SEM_DURACAO);
     exigir(tipo != TipoDeItem.CONTA || quando.dia().isPresent(), Frase.ERRO_VENCIMENTO);
     exigir(tipo != TipoDeItem.HABITO || repete(), Frase.ERRO_REPETIR);
     exigir(!tipo.exigeDia() || quando.dia().isPresent(), Frase.ERRO_QUANDO_REVER);

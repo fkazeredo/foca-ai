@@ -52,11 +52,26 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
     var adiando by remember { mutableStateOf<ItemDoDia?>(null) }
     val hoje = ambiente.hoje.estado().observar() ?: return
     val data = hoje.dia().data().longo()
-    val sobre = if (hoje.dia().feriado()) t(R.string.x_feriado, data) else data
+    val feriado = hoje.dia().feriado().orElse(null)
     PuxarParaAtualizar(ambiente.hoje::atualizar) {
-        PaginaDeAba(t(R.string.hoje), navegador, sobre = sobre) {
+        PaginaDeAba(t(R.string.hoje), navegador, sobre = data) {
+            if (feriado != null)
+                item(key = "feriado") { LinhaDoFeriado(hoje.dia().data(), feriado, navegador) }
             if (hoje.naRua()) item(key = "rua") { FaixaDaRua(navegador) }
             item(key = "agora") { Agora(hoje, ambiente, navegador) { adiando = it } }
+            if (hoje.acabando().isNotEmpty())
+                item(key = "acabando") {
+                    CartaoAcabando(hoje.acabando(), ambiente, Modifier.alvo("acabando"))
+                }
+            if (hoje.sobreposicoes().isNotEmpty())
+                item(key = "sobreposicoes") {
+                    LinhaDasSobreposicoes(
+                        hoje.sobreposicoes(),
+                        "sobreposicoes",
+                        navegador,
+                        Modifier.alvo("sobreposicoes"),
+                    )
+                }
             hoje.decisao().ifPresent { pauta ->
                 item(key = "decisao") {
                     CartaoDaDecisao(pauta, ambiente, navegador, ambiente.hoje::carregar)
@@ -69,7 +84,7 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
                     }
                 }
             // Em um feriado, a pessoa acabou de dizer quais ficam de fora.
-            val desligadas = if (hoje.dia().feriado()) emptyList() else hoje.desligadas()
+            val desligadas = if (feriado != null) emptyList() else hoje.desligadas()
             desligadas.forEach { rotina ->
                 item(key = "desligada-${rotina.id()}") {
                     Row(verticalAlignment = Alignment.CenterVertically) {

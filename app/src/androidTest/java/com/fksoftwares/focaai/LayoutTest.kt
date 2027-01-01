@@ -2,8 +2,8 @@ package com.fksoftwares.focaai
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -27,10 +27,11 @@ import com.fksoftwares.focaai.domain.decisao.Dilema
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar
 import com.fksoftwares.focaai.domain.decisao.Reflexao
 import com.fksoftwares.focaai.domain.foco.Alvo
-import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.item.Detalhes
+import com.fksoftwares.focaai.domain.item.Dose
 import com.fksoftwares.focaai.domain.item.Grupo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
+import com.fksoftwares.focaai.domain.item.Porcao
 import com.fksoftwares.focaai.domain.item.Quando
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.preferencia.Preferencias
@@ -38,15 +39,18 @@ import com.fksoftwares.focaai.domain.regra.Momento
 import com.fksoftwares.focaai.domain.regra.Termos
 import com.fksoftwares.focaai.domain.saida.Orcamento
 import com.fksoftwares.focaai.domain.shared.Dinheiro
+import com.fksoftwares.focaai.domain.shared.Feriado
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-private const val CAPITULOS_DO_MANUAL = 18
+private const val CAPITULOS_DO_MANUAL = 19
 
 /** Abre todas as telas com dados de exemplo e procura texto cortado e botão pequeno. */
 class LayoutTest {
@@ -65,7 +69,23 @@ class LayoutTest {
         )
         fun guardar(plano: PlanoDeItem) = casos.itens.salvar(null, plano)
         fun plano(tipo: TipoDeItem, titulo: String) = PlanoDeItem.de(tipo, Titulo(titulo))
-        guardar(plano(TipoDeItem.REMEDIO, "Vitamina").quando(Quando.em(hoje, LocalTime.of(20, 0))))
+        val mg = listOf(BigDecimal("75"), BigDecimal("37.5"))
+        guardar(
+            plano(TipoDeItem.REMEDIO, "Vitamina")
+                .quando(Quando.em(hoje, LocalTime.of(20, 0)).repetindo(Recorrencia.diaria()))
+                .com(Detalhes.nenhum().tomando(Dose.de(mg.map { Porcao(it, 2) })))
+        )
+        casos.estoque.contar("Vitamina", mg.associateWith { 9 })
+        guardar(
+            plano(TipoDeItem.COMPROMISSO, "Dentista")
+                .quando(Quando.em(hoje.plusDays(1), LocalTime.of(14, 0)))
+                .com(Detalhes.nenhum().durando(60).saindo(10, 30))
+        )
+        guardar(
+            plano(TipoDeItem.COMPROMISSO, "Visita de Caio")
+                .quando(Quando.em(hoje.plusDays(1), LocalTime.of(13, 0)))
+                .com(Detalhes.nenhum().durando(45))
+        )
         guardar(
             plano(TipoDeItem.CONTA, "Internet")
                 .quando(Quando.em(hoje, LocalTime.of(9, 0)).repetindo(Recorrencia.mensal()))
@@ -94,7 +114,13 @@ class LayoutTest {
         casos.foco.encerrar("Falta conferir a seção 3")
         casos.dia.salvar(
             hoje.plusDays(1),
-            EscolhasDoDia(true, setOf(), setOf(), mapOf(), mapOf()),
+            EscolhasDoDia(
+                Feriado.chamado(hoje.plusDays(1), "Aniversário da cidade"),
+                setOf(),
+                setOf(),
+                mapOf(),
+                mapOf(),
+            ),
         )
         return casos
     }
@@ -169,6 +195,8 @@ class LayoutTest {
                 "anotar-em-um-dia" to "anotar/dia/${hoje.plusDays(1)}",
                 "feriado" to "feriado/$hoje",
                 "feriado-marcado" to "feriado/${hoje.plusDays(1)}",
+                "sobreposicoes" to "sobreposicoes",
+                "sobreposicoes-nenhuma" to "sobreposicoes/${hoje.plusDays(90)}",
                 "diario" to "diario",
                 "ajustes" to "ajustes",
                 "copia" to "copia",

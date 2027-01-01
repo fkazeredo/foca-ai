@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
@@ -43,7 +42,6 @@ import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Prioridade
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
@@ -98,6 +96,7 @@ fun AnotarTela(
             envio,
             editando?.let { Id.de(it) },
             { rascunho.planos(cadastro) },
+            mapOf(rascunho.titulo() to rascunho.contagem()),
             R.string.salvo,
             navegador::voltar,
         )
@@ -269,11 +268,14 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
         TipoDeItem.CUIDADO -> {
             DiaEHora(rascunho, t(R.string.horario))
             if (rascunho.id == null) MaisHorarios(rascunho)
-            if (tipo == TipoDeItem.REMEDIO) Quantidade(rascunho)
+            if (tipo == TipoDeItem.REMEDIO) CampoDeDose(rascunho, cadastro)
         }
         TipoDeItem.ACORDAR -> DiaEHora(rascunho, t(R.string.acordar_as))
         TipoDeItem.SONO -> DiaEHora(rascunho, t(R.string.quero_dormir_as))
-        TipoDeItem.LAZER -> DiaEHora(rascunho, t(R.string.parar_as))
+        TipoDeItem.LAZER -> {
+            DiaEHora(rascunho, t(R.string.comeca_as))
+            Duracao(t(R.string.dura_quanto), rascunho, obrigatoria = true)
+        }
         TipoDeItem.LISTA -> {
             Text(t(R.string.itens), style = MaterialTheme.typography.titleSmall)
             ListaDeEtapas(rascunho, t(R.string.adicionar_item))
@@ -310,7 +312,7 @@ private fun AvisarAs(rascunho: Rascunho, cadastro: Cadastro) =
         CaixaDeMadrugada(rascunho, rascunho.horaAtual() ?: cadastro.ritmo.manha())
     }
 
-/** Existe para qualquer hora e qualquer tipo. Quem diz o que é madrugada é a pessoa. */
+/** Existe para qualquer tipo, menos à tarde e à noite. Quem diz o que é madrugada é a pessoa. */
 @Composable
 private fun CaixaDeMadrugada(rascunho: Rascunho, hora: LocalTime) =
     CaixaDeMadrugada(
@@ -476,8 +478,13 @@ private fun DiaEHora(rascunho: Rascunho, rotulo: String, horaOpcional: Boolean =
 }
 
 @Composable
-private fun Duracao(rotulo: String, rascunho: Rascunho) =
-    EscolhaDeDuracao(rotulo, rascunho.minutosAtuais(), listOf(15, 30, 60, 90, 120)) {
+private fun Duracao(rotulo: String, rascunho: Rascunho, obrigatoria: Boolean = false) =
+    EscolhaDeDuracao(
+        rotulo,
+        rascunho.minutosAtuais(),
+        listOf(15, 30, 60, 90, 120),
+        obrigatoria = obrigatoria,
+    ) {
         rascunho.minutos = it
     }
 
@@ -513,26 +520,6 @@ private fun MaisHorarios(rascunho: Rascunho) {
                     .sortedBy { horario -> horario.hora }
             escolhendo = false
         }
-}
-
-@Composable
-private fun Quantidade(rascunho: Rascunho) {
-    Text(t(R.string.quantos_ainda_tem_na_caixa), style = MaterialTheme.typography.titleSmall)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        BotaoSuave("−1") { rascunho.quantidade = maxOf(0, rascunho.quantidade - 1) }
-        Text(
-            if (rascunho.quantidade == 0) t(R.string.nao_contar)
-            else rascunho.quantidade.toString(),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        BotaoSuave("+1") { rascunho.quantidade++ }
-        BotaoSuave("+10") { rascunho.quantidade += 10 }
-    }
 }
 
 @Composable
@@ -582,7 +569,8 @@ private fun ComoChamar(
     val previsto = rascunho.previsto(cadastro)
     val dia = previsto?.plano()?.quando()?.dia()?.orElse(null)
     val comData = previsto?.plano()?.repete() == false
-    val hora = if (previsto == null || dia == null) null else horaDePartida(previsto, dia)
+    val hora =
+        if (previsto == null || dia == null) null else previsto.avisosContamAte(dia).orElse(null)
     EscolhaDeAntecedencia(
         atual,
         tipo.avisaComDias(),
@@ -595,6 +583,8 @@ private fun ComoChamar(
     }
     if (rascunho.trajeto > 0 && tipo == TipoDeItem.COMPROMISSO)
         Apoio(t(R.string.a_notificacao_e_o_alarme_antes))
+    if (tipo.temHoraDeParar())
+        Apoio(t(R.string.a_notificacao_e_o_alarme_antes_2))
     if (!tipo.avisaComDias()) UsarSempreAssim(tipo, atual, cadastro, aoPadronizar)
     if (previsto != null && dia != null) OQueVaiTocar(previsto, dia, comData, cadastro)
     if (tipo == TipoDeItem.CONTA) Apoio(t(R.string.sem_resposta_o_alarme_toca_de))
@@ -624,10 +614,6 @@ private fun UsarSempreAssim(
     }
 }
 
-/** Com deslocamento, o que conta é a hora de sair. */
-private fun horaDePartida(item: Item, dia: LocalDate): LocalDateTime? =
-    item.saiEm(dia).orElse(null) ?: item.momento(dia).orElse(null)
-
 /** A conta inteira antes de salvar: avisos, hora de se arrumar, de sair e de começar. */
 @Composable
 private fun OQueVaiTocar(item: Item, dia: LocalDate, comData: Boolean, cadastro: Cadastro) {
@@ -647,6 +633,7 @@ private val ATE_A_HORA =
         Passo.PREPARAR,
         Passo.SAIR,
         Passo.ABERTURA,
+        Passo.FIM,
     )
 
 /** O aviso por cima de outros apps precisa de uma permissão que só a pessoa pode dar. */

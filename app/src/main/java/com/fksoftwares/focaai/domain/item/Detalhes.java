@@ -8,6 +8,7 @@ import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Tempo;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.Optional;
 
 /** Campos que só alguns tipos usam. O que não foi informado fica neutro. */
@@ -18,7 +19,7 @@ public final class Detalhes {
   public static final int MAIOR_DESLOCAMENTO = 7 * Tempo.UM_DIA;
 
   private static final Detalhes NENHUM =
-      new Detalhes("", 0, 0, 0, "", null, Dinheiro.ZERO, 0, Prioridade.NORMAL, null);
+      new Detalhes("", 0, 0, 0, "", null, Dinheiro.ZERO, Dose.nenhuma(), Prioridade.NORMAL, null);
 
   private final String descricao;
   private final int minutos;
@@ -27,7 +28,7 @@ public final class Detalhes {
   private final String nota;
   private final LocalDate prazo;
   private final Dinheiro valor;
-  private final int quantidade;
+  private final Dose dose;
   private final Prioridade prioridade;
   private final MetodoDeFoco metodo;
 
@@ -39,14 +40,13 @@ public final class Detalhes {
       String nota,
       LocalDate prazo,
       Dinheiro valor,
-      int quantidade,
+      Dose dose,
       Prioridade prioridade,
       MetodoDeFoco metodo) {
     exigir(minutos >= 0 && minutos <= MAIOR_DURACAO, Frase.ERRO_DURACAO);
     exigir(preparo >= 0 && preparo <= MAIOR_DESLOCAMENTO, Frase.ERRO_PREPARO);
     exigir(trajeto >= 0 && trajeto <= MAIOR_DESLOCAMENTO, Frase.ERRO_TRAJETO);
     exigir(!valor.negativo(), Frase.ERRO_VALOR_NEGATIVO);
-    exigir(quantidade >= 0, Frase.ERRO_QUANTIDADE);
     this.descricao = descricao.trim();
     this.minutos = minutos;
     this.preparo = preparo;
@@ -54,7 +54,7 @@ public final class Detalhes {
     this.nota = nota.trim();
     this.prazo = prazo;
     this.valor = valor;
-    this.quantidade = quantidade;
+    this.dose = Objects.requireNonNull(dose);
     this.prioridade = prioridade;
     this.metodo = metodo;
   }
@@ -67,40 +67,40 @@ public final class Detalhes {
   public Detalhes descrevendo(String nova) {
     return new Detalhes(
         nova, minutos, preparo, trajeto, nota, prazo,
-        valor, quantidade, prioridade, metodo);
+        valor, dose, prioridade, metodo);
   }
 
   public Detalhes durando(int novos) {
     return new Detalhes(
         descricao, novos, preparo, trajeto, nota, prazo,
-        valor, quantidade, prioridade, metodo);
+        valor, dose, prioridade, metodo);
   }
 
   public Detalhes saindo(int novoPreparo, int novoTrajeto) {
     return new Detalhes(
         descricao, minutos, novoPreparo, novoTrajeto, nota, prazo,
-        valor, quantidade, prioridade, metodo);
+        valor, dose, prioridade, metodo);
   }
 
   public Detalhes anotando(String nova) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nova, prazo,
-        valor, quantidade, prioridade, metodo);
+        valor, dose, prioridade, metodo);
   }
 
   public Detalhes ate(LocalDate novo) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nota, novo,
-        valor, quantidade, prioridade, metodo);
+        valor, dose, prioridade, metodo);
   }
 
   public Detalhes custando(Dinheiro novo) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nota, prazo,
-        novo, quantidade, prioridade, metodo);
+        novo, dose, prioridade, metodo);
   }
 
-  public Detalhes restando(int nova) {
+  public Detalhes tomando(Dose nova) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nota, prazo,
         valor, nova, prioridade, metodo);
@@ -109,14 +109,14 @@ public final class Detalhes {
   public Detalhes com(Prioridade nova) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nota, prazo,
-        valor, quantidade, nova, metodo);
+        valor, dose, nova, metodo);
   }
 
   /** Nulo deixa valer o método preferido. */
   public Detalhes focando(MetodoDeFoco novo) {
     return new Detalhes(
         descricao, minutos, preparo, trajeto, nota, prazo,
-        valor, quantidade, prioridade, novo);
+        valor, dose, prioridade, novo);
   }
 
   public String descricao() {
@@ -148,9 +148,9 @@ public final class Detalhes {
     return valor;
   }
 
-  /** Quanto resta na caixa. Zero quando a pessoa não quis contar. */
-  public int quantidade() {
-    return quantidade;
+  /** Só um remédio tem. */
+  public Dose dose() {
+    return dose;
   }
 
   public Prioridade prioridade() {

@@ -32,6 +32,8 @@
     <string name="frase_fiz_agora">Fiz agora</string>
     <string name="frase_pular_hoje">Pular hoje</string>
     <string name="frase_chegou_a_hora">Chegou a hora.</string>
+    <string name="frase_chegou_a_hora_ate">Chegou a hora. Você combinou parar às %1$s.</string>
+    <string name="frase_ja_comecei">Já comecei</string>
     <string name="frase_feito">Feito</string>
     <string name="frase_em_10_min">Em 10 min</string>
     <string name="frase_em_30_min">Em 30 min</string>
@@ -85,7 +87,6 @@
     <string name="frase_vence_hoje">Vence hoje.</string>
     <string name="frase_combinado">Combinado</string>
     <string name="frase_mais_tarde">Mais tarde</string>
-    <string name="frase_restam_poucos">Restam %1$s. Vale comprar mais.</string>
     <string name="frase_esta_na_hora">Está na hora.</string>
     <string name="frase_confirmar">Confirmar</string>
     <string name="frase_confirma_para_mim">Confirma que foi feito?</string>
@@ -144,6 +145,15 @@
     <string name="frase_erro_preparo">Use até 7 dias para se arrumar</string>
     <string name="frase_erro_trajeto">Use até 7 dias de trajeto</string>
     <string name="frase_erro_nao_se_repete">Isto não se repete</string>
+    <string name="frase_esta_acabando_x">Está acabando: %1$s</string>
+    <string name="frase_algo_esta_acabando">Algo está acabando</string>
+    <string name="frase_abra_para_ver_ate_quando_da">Abra o app para ver até quando dá e dizer se já comprou mais.</string>
+    <string name="frase_erro_dose">Confira os mg e a quantidade da dose</string>
+    <string name="frase_erro_dose_repetida">Há dois com os mesmos mg. Junte em um só.</string>
+    <string name="frase_erro_dias_do_estoque">Escolha entre 1 e 60 dias</string>
+    <string name="frase_erro_horarios_do_estoque">São até 6 horários por dia</string>
+    <string name="frase_erro_lazer_sem_duracao">Diga quanto tempo dura</string>
+    <string name="frase_erro_nome_do_feriado">Diga qual é o feriado ou a folga</string>
     <string name="frase_erro_valor_negativo">Use um valor positivo</string>
     <string name="frase_erro_quantidade">A quantidade não pode ser negativa</string>
     <string name="frase_erro_dia_antes_da_hora">Escolha o dia antes da hora</string>
@@ -442,6 +452,8 @@
     <string name="frase_demo_etapa_2">Conferir a seção 3</string>
     <string name="frase_demo_compromisso">Reunião</string>
     <string name="frase_demo_compromisso_fora">Ensaio</string>
+    <string name="frase_demo_compromisso_junto">Dentista</string>
+    <string name="frase_demo_remedio">Vitamina</string>
     <string name="frase_demo_rotina">Trabalho</string>
     <string name="frase_demo_marco">Fim do expediente</string>
     <string name="frase_demo_feito">Enviar orçamento</string>

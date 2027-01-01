@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.domain.preferencia;
 
+import com.fksoftwares.focaai.domain.estoque.AvisoDeEstoque;
 import com.fksoftwares.focaai.domain.item.Antecedencia;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Ritmo;
@@ -24,6 +25,7 @@ public final class Preferencias {
   private String som = "";
   private Antecedencia antecedencia = Antecedencia.padrao();
   private Ritmo ritmo = Ritmo.padrao();
+  private AvisoDeEstoque avisoDeEstoque = AvisoDeEstoque.padrao();
   private LocalDate ultimoBackup;
 
   private Preferencias() {}
@@ -39,6 +41,7 @@ public final class Preferencias {
     som = outras.som;
     antecedencia = outras.antecedencia;
     ritmo = outras.ritmo;
+    avisoDeEstoque = outras.avisoDeEstoque;
     ultimoBackup = outras.ultimoBackup;
   }
 
@@ -107,6 +110,12 @@ public final class Preferencias {
     return novas;
   }
 
+  public Preferencias comAvisoDeEstoque(AvisoDeEstoque novo) {
+    var novas = new Preferencias(this);
+    novas.avisoDeEstoque = novo;
+    return novas;
+  }
+
   public Preferencias comBackupEm(LocalDate dia) {
     var novas = new Preferencias(this);
     novas.ultimoBackup = dia;
@@ -159,6 +168,10 @@ public final class Preferencias {
 
   public Ritmo ritmo() {
     return ritmo;
+  }
+
+  public AvisoDeEstoque avisoDeEstoque() {
+    return avisoDeEstoque;
   }
 
   public Optional<LocalDate> ultimoBackup() {

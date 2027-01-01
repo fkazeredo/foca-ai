@@ -17,6 +17,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Notifications
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +45,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.AjustesViewModel
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.AjustesViewModel.Restauracao
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.domain.estoque.AvisoDeEstoque
 import com.fksoftwares.focaai.domain.preferencia.Preferencias
 import com.fksoftwares.focaai.domain.preferencia.Preferencias.Tema
 import com.fksoftwares.focaai.domain.shared.Ritmo
@@ -168,10 +171,44 @@ private fun Avisos(ajustes: AjustesViewModel, preferencias: Preferencias) {
         insistir(ritmo.intervalo(), it)
     }
     Apoio(t(R.string.depois_disso_a_pergunta_fica_nas))
+    RemedioAcabando(preferencias.avisoDeEstoque()) { novo ->
+        ajustes.mudar { it.comAvisoDeEstoque(novo) }
+    }
     val teste = t(R.string.teste_de_aviso)
     BotaoSuave(t(R.string.testar_um_aviso), Modifier.fillMaxWidth()) {
         ajustes.testarAviso(teste)
     }
+}
+
+/** Com quantos dias de sobra avisar, e em que horas o alarme toca até a pessoa comprar. */
+@Composable
+private fun RemedioAcabando(aviso: AvisoDeEstoque, aoMudar: (AvisoDeEstoque) -> Unit) {
+    var escolhendo by remember { mutableStateOf(false) }
+    Secao(t(R.string.remedio_acabando))
+    Text(t(R.string.avisar_quantos_dias_antes), style = MaterialTheme.typography.titleSmall)
+    Segmentos(listOf(3, 7, 10, 15, 30).map { it to it.toString() }, aviso.dias()) {
+        aoMudar(AvisoDeEstoque(it, aviso.horarios()))
+    }
+    Text(t(R.string.horarios_do_alarme), style = MaterialTheme.typography.titleSmall)
+    if (aviso.horarios().isEmpty()) Apoio(t(R.string.sem_alarme_o_aviso_fica_so))
+    else
+        GrupoDeLinhas(aviso.horarios()) { hora ->
+            Linha(
+                hora.texto(),
+                fim = {
+                    IconButton({ aoMudar(AvisoDeEstoque(aviso.dias(), aviso.horarios() - hora)) }) {
+                        Icon(Icons.Rounded.Close, t(R.string.tirar_x, hora.texto()))
+                    }
+                },
+            )
+        }
+    if (aviso.horarios().size < AvisoDeEstoque.MAXIMO_DE_HORARIOS)
+        BotaoDeTexto(t(R.string.mais_um_horario)) { escolhendo = true }
+    if (escolhendo)
+        DialogoDeHora(t(R.string.mais_um_horario), LocalTime.NOON, { escolhendo = false }) {
+            escolhendo = false
+            aoMudar(AvisoDeEstoque(aviso.dias(), aviso.horarios() + it))
+        }
 }
 
 /** A manhã e a noite da pessoa, para o que não tem hora exata. */

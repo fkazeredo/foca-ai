@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -24,7 +25,9 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.DiaAberto
 import com.fksoftwares.focaai.application.port.`in`.EscolhasDoDia
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
+import com.fksoftwares.focaai.domain.shared.Feriado
 import com.fksoftwares.focaai.domain.shared.Id
+import com.fksoftwares.focaai.domain.shared.Madrugada
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -43,7 +46,7 @@ class DiaEmEdicao(
     var horas by mutableStateOf(horas)
     var mudancas by mutableStateOf(mudancas)
 
-    fun escolhas(feriado: Boolean) =
+    fun escolhas(feriado: Feriado?) =
         EscolhasDoDia(
             feriado,
             rotinas.map { Id.de(it) }.toSet(),
@@ -133,26 +136,22 @@ fun ComoFimDeSemana(dia: DiaAberto, edicao: DiaEmEdicao) {
     }
 }
 
-/** As rotinas e os itens de uma data, cada um com a sua caixa. */
+/** As rotinas que valem em uma data e, embaixo, os itens, para mudar um por um. */
 @Composable
 fun EscolhasDoDiaLista(dia: DiaAberto, edicao: DiaEmEdicao, navegador: Navegador) {
     var tocado by remember { mutableStateOf<ItemDoDia?>(null) }
-    if (dia.rotinas().isNotEmpty()) {
-        Secao(t(R.string.rotinas_deste_dia))
-        GrupoDeLinhas(dia.rotinas()) { rotina ->
-            val id = rotina.id().valor()
-            val marcada = id in edicao.rotinas
-            fun alternar() {
-                edicao.rotinas = if (marcada) edicao.rotinas - id else edicao.rotinas + id
-            }
-            Linha(
-                rotina.nome().texto(),
-                detalhe = rotina.dias().daRotina(),
-                aoTocar = ::alternar,
-                inicio = { Caixa(marcada, rotina.nome().texto()) { alternar() } },
-            )
+    if (dia.rotinas().isNotEmpty())
+        EscolhaDeVarios(
+            Icons.Rounded.Repeat,
+            t(R.string.rotinas),
+            dia.rotinas().map {
+                Opcao(it.id().valor(), it.nome().texto(), it.dias().daRotina())
+            },
+            edicao.rotinas,
+            t(R.string.nenhuma),
+        ) {
+            edicao.rotinas = it
         }
-    }
     Secao(t(R.string.itens_do_dia))
     val itens = dia.itensCom(edicao.rotinas.map { Id.de(it) }.toSet())
     if (itens.isEmpty()) Apoio(t(R.string.nada_marcado_para_este_dia))
@@ -167,7 +166,7 @@ fun EscolhasDoDiaLista(dia: DiaAberto, edicao: DiaEmEdicao, navegador: Navegador
             inicio = { Icon(Icons.Rounded.Add, null) },
         )
     }
-    val semAviso = dia.remediosSemAviso(edicao.escolhas(false))
+    val semAviso = dia.remediosSemAviso(edicao.escolhas(null))
     if (semAviso.isNotEmpty())
         Destaque {
             Text(t(R.string.neste_dia_o_app_nao_vai, semAviso.joinToString(", ")))
@@ -241,7 +240,8 @@ private fun SoNesteDia(
     val id = item.id().valor()
     val hora = edicao.horas[id] ?: planejada(item)
     fun mudar(nova: LocalTime, madrugada: Boolean) {
-        val quando = item.dia().plusDays(if (madrugada) 1 else 0).atTime(nova)
+        val quando =
+            item.dia().plusDays(if (madrugada && Madrugada.pode(nova)) 1 else 0).atTime(nova)
         edicao.horas =
             if (quando == planejada(item)) edicao.horas - id else edicao.horas + (id to quando)
         edicao.marcar(id, true)

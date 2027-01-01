@@ -21,7 +21,8 @@ public class ConversaServiceTest {
             .quando(
                 Quando.em(DIA, LocalTime.of(17, 5))
                     .repetindo(
-                        tipo == TipoDeItem.HABITO ? Recorrencia.diaria() : Recorrencia.nenhuma())));
+                        tipo == TipoDeItem.HABITO ? Recorrencia.diaria() : Recorrencia.nenhuma()))
+            .com(Detalhes.nenhum().durando(tipo.temHoraDeParar() ? 60 : 0)));
   }
 
   /** Qualquer caminho precisa terminar em uma ação, sem pergunta vazia. */

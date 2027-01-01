@@ -116,13 +116,6 @@ public class DiaTest {
   }
 
   @Test
-  public void compromissoEmCimaDoAlmocoEhConflito() {
-    var dia =
-        dia(item(TipoDeItem.MARCO, "Almoço", 13, 0, 60), item(TipoDeItem.COMPROMISSO, "Visita", 13, 30, 60));
-    assertEquals(List.of(List.of("Almoço", "Visita")), dia.conflitos());
-  }
-
-  @Test
   public void rotinasSeSobrepoemNoMesmoDia() {
     var trabalho = Rotina.nova(new Titulo("Trabalho"), Recorrencia.diasUteis(), HOJE);
     var cuidados = Rotina.nova(new Titulo("Cuidados"), Recorrencia.diaria(), HOJE);

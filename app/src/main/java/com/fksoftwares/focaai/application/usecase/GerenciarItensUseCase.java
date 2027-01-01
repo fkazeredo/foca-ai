@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.application.usecase;
 
 import com.fksoftwares.focaai.application.port.in.GerenciarItensPort;
 import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
+import com.fksoftwares.focaai.application.port.out.EstoqueRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
@@ -40,11 +41,13 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
   private final ProgramarAvisosPort avisos;
   private final TextosPort textos;
   private final PreferenciasPort preferencias;
+  private final Estoques estoques;
   private final AdiamentoService adiamento = new AdiamentoService();
 
   public GerenciarItensUseCase(
       ItemRepositoryPort itens,
       RotinaRepositoryPort rotinas,
+      EstoqueRepositoryPort estoques,
       HistoricoRepositoryPort historico,
       RelogioPort relogio,
       TransacaoPort transacao,
@@ -53,6 +56,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
       PreferenciasPort preferencias) {
     this.itens = itens;
     this.rotinas = rotinas;
+    this.estoques = new Estoques(estoques, itens);
     this.historico = historico;
     this.relogio = relogio;
     this.transacao = transacao;
@@ -79,10 +83,12 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     boolean comeca = id == null || escolhido.rotina().isPresent();
     var plano = comeca ? escolhido.estreando(relogio.agora()) : escolhido;
     var item = id == null ? Item.novo(plano) : exigir(id);
+    var antes = id == null ? null : item.copia();
     if (id != null) item.revisar(plano);
     transacao.executar(
         () -> {
           itens.salvar(item);
+          estoques.acompanhar(antes, item);
           anotar(item, id == null ? TipoDeRegistro.CRIADO : TipoDeRegistro.ALTERADO, hoje());
         });
     avisos.programar();
@@ -95,6 +101,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     transacao.executar(
         () -> {
           registrar(id, item -> item.concluir(dia, agora));
+          estoques.tomar(exigir(id), dia);
           var todas = new Rotinas(rotinas.todas());
           for (var outro : itens.todos())
             if (outro.liberarApos(id, dia, agora, todas)) itens.salvar(outro);
@@ -108,6 +115,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
         () -> {
           var item = exigir(id);
           var respondido = item.respondidoEm(dia).map(LocalDateTime::toLocalDate).orElse(dia);
+          if (item.feito(dia)) estoques.devolver(item, dia);
           item.reabrir(dia);
           itens.salvar(item);
           historico.sobre(id).stream()
@@ -129,6 +137,8 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     var agora = relogio.agora();
     var novaHora = adiamento.novaHora(acao, item, agora, preferencias.ler().ritmo());
     if (acao == Acao.FEITO) concluir(id, dia);
+    else if (adiamento.pedeMaisTempo(acao) && item.passandoDaHora(dia, agora))
+      responder(() -> registrar(id, i -> i.darMaisTempo(dia, novaHora.get(), agora)));
     else if (novaHora.isPresent())
       responder(() -> registrar(id, i -> i.adiar(dia, novaHora.get(), agora)));
     else if (acao == Acao.VOU_AGORA || acao == Acao.FOCO)

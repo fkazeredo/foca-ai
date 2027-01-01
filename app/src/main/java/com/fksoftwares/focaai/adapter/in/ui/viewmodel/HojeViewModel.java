@@ -10,7 +10,9 @@ import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Acao;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
 import com.fksoftwares.focaai.domain.shared.Id;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Map;
 
 public final class HojeViewModel {
   private final Ambiente ambiente;
@@ -46,6 +48,11 @@ public final class HojeViewModel {
 
   public void adiar(ItemDoDia item, Acao acao, @StringRes int recado) {
     ambiente.item.adiar(item, acao, recado, this::carregar);
+  }
+
+  /** @param compras de cada remédio, quantos de cada tamanho */
+  public void comprar(Map<String, Map<BigDecimal, Integer>> compras) {
+    ambiente.fazer(() -> compras.forEach(casos.estoque::comprar), this::carregar);
   }
 
   public void religar(Rotina rotina, LocalDate dia) {

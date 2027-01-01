@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.application.usecase;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import com.fksoftwares.focaai.application.port.in.EscolhasDoDia;
@@ -12,14 +13,17 @@ import com.fksoftwares.focaai.domain.historico.Periodo;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
+import com.fksoftwares.focaai.domain.shared.Feriado;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
+import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.Before;
@@ -27,6 +31,8 @@ import org.junit.Test;
 
 public class PersonalizarDiaTest {
   private static final LocalDate SEXTA = LocalDate.of(2027, 1, 1);
+
+  private static final Feriado ANO_NOVO = Feriado.chamado(SEXTA, "Ano Novo");
 
   private final Cenario cenario = new Cenario();
   private Id trabalho;
@@ -51,6 +57,7 @@ public class PersonalizarDiaTest {
 
   @Before
   public void montar() {
+    cenario.agora = SEXTA.atTime(8, 0);
     trabalho =
         rotina(
             "Trabalho",
@@ -84,24 +91,25 @@ public class PersonalizarDiaTest {
   }
 
   private EscolhasDoDia escolhas(Set<Id> rotinas, Set<Id> fora) {
-    return new EscolhasDoDia(false, rotinas, fora, Map.of(), Map.of());
+    return new EscolhasDoDia(null, rotinas, fora, Map.of(), Map.of());
   }
 
   @Test
   public void soMarcarFeriadoNaoMudaNadaNoDia() {
-    cenario.app.dia.marcarFeriado(SEXTA);
-    assertTrue(dia(SEXTA).feriado());
+    cenario.app.dia.marcarFeriado(ANO_NOVO);
+    assertEquals(Optional.of(ANO_NOVO), dia(SEXTA).feriado());
+    assertEquals(Optional.of(ANO_NOVO), cenario.app.hoje.consultar().dia().feriado());
     assertEquals(List.of("Reunião", "Vitamina", "Dentista"), titulos(SEXTA));
   }
 
   @Test
   public void feriadoComoSabadoTrocaAsRotinasEMantemOCompromissoAvulso() {
     var antes = cenario.app.dia.consultar(SEXTA);
-    var comoSabado = escolhas(antes.comoEm(DayOfWeek.SATURDAY), Set.of()).sendoFeriado(true);
+    var comoSabado = escolhas(antes.comoEm(DayOfWeek.SATURDAY), Set.of()).com(ANO_NOVO);
     assertEquals(Set.of(fimDeSemana), comoSabado.rotinas());
     assertEquals(List.of("Vitamina"), antes.remediosSemAviso(comoSabado));
     cenario.app.dia.salvar(SEXTA, comoSabado);
-    assertTrue(dia(SEXTA).feriado());
+    assertTrue(dia(SEXTA).feriado().isPresent());
     assertEquals(List.of("Regar as plantas", "Dentista"), titulos(SEXTA));
     assertEquals(List.of("Reunião", "Vitamina"), titulos(SEXTA.plusDays(3)));
     assertTrue(
@@ -111,8 +119,31 @@ public class PersonalizarDiaTest {
                     aviso.titulo().equals("Reunião")
                         && aviso.quando().toLocalDate().equals(SEXTA)));
     cenario.app.dia.desmarcarFeriado(SEXTA);
-    assertFalse(dia(SEXTA).feriado());
+    assertTrue(dia(SEXTA).feriado().isEmpty());
     assertEquals(List.of("Reunião", "Vitamina", "Dentista"), titulos(SEXTA));
+  }
+
+  @Test
+  public void oHistoricoGuardaONomeDoFeriado() {
+    cenario.app.dia.marcarFeriado(ANO_NOVO);
+    cenario.app.dia.marcarFeriado(Feriado.chamado(LocalDate.of(2027, 4, 21), "Tiradentes"));
+    var ano = cenario.app.historico.consultar(Periodo.ano(SEXTA));
+    assertEquals(List.of(ANO_NOVO), ano.feriados());
+    assertTrue(
+        ano.todos().stream().anyMatch(registro -> registro.titulo().equals("Tiradentes")));
+    assertThrows(RegraVioladaException.class, () -> Feriado.chamado(SEXTA, " "));
+  }
+
+  @Test
+  public void desfazerDevolveONomeAnterior() {
+    cenario.app.dia.marcarFeriado(ANO_NOVO);
+    var antes =
+        cenario.app.dia.salvar(
+            SEXTA,
+            escolhas(Set.of(trabalho), Set.of()).com(Feriado.chamado(SEXTA, "Folga")));
+    assertEquals("Folga", dia(SEXTA).feriado().orElseThrow().nome());
+    cenario.app.dia.salvar(SEXTA, antes);
+    assertEquals(Optional.of(ANO_NOVO), dia(SEXTA).feriado());
   }
 
   @Test
@@ -140,7 +171,7 @@ public class PersonalizarDiaTest {
     cenario.app.dia.salvar(
         SEXTA,
         new EscolhasDoDia(
-            false,
+            null,
             Set.of(trabalho),
             Set.of(),
             Map.of(reuniao, SEXTA.atTime(17, 0)),
@@ -155,7 +186,7 @@ public class PersonalizarDiaTest {
         cenario.app.dia.salvar(
             SEXTA,
             new EscolhasDoDia(
-                false,
+                null,
                 Set.of(trabalho),
                 Set.of(),
                 Map.of(),

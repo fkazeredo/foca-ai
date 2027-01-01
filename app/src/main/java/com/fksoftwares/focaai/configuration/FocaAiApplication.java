@@ -8,6 +8,8 @@ import com.fksoftwares.focaai.adapter.out.arquivo.ArquivoAndroidAdapter;
 import com.fksoftwares.focaai.adapter.out.aviso.AgendadorAndroidAdapter;
 import com.fksoftwares.focaai.adapter.out.aviso.NotificadorAndroidAdapter;
 import com.fksoftwares.focaai.adapter.out.persistencia.*;
+import com.fksoftwares.focaai.adapter.out.persistencia.EstoqueRoomAdapter;
+import com.fksoftwares.focaai.adapter.out.persistencia.SobreposicaoRoomAdapter;
 import com.fksoftwares.focaai.adapter.out.preferencia.PreferenciasAndroidAdapter;
 import com.fksoftwares.focaai.adapter.out.relogio.RelogioAndroidAdapter;
 import com.fksoftwares.focaai.adapter.out.texto.TextosAndroidAdapter;
@@ -37,6 +39,8 @@ public final class FocaAiApplication extends Application {
     portas.itens = new ItemRoomAdapter(banco);
     portas.rotinas = new RotinaRoomAdapter(banco);
     portas.feriados = new FeriadoRoomAdapter(banco);
+    portas.estoques = new EstoqueRoomAdapter(banco);
+    portas.sobreposicoes = new SobreposicaoRoomAdapter(banco);
     portas.sessoes = new SessaoDeFocoRoomAdapter(banco);
     portas.distracoes = new DistracaoRoomAdapter(banco);
     portas.saidas = new SaidaRoomAdapter(banco);

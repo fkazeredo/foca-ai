@@ -4,6 +4,7 @@ import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.application.port.in.DiaAberto;
 import com.fksoftwares.focaai.application.port.in.EscolhasDoDia;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
+import com.fksoftwares.focaai.domain.shared.Feriado;
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -38,10 +39,10 @@ public final class DiaViewModel {
         });
   }
 
-  public void marcarFeriado(String envio, LocalDate dia, Runnable aoConseguir) {
+  public void marcarFeriado(String envio, Feriado feriado, Runnable aoConseguir) {
     ambiente.umaVez(
         envio,
-        () -> casos.dia.marcarFeriado(dia),
+        () -> casos.dia.marcarFeriado(feriado),
         () -> {
           ambiente.avisar(R.string.feriado_marcado);
           aoConseguir.run();

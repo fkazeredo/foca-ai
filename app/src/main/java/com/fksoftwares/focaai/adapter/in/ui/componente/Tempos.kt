@@ -48,6 +48,7 @@ private enum class Unidade(val minutos: Int) {
  *
  * @param opcoes atalhos, e não limites
  * @param maximo acima de um dia, o campo de dias aparece
+ * @param obrigatoria dá para trocar, mas não para deixar sem
  * @param efeito o que a escolha provoca, para conferir antes de confirmar
  */
 @Composable
@@ -58,6 +59,7 @@ fun EscolhaDeDuracao(
     icone: ImageVector = Icons.Rounded.Timelapse,
     vazio: String = t(R.string.nao_sei),
     maximo: Int = Detalhes.MAIOR_DURACAO,
+    obrigatoria: Boolean = false,
     efeito: @Composable (Int) -> String? = { null },
     aoEscolher: (Int) -> Unit,
 ) {
@@ -66,7 +68,7 @@ fun EscolhaDeDuracao(
         icone,
         rotulo,
         if (minutos == 0) vazio else Tempo.emPalavras(minutos.toLong()).ler(),
-        aoLimpar = if (minutos > 0) ({ aoEscolher(0) }) else null,
+        aoLimpar = if (minutos > 0 && !obrigatoria) ({ aoEscolher(0) }) else null,
     ) {
         aberto = true
     }
@@ -245,7 +247,7 @@ fun EscolhaDeAntecedencia(
         Icons.Rounded.Notifications,
         t(R.string.sem_aviso),
         Antecedencia.LIMITE,
-        efeito,
+        efeito = efeito,
     ) {
         aoEscolher(Antecedencia.de(it, alarme))
     }
@@ -256,7 +258,7 @@ fun EscolhaDeAntecedencia(
         Icons.Rounded.Alarm,
         t(R.string.sem_aviso),
         Antecedencia.LIMITE,
-        efeito,
+        efeito = efeito,
     ) {
         aoEscolher(Antecedencia.de(notificacao, it))
     }

@@ -9,6 +9,7 @@ import com.fksoftwares.focaai.domain.shared.Tempo;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,6 @@ import java.util.List;
  */
 public final class ConversaService {
   private static final int ANTES_DA_NOITE = 30;
-  private static final int POUCOS = 7;
 
   private final Vocabulario vocabulario;
   private final PrimeiroPassoService primeiroPasso;
@@ -174,7 +174,10 @@ public final class ConversaService {
       case SONO:
         return sobreOTitulo(item, Texto.de(Frase.HORA_DE_DESACELERAR, hora), combinado);
       case LAZER:
-        return sobreOTitulo(item, Texto.de(Frase.FALTA_POUCO_PARA_PARAR, hora), combinado);
+        return sobreOTitulo(
+            item,
+            Texto.de(Frase.FALTA_POUCO_PARA_PARAR, paraEm(item, dia)),
+            combinado);
       case ACORDAR:
         return sobreOTitulo(
             item,
@@ -216,7 +219,7 @@ public final class ConversaService {
       case SONO:
         return sono(item, passo);
       case LAZER:
-        return lazer(item, passo);
+        return lazer(item, dia, passo);
       case ACORDAR:
         return sobreOTitulo(
             item,
@@ -429,13 +432,10 @@ public final class ConversaService {
   }
 
   private Conversa remedio(Item item, Passo passo) {
-    int resta = item.plano().detalhes().quantidade();
     if (passo == Passo.ABERTURA)
       return sobreOTitulo(
           item,
-          resta > 0 && resta <= POUCOS
-              ? Texto.de(Frase.RESTAM_POUCOS, resta)
-              : Texto.de(Frase.ESTA_NA_HORA),
+          Texto.de(Frase.ESTA_NA_HORA),
           que(Frase.CONFIRMAR, Acao.FEITO),
           que(Frase.EM_10_MIN, Acao.EM_10_MIN),
           que(Frase.PULAR_HOJE, Acao.PULAR));
@@ -455,7 +455,17 @@ public final class ConversaService {
         que(Frase.MAIS_10_MIN, Acao.EM_10_MIN));
   }
 
-  private Conversa lazer(Item item, Passo passo) {
+  private static LocalTime paraEm(Item item, LocalDate dia) {
+    return item.terminaEm(dia).orElseThrow().toLocalTime();
+  }
+
+  private Conversa lazer(Item item, LocalDate dia, Passo passo) {
+    if (passo == Passo.ABERTURA)
+      return sobreOTitulo(
+          item,
+          Texto.de(Frase.CHEGOU_A_HORA_ATE, paraEm(item, dia)),
+          que(Frase.JA_COMECEI, Acao.VOU_AGORA),
+          que(Frase.PULAR_HOJE, Acao.PULAR));
     return sobreOTitulo(
         item,
         Texto.de(passo == Passo.PERGUNTA ? Frase.CONSEGUIU_PARAR : Frase.HORA_DE_PARAR),

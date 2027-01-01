@@ -8,6 +8,11 @@ import java.util.Optional;
 public final class AdiamentoService {
   private static final int ANTECEDENCIA_DA_NOITE = 30;
 
+  /** Minutos a mais, e não outra hora para começar. */
+  public boolean pedeMaisTempo(Acao acao) {
+    return acao == Acao.EM_10_MIN || acao == Acao.EM_30_MIN;
+  }
+
   /** Vazio quando a resposta não é um adiamento. */
   public Optional<LocalDateTime> novaHora(Acao acao, Item item, LocalDateTime agora, Ritmo ritmo) {
     switch (acao) {

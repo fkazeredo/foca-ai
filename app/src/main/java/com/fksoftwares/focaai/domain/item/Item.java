@@ -166,24 +166,13 @@ public final class Item {
   public Registro concluir(LocalDate dia, LocalDateTime agora) {
     exigirAberto(dia);
     guardar(noDia(dia).respondido(Andamento.Estado.FEITO, agora));
-    contarDose();
     var tipo =
         plano.tipo() == TipoDeItem.DESEJO ? TipoDeRegistro.COMPRA_FEITA : TipoDeRegistro.FEITO;
     return registro(tipo, dia, agora).custando(plano.detalhes().valor());
   }
 
-  private void contarDose() {
-    int resta = plano.detalhes().quantidade();
-    if (plano.tipo() == TipoDeItem.REMEDIO && resta > 0)
-      plano = plano.com(plano.detalhes().restando(resta - 1));
-  }
-
   public void reabrir(LocalDate dia) {
     exigir(!aberto(dia), Frase.ERRO_JA_ABERTO);
-    if (plano.tipo() == TipoDeItem.REMEDIO
-        && noDia(dia).estado() == Andamento.Estado.FEITO
-        && plano.detalhes().quantidade() > 0)
-      plano = plano.com(plano.detalhes().restando(plano.detalhes().quantidade() + 1));
     guardar(noDia(dia).reaberto());
   }
 
@@ -214,7 +203,7 @@ public final class Item {
   /** A pessoa disse que vai fazer: a próxima conversa é para saber se deu certo. */
   public Registro assumir(LocalDate dia, LocalDateTime agora) {
     exigirAberto(dia);
-    guardar(noDia(dia).marcado(cheio(agora)));
+    if (!tipo().temHoraDeParar()) guardar(noDia(dia).marcado(cheio(agora)));
     return registro(TipoDeRegistro.INICIADO, dia, agora);
   }
 
@@ -233,6 +222,19 @@ public final class Item {
     exigir(para.isAfter(agora), Frase.ERRO_HORA_PASSOU);
     if (!plano.repete()) levarPara(diaDe(para));
     guardar(noDia(dia).adiado(cheio(para)));
+    return registro(TipoDeRegistro.ADIAMENTO, dia, agora);
+  }
+
+  public boolean passandoDaHora(LocalDate dia, LocalDateTime agora) {
+    return tipo().temHoraDeParar()
+        && !momento(dia).orElseThrow().isAfter(agora);
+  }
+
+  /** O começo anda junto, para a duração continuar a mesma. */
+  public Registro darMaisTempo(LocalDate dia, LocalDateTime ate, LocalDateTime agora) {
+    exigirAberto(dia);
+    exigir(ate.isAfter(agora), Frase.ERRO_HORA_PASSOU);
+    guardar(noDia(dia).adiado(cheio(ate).minusMinutes(plano.detalhes().minutos())));
     return registro(TipoDeRegistro.ADIAMENTO, dia, agora);
   }
 
@@ -302,6 +304,10 @@ public final class Item {
         .count();
   }
 
+  public void tomar(Dose dose) {
+    plano = plano.com(plano.detalhes().tomando(dose));
+  }
+
   public void ajustarEstimativa(int minutos) {
     plano = plano.com(plano.detalhes().durando(minutos));
   }
@@ -346,6 +352,12 @@ public final class Item {
   public Optional<LocalDateTime> saiEm(LocalDate dia) {
     int trajeto = plano.detalhes().trajeto();
     return trajeto == 0 ? Optional.empty() : momento(dia).map(m -> m.minusMinutes(trajeto));
+  }
+
+  /** A hora para a qual contam os avisos antes: a de parar, a de sair ou a de começar. */
+  public Optional<LocalDateTime> avisosContamAte(LocalDate dia) {
+    var fim = tipo().temHoraDeParar() ? terminaEm(dia) : Optional.<LocalDateTime>empty();
+    return fim.or(() -> saiEm(dia)).or(() -> momento(dia));
   }
 
   public Optional<LocalDateTime> preparaEm(LocalDate dia) {

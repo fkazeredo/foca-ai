@@ -48,6 +48,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.dia.Dia
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
+import com.fksoftwares.focaai.domain.dia.Sobreposicao
 import com.fksoftwares.focaai.domain.historico.Periodo
 import com.fksoftwares.focaai.domain.historico.Periodo.Tamanho
 import java.time.DayOfWeek
@@ -97,6 +98,10 @@ private fun VemAi(
     }
     val dias = ambiente.agenda.dias().observar().orEmpty()
     val aberto = dias.firstOrNull { it.data() == dia }
+    val sobreposicoes =
+        ambiente.agenda.sobreposicoes().observar().orEmpty().filter {
+            !it.acabou(LocalDateTime.now())
+        }
     fun andar(passo: Long) {
         dia =
             when (tamanho) {
@@ -139,9 +144,12 @@ private fun VemAi(
         if (tamanho == Tamanho.MES) item(key = "mes") { GradeDoMes(dias, dia) { dia = it } }
         else item(key = "semana") { FaixaDaSemana(dias, dia) { dia = it } }
         if (tamanho != Tamanho.SEMANA && aberto != null)
-            item(key = "feriado") { LinhaDoFeriado(aberto.data(), aberto.feriado(), navegador) }
+            item(key = "feriado") {
+                LinhaDoFeriado(aberto.data(), aberto.feriado().orElse(null), navegador)
+            }
         if (tamanho == Tamanho.SEMANA) semana(dias, navegador)
-        else if (aberto != null) diaAberto(aberto, tamanho, navegador)
+        else if (aberto != null)
+            diaAberto(aberto, sobreposicoes.filter { it.dia() == dia }, tamanho, navegador)
     }
 }
 
@@ -151,13 +159,17 @@ private val Dia.comHora
 /** Semanas completas, para a grade do mês fechar em sete colunas. */
 private fun mesInteiro(dia: LocalDate): Periodo = Periodo.mes(dia)
 
-private fun LazyListScope.diaAberto(dia: Dia, tamanho: Tamanho, navegador: Navegador) {
+private fun LazyListScope.diaAberto(
+    dia: Dia,
+    sobreposicoes: List<Sobreposicao>,
+    tamanho: Tamanho,
+    navegador: Navegador,
+) {
     val semHora = dia.itens().filter { it.comeca().isEmpty }
-    item(key = "conflitos") {
-        dia.conflitos().forEach { (um, outro) ->
-            Destaque { Text(t(R.string.mesmo_horario, um, outro)) }
+    if (sobreposicoes.isNotEmpty())
+        item(key = "sobreposicoes") {
+            LinhaDasSobreposicoes(sobreposicoes, "sobreposicoes/${dia.data()}", navegador)
         }
-    }
     if (semHora.isNotEmpty())
         item(key = "sem-hora") {
             GrupoDeLinhas(semHora) { item ->
@@ -179,12 +191,13 @@ private fun LazyListScope.diaAberto(dia: Dia, tamanho: Tamanho, navegador: Naveg
 }
 
 private fun LazyListScope.semana(dias: List<Dia>, navegador: Navegador) {
-    dias.filter { it.itens().isNotEmpty() }.forEach { dia ->
+    dias.filter { it.itens().isNotEmpty() || it.feriado().isPresent }.forEach { dia ->
         item(key = "titulo-${dia.data()}") {
             val data = dia.data().curto()
-            Secao(if (dia.feriado()) t(R.string.x_feriado, data) else data)
+            Secao(dia.feriado().orElse(null)?.let { "$data, ${it.chamado()}" } ?: data)
         }
-        item(key = "dia-${dia.data()}") { ListaDoDia(dia, navegador) }
+        if (dia.itens().isNotEmpty())
+            item(key = "dia-${dia.data()}") { ListaDoDia(dia, navegador) }
     }
     if (dias.isNotEmpty() && dias.all { it.itens().isEmpty() })
         item(key = "semana-livre") { Apoio(t(R.string.nada_marcado_nesta_semana)) }
@@ -212,7 +225,7 @@ private fun ListaDoDia(dia: Dia, navegador: Navegador) {
 }
 
 @Composable
-private fun horario(item: ItemDoDia): String {
+fun horario(item: ItemDoDia): String {
     val comeca = item.comeca().orElse(null)?.hora() ?: return t(R.string.sem_hora)
     val termina = item.termina().orElse(null)?.hora() ?: return comeca
     return t(R.string.hora_ate_hora, comeca, termina)

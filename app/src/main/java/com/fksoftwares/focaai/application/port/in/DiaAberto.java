@@ -4,6 +4,7 @@ import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
+import com.fksoftwares.focaai.domain.shared.Feriado;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -11,6 +12,7 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -18,11 +20,12 @@ import java.util.stream.Collectors;
 /** Um dia visto por quem vai escolher o que entra nele. */
 public final class DiaAberto {
   private final LocalDate data;
-  private final boolean feriado;
+  private final Feriado feriado;
   private final List<Rotina> rotinas;
   private final List<Item> itens;
 
-  public DiaAberto(LocalDate data, boolean feriado, List<Rotina> rotinas, List<Item> itens) {
+  /** @param feriado nulo em um dia comum */
+  public DiaAberto(LocalDate data, Feriado feriado, List<Rotina> rotinas, List<Item> itens) {
     this.data = data;
     this.feriado = feriado;
     this.rotinas = List.copyOf(rotinas);
@@ -33,8 +36,8 @@ public final class DiaAberto {
     return data;
   }
 
-  public boolean feriado() {
-    return feriado;
+  public Optional<Feriado> feriado() {
+    return Optional.ofNullable(feriado);
   }
 
   /** Todas, inclusive as que não têm dia e só valem quando a pessoa liga. */

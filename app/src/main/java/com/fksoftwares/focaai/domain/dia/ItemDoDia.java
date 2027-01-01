@@ -62,6 +62,16 @@ public final class ItemDoDia {
     return item.preparaEm(dia).or(this::comeca);
   }
 
+  /** Anotado para depois do outro: ficar perto dele é o combinado. */
+  boolean esperaPor(ItemDoDia outro) {
+    return item.plano().quando().espera(outro.id());
+  }
+
+  /** Com o tempo de se arrumar e o trajeto. */
+  LocalDateTime inicio() {
+    return interrompe().orElseThrow();
+  }
+
   LocalDateTime ocupaAte() {
     return termina().or(this::comeca).orElseThrow();
   }
@@ -84,12 +94,5 @@ public final class ItemDoDia {
 
   public Optional<LocalDateTime> respondidoEm() {
     return item.respondidoEm(dia);
-  }
-
-  boolean conflitaCom(ItemDoDia outro) {
-    return termina().isPresent()
-        && outro.termina().isPresent()
-        && comeca().orElseThrow().isBefore(outro.ocupaAte())
-        && outro.comeca().orElseThrow().isBefore(ocupaAte());
   }
 }

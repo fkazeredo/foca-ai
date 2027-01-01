@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.domain.historico;
 
+import com.fksoftwares.focaai.domain.shared.Feriado;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -9,18 +10,24 @@ import java.util.stream.Collectors;
 public final class Panorama {
   private final Periodo periodo;
   private final List<Registro> registros;
+  private final List<Feriado> feriados;
 
-  private Panorama(Periodo periodo, List<Registro> registros) {
+  private Panorama(Periodo periodo, List<Registro> registros, List<Feriado> feriados) {
     this.periodo = periodo;
     this.registros = registros;
+    this.feriados = feriados;
   }
 
-  public static Panorama de(Periodo periodo, List<Registro> registros) {
+  public static Panorama de(
+      Periodo periodo, List<Registro> registros, List<Feriado> feriados) {
     return new Panorama(
         periodo,
         registros.stream()
             .filter(registro -> periodo.contem(registro.dia()))
             .sorted(Comparator.comparing(Registro::quando).reversed())
+            .collect(Collectors.toList()),
+        feriados.stream()
+            .filter(feriado -> periodo.contem(feriado.dia()))
             .collect(Collectors.toList()));
   }
 
@@ -33,6 +40,11 @@ public final class Panorama {
     return registros.stream()
         .filter(registro -> registro.tipo().aparece())
         .collect(Collectors.toList());
+  }
+
+  /** Os feriados que já chegaram, para entender por que um dia foi diferente. */
+  public List<Feriado> feriados() {
+    return feriados;
   }
 
   public List<Registro> todos() {

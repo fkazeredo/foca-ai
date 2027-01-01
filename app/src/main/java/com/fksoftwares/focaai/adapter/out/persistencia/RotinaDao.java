@@ -23,8 +23,8 @@ interface RotinaDao {
   @Insert
   void gravar(List<Tabelas.ExcecaoLinha> linhas);
 
-  @Query("SELECT dia FROM feriado")
-  List<String> feriados();
+  @Query("SELECT * FROM feriado ORDER BY dia")
+  List<Tabelas.FeriadoLinha> feriados();
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   void gravar(Tabelas.FeriadoLinha linha);
