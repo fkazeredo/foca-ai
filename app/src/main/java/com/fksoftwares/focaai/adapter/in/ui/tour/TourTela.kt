@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -70,6 +71,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.componente.t
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.configuration.Demonstracao
+import com.fksoftwares.focaai.configuration.FocaAiApplication
 import java.time.LocalDate
 
 /**
@@ -114,7 +116,11 @@ private fun semVoltar(): OnBackPressedDispatcherOwner {
 @Composable
 private fun Cenario(quadro: Quadro) {
     val anotacao = t(R.string.comprar_cordas)
-    val casos = remember { Demonstracao.montar(LocalDate.now(), quadro.momento, anotacao) }
+    val contexto = LocalContext.current
+    val casos = remember {
+        val idioma = FocaAiApplication.idioma(contexto)
+        Demonstracao.montar(LocalDate.now(), quadro.momento, anotacao, idioma)
+    }
     val ambiente = remember { Ambiente(casos, Runnable::run, Runnable::run) }
     val navegador = remember {
         Navegador().apply {

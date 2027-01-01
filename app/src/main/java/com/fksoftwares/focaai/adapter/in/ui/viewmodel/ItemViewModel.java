@@ -8,6 +8,9 @@ import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Acao;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.item.Impedimento;
+import com.fksoftwares.focaai.domain.item.PrimeiroPassoService;
+import com.fksoftwares.focaai.domain.shared.Texto;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
 import java.util.List;
@@ -52,8 +55,15 @@ public final class ItemViewModel {
                 id == null ? null : casos.itens.buscar(id).orElse(null),
                 casos.rotinas.listar(),
                 casos.hoje.consultar(),
-                casos.preferencias.ler()),
+                casos.preferencias.ler(),
+                casos.vocabulario),
         cadastro::postValue);
+  }
+
+  /** Por onde começar esta tarefa, conforme o que está impedindo a pessoa. */
+  public List<Texto> primeirosPassos(ItemDoDia tarefa, Impedimento impedimento) {
+    return new PrimeiroPassoService(casos.vocabulario)
+        .sugerir(tarefa.item(), tarefa.dia(), impedimento);
   }
 
   /** A próxima anotação começa do zero. */

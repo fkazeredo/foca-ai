@@ -67,14 +67,17 @@ O domínio não escreve frases. Ele devolve um `Texto`, que junta uma chave de `
 | Arquivo em `res/values` | O que tem |
 | --- | --- |
 | `frases.xml` | O que o domínio diz: notificações, perguntas e respostas de Decidir com calma, recusas |
+| `palavras.xml` | O que o app reconhece ao anotar: tipos, dias, hora e primeiros passos |
 | `textos.xml` | O que as telas dizem, com idioma, moeda, formatos de data e o arquivo do manual |
 
 Para incluir um idioma:
 
-1. copie os dois arquivos para `res/values-<idioma>` e traduza, inclusive `idioma`, `moeda` e os formatos;
-2. crie o `Vocabulario` do idioma, com as palavras que indicam tipo, dia, hora e primeiro passo.
+1. copie os três arquivos para `res/values-<idioma>` e traduza, inclusive `idioma`, `moeda`, os formatos e as palavras;
+2. traduza o manual e aponte para ele em `arquivo_do_manual`.
 
-O seletor de idioma do Android lista o que existe em `res`. `TextosTest` quebra o build quando falta o texto de uma frase ou quando uma tela tem texto fixo no código.
+Nenhuma classe muda. A hora aparece sempre em 24 horas.
+
+O seletor de idioma do Android lista o que existe em `res`. `TextosTest` quebra o build quando falta o texto de uma frase ou de um grupo de palavras e quando o código tem texto fixo.
 
 ## Demonstração e manual
 

@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.adapter.shared;
 
 import android.content.Context;
 import com.fksoftwares.focaai.R;
+import com.fksoftwares.focaai.domain.item.Vocabulario;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Texto;
@@ -32,13 +33,23 @@ public final class Textos {
         .orElseGet(() -> String.join(" ", partes));
   }
 
-  /** O nome liga a frase ao recurso. Um teste garante que nenhuma fica sem o seu. */
-  @SuppressWarnings("DiscouragedApi")
   private static int recurso(Context contexto, Frase frase) {
+    return recurso(contexto, "frase_", frase);
+  }
+
+  /** O nome liga a chave ao recurso. Um teste garante que nenhuma fica sem o seu. */
+  @SuppressWarnings("DiscouragedApi")
+  private static int recurso(Context contexto, String prefixo, Enum<?> chave) {
     return contexto
         .getResources()
         .getIdentifier(
-            "frase_" + frase.name().toLowerCase(Locale.ROOT), "string", contexto.getPackageName());
+            prefixo + chave.name().toLowerCase(Locale.ROOT), "string", contexto.getPackageName());
+  }
+
+  /** O que o app reconhece quando a pessoa escreve neste idioma. */
+  public static Vocabulario vocabulario(Context contexto) {
+    return Vocabulario.de(
+        palavras -> contexto.getString(recurso(contexto, "palavras_", palavras)));
   }
 
   private static String escrever(Context contexto, Object parte) {

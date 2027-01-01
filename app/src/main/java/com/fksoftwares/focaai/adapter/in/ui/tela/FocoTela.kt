@@ -199,8 +199,8 @@ private fun Mostrador(sessao: SessaoDeFoco, decorrido: Long, restante: Long) {
                 )
                 Apoio(
                     when {
-                        sessao.pausada() -> "pausado"
-                        sessao.temLimite() -> "restantes"
+                        sessao.pausada() -> t(R.string.pausado_no_relogio)
+                        sessao.temLimite() -> t(R.string.restantes)
                         else -> t(R.string.de_foco)
                     }
                 )

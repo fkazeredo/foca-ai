@@ -135,7 +135,7 @@ private fun nome(periodo: Periodo): String =
         Tamanho.DIA -> periodo.inicio().curto()
         Tamanho.SEMANA ->
             if (periodo.contem(LocalDate.now())) t(R.string.esta_semana)
-            else "${periodo.inicio().curto()} a ${periodo.fim().curto()}"
+            else t(R.string.de_um_dia_a_outro, periodo.inicio().curto(), periodo.fim().curto())
         else -> periodo.inicio().mes()
     }
 
@@ -316,7 +316,7 @@ private fun MenuDoHistorico(ambiente: Ambiente, navegador: Navegador, periodo: P
         rememberLauncherForActivityResult(CreateDocument("text/csv")) {
             if (it != null) ambiente.historico.exportar(periodo, it.toString(), false)
         }
-    val arquivo = "foca_ai_historico_${periodo.inicio()}"
+    val arquivo = t(R.string.arquivo_do_historico, periodo.inicio().toString())
     Box {
         IconButton({ aberto = true }) { Icon(Icons.Rounded.MoreVert, t(R.string.mais_opcoes)) }
         DropdownMenu(aberto, { aberto = false }) {
@@ -339,9 +339,9 @@ private fun MenuDoHistorico(ambiente: Ambiente, navegador: Navegador, periodo: P
 }
 
 /** Cabe embaixo de uma coluna do gráfico: 45m, 1h, 1h35. */
+@Composable
 private fun minutosCurtos(minutos: Long) =
     when {
-        minutos < 60 -> "${minutos}m"
-        minutos % 60 == 0L -> "${minutos / 60}h"
-        else -> "%dh%02d".format(minutos / 60, minutos % 60)
+        minutos < 60 -> t(R.string.minutos_no_grafico, minutos)
+        else -> duracao(minutos)
     }

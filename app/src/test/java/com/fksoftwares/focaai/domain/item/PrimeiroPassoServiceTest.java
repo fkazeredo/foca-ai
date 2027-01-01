@@ -12,7 +12,7 @@ import org.junit.Test;
 public class PrimeiroPassoServiceTest {
   private static final LocalDate DIA = LocalDate.of(2027, 3, 1);
   private final PrimeiroPassoService servico =
-      new PrimeiroPassoService(Vocabulario.portugues());
+      new PrimeiroPassoService(Leitura.vocabulario());
 
   private static Item tarefa(String titulo, String... etapas) {
     return Item.novo(

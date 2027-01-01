@@ -15,7 +15,6 @@ import com.fksoftwares.focaai.domain.shared.Virada
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.util.Locale
 
 const val DEPOIS_DE = "depois:"
 const val HOJE_SEM_HORA = "hoje"
@@ -30,7 +29,7 @@ private const val NAO_REPETE = "NENHUMA"
 
 /** O formulário de anotar enquanto está aberto. Nulo quer dizer "a pessoa ainda não mexeu". */
 @Stable
-class Rascunho {
+class Rascunho(private val vocabulario: Vocabulario) {
     /** Nulo enquanto o item não existe. */
     var id by mutableStateOf<String?>(null)
     var texto by mutableStateOf("")
@@ -59,8 +58,7 @@ class Rascunho {
     private var duplicado = false
 
     private fun entendido(): Interpretacao =
-        InterpretacaoService(Vocabulario.de(Locale.getDefault().language))
-            .entender(texto, LocalDate.now())
+        InterpretacaoService(vocabulario).entender(texto, LocalDate.now())
 
     /** Em uma rotina, o que não foi reconhecido vira lembrete, e não tarefa. */
     fun tipoAtual(): TipoDeItem {
@@ -246,7 +244,7 @@ class Rascunho {
     }
 
     /** Uma cópia para mexer sem compromisso: voltar descarta. */
-    fun copia(): Rascunho = restaurar(valores())
+    fun copia(): Rascunho = restaurar(valores(), vocabulario)
 
     /** Os mesmos dados em um item novo. O original fica como está. */
     fun duplicar(): Rascunho =
@@ -284,8 +282,8 @@ class Rascunho {
         )
 
     companion object {
-        fun de(item: Item) =
-            Rascunho().apply {
+        fun de(item: Item, vocabulario: Vocabulario) =
+            Rascunho(vocabulario).apply {
                 val plano = item.plano()
                 val campos = plano.detalhes()
                 id = item.id().valor()
@@ -314,8 +312,8 @@ class Rascunho {
                 if (item.tipo().tocaNaHora()) antecedencia = plano.antecedencia()
             }
 
-        fun restaurar(v: List<Any?>) =
-            Rascunho().apply {
+        fun restaurar(v: List<Any?>, vocabulario: Vocabulario) =
+            Rascunho(vocabulario).apply {
                 id = v[0] as String?
                 texto = v[1] as String
                 tipo = (v[2] as String?)?.let { TipoDeItem.valueOf(it) }
@@ -345,13 +343,13 @@ class Rascunho {
             (salvo as List<*>).filterIsInstance<String>()
 
         /** Sobrevive a girar a tela e a trocar de aplicativo. */
-        val Salvo: Saver<Rascunho, Any> =
-            listSaver(save = { it.valores() }, restore = { restaurar(it) })
+        fun salvo(vocabulario: Vocabulario): Saver<Rascunho, Any> =
+            listSaver(save = { it.valores() }, restore = { restaurar(it, vocabulario) })
 
-        val ListaSalva: Saver<MutableState<List<Rascunho>>, Any> =
+        fun listaSalva(vocabulario: Vocabulario): Saver<MutableState<List<Rascunho>>, Any> =
             listSaver(
                 save = { estado -> estado.value.map { it.valores() } },
-                restore = { lista -> mutableStateOf(lista.map { restaurar(it) }) },
+                restore = { lista -> mutableStateOf(lista.map { restaurar(it, vocabulario) }) },
             )
     }
 }

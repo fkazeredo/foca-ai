@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
+import androidx.test.core.app.ApplicationProvider
 import com.fksoftwares.focaai.adapter.`in`.ui.Lugar
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.tela.CopiaTela
@@ -24,6 +25,7 @@ import com.fksoftwares.focaai.application.port.out.ArquivoPort
 import com.fksoftwares.focaai.application.port.out.RelogioPort
 import com.fksoftwares.focaai.configuration.CasosDeUso
 import com.fksoftwares.focaai.configuration.PortasEmMemoria
+import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.foco.Instante
 import com.fksoftwares.focaai.domain.preferencia.Preferencias
 import com.fksoftwares.focaai.domain.shared.Frase
@@ -83,7 +85,7 @@ class CopiaTest {
         }
 
     private fun abrir() {
-        val portas = PortasEmMemoria.silenciosas(relogio)
+        val portas = PortasEmMemoria.silenciosas(relogio, FocaAiApplication.idioma(ApplicationProvider.getApplicationContext()))
         portas.arquivo = arquivos
         val ambiente = Ambiente(CasosDeUso(portas), Runnable::run, Runnable::run)
         tela.setContent {

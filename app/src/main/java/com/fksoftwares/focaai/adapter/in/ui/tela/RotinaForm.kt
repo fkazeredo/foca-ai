@@ -19,6 +19,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
 import com.fksoftwares.focaai.application.port.`in`.ItemDaRotina
 import com.fksoftwares.focaai.domain.item.Item
+import com.fksoftwares.focaai.domain.item.Vocabulario
 import com.fksoftwares.focaai.domain.rotina.Rotina
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.Recorrencia
@@ -76,10 +77,11 @@ private fun Montagem(
         )
     }
     var itens by
-        rememberSaveable(saver = Rascunho.ListaSalva) {
+        rememberSaveable(saver = Rascunho.listaSalva(cadastro.vocabulario)) {
             mutableStateOf(
                 atuais.map { item ->
-                    val rascunho = Rascunho.de(item).apply { this.rotina = NESTA_ROTINA }
+                    val rascunho = Rascunho.de(item, cadastro.vocabulario)
+                    rascunho.rotina = NESTA_ROTINA
                     if (duplicar) rascunho.duplicar() else rascunho
                 }
             )
@@ -90,8 +92,8 @@ private fun Montagem(
     val posicao = editando
     if (posicao != null) {
         val rascunho =
-            rememberSaveable(posicao, saver = Rascunho.Salvo) {
-                itens.getOrNull(posicao)?.copia() ?: novoItem("")
+            rememberSaveable(posicao, saver = Rascunho.salvo(cadastro.vocabulario)) {
+                itens.getOrNull(posicao)?.copia() ?: novoItem("", cadastro.vocabulario)
             }
         EditorDeItem(
             if (posicao < itens.size) t(R.string.editar_item) else t(R.string.novo_item),
@@ -138,7 +140,7 @@ private fun Montagem(
         AdicaoRapida(
             aoDetalhar = { editando = itens.size },
             aoAdicionar = { texto ->
-                val novo = novoItem(texto)
+                val novo = novoItem(texto, cadastro.vocabulario)
                 itens = itens + novo
                 if (novo.faltaHora()) editando = itens.size - 1
             },
@@ -173,8 +175,8 @@ private fun DiasEmComum(original: Rotina, codigo: String?) {
 private fun diasDa(dias: Recorrencia): Set<DayOfWeek> =
     if (dias.todoDia()) DayOfWeek.entries.toSet() else dias.dias()
 
-private fun novoItem(texto: String) =
-    Rascunho().apply {
+private fun novoItem(texto: String, vocabulario: Vocabulario) =
+    Rascunho(vocabulario).apply {
         this.texto = texto
         rotina = NESTA_ROTINA
     }

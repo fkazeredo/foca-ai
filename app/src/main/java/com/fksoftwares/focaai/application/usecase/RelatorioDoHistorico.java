@@ -44,7 +44,9 @@ final class RelatorioDoHistorico {
             + "  "
             + nome(registro);
     if (!registro.titulo().isEmpty()) linha += ": " + registro.titulo();
-    return registro.segundos() > 0 ? linha + " (" + registro.segundos() / 60 + " min)" : linha;
+    return registro.segundos() > 0
+        ? linha + " " + frase(Frase.RELATORIO_DURACAO, registro.segundos() / 60)
+        : linha;
   }
 
   String csv(Panorama panorama) {

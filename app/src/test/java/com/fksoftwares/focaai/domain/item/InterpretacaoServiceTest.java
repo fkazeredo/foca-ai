@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.domain.item;
 
 import static org.junit.Assert.*;
 
+import com.fksoftwares.focaai.Leitura;
 import java.time.*;
 import java.util.List;
 import java.util.Optional;
@@ -11,7 +12,7 @@ public class InterpretacaoServiceTest {
   private static final LocalDate SEGUNDA = LocalDate.of(2027, 1, 4);
 
   private Interpretacao de(String texto) {
-    return new InterpretacaoService(Vocabulario.portugues()).entender(texto, SEGUNDA);
+    return new InterpretacaoService(Leitura.vocabulario()).entender(texto, SEGUNDA);
   }
 
   @Test

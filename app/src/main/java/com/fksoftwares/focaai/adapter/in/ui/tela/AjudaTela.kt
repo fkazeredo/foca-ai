@@ -17,8 +17,6 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
 import com.fksoftwares.focaai.domain.item.Impedimento
-import com.fksoftwares.focaai.domain.item.PrimeiroPassoService
-import com.fksoftwares.focaai.domain.item.Vocabulario
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import java.time.LocalDate
@@ -69,8 +67,7 @@ private fun PrimeiroPasso(
     var escrevendo by rememberSaveable { mutableStateOf(false) }
     var escrito by rememberSaveable { mutableStateOf("") }
     val passos =
-        PrimeiroPassoService(Vocabulario.de(idioma().language))
-            .sugerir(tarefa.item(), tarefa.dia(), impedimento)
+        remember(tarefa, impedimento) { ambiente.item.primeirosPassos(tarefa, impedimento) }
     val passo = if (escrevendo) escrito else passos[indice % passos.size].ler()
     if (escrevendo)
         CampoDeTexto(escrito, t(R.string.qual_e_o_primeiro_passo), ditado = true) { escrito = it }

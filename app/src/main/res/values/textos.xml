@@ -812,4 +812,14 @@
     <string name="ver_hoje">Ver Hoje</string>
     <string name="nao_deu_para_restaurar">Não deu para restaurar</string>
     <string name="a_senha_nao_e_a_deste">A senha não é a deste backup ou o arquivo está incompleto. Nada mudou.</string>
+    <string name="pausado_no_relogio">pausado</string>
+    <string name="restantes">restantes</string>
+    <string name="de_um_dia_a_outro">%1$s a %2$s</string>
+    <string name="minutos_no_grafico">%1$sm</string>
+    <string name="duracao_em_horas">%1$sh</string>
+    <string name="duracao_em_horas_e_minutos">%1$dh%2$02d</string>
+    <string name="formato_mes">MMMM</string>
+    <string name="arquivo_do_backup">foca_ai_backup.foca</string>
+    <string name="arquivo_das_observacoes">foca_ai_observacoes.pdf</string>
+    <string name="arquivo_do_historico">foca_ai_historico_%1$s</string>
 </resources>

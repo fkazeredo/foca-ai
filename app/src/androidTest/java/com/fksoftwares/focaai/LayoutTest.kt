@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
+import androidx.test.core.app.ApplicationProvider
 import com.fksoftwares.focaai.adapter.`in`.ui.Estrutura
 import com.fksoftwares.focaai.adapter.`in`.ui.Lugar
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
@@ -18,6 +19,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.TemaFoca
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.configuration.CasosDeUso
 import com.fksoftwares.focaai.configuration.Demonstracao
+import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.decisao.Alternativa
 import com.fksoftwares.focaai.domain.decisao.Caminho
 import com.fksoftwares.focaai.domain.decisao.Dilema
@@ -56,7 +58,7 @@ class LayoutTest {
     private var tema by mutableStateOf(Preferencias.Tema.CLARO)
 
     private fun exemplo(): CasosDeUso {
-        val casos = Demonstracao.montar(hoje)
+        val casos = Demonstracao.montar(hoje, FocaAiApplication.idioma(ApplicationProvider.getApplicationContext()))
         fun guardar(plano: PlanoDeItem) = casos.itens.salvar(null, plano)
         fun plano(tipo: TipoDeItem, titulo: String) = PlanoDeItem.de(tipo, Titulo(titulo))
         guardar(plano(TipoDeItem.REMEDIO, "Vitamina").quando(Quando.em(hoje, LocalTime.of(20, 0))))

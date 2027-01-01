@@ -389,6 +389,7 @@ fun CopiaTela(ambiente: Ambiente, navegador: Navegador) {
         rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) {
             ambiente.ajustes.criarCopia(it?.toString())
         }
+    val arquivo = t(R.string.arquivo_do_backup)
     PaginaInterna(t(R.string.backup), navegador::voltar) {
         Apoio(t(R.string.anote_a_senha_em_outro_lugar))
         CampoDeSenha(senha, t(R.string.senha_com_pelo_menos_10_caracteres)) { senha = it }
@@ -398,7 +399,7 @@ fun CopiaTela(ambiente: Ambiente, navegador: Navegador) {
             ativo = senha.length >= TAMANHO_DA_SENHA,
         ) {
             ambiente.ajustes.prepararCopia(senha)
-            criar.launch("foca_ai_backup.foca")
+            criar.launch(arquivo)
         }
         ambiente.ajustes.copiaConferida().observar()?.let { CopiaConferida(Uri.parse(it)) }
         Restaurar(ambiente, navegador, senha)
