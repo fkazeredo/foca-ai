@@ -52,7 +52,7 @@ public final class CasosDeUso {
     itens =
         new GerenciarItensUseCase(
             p.itens, p.rotinas, p.historico, p.relogio, p.transacao, programacao, p.textos,
-            p.preferencias);
+            p.preferencias, p.notificador);
     rotinas =
         new GerenciarRotinasUseCase(
             p.rotinas, p.itens, p.historico, p.relogio, p.transacao, programacao);

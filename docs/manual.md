@@ -177,7 +177,7 @@ Com trajeto, **Notificação antes** e **Alarme antes** contam para a hora de **
 
 ### As perguntas
 
-As respostas estão na própria notificação. Quase sempre dá para resolver sem abrir o app.
+As respostas estão na própria notificação. Quase sempre dá para resolver sem abrir o app. Se você resolver dentro do app, a notificação sai da barra sozinha e o alarme para.
 
 | Tipo | Na hora | Depois |
 | --- | --- | --- |
