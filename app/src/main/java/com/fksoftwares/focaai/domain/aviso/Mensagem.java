@@ -45,12 +45,12 @@ public final class Mensagem {
         return simples(Frase.CONFIRA_AS_HORAS, Frase.FALTA_POUCO);
       case DECISAO:
         return simples(Frase.DECISAO_ESPERA_POR_VOCE, Frase.ABRA_QUANDO_PUDER);
-      case ESTOQUE:
+      case COMPRAR_REMEDIO:
         return new Mensagem(
             mostrarTitulos
-                ? Texto.de(Frase.ESTA_ACABANDO_X, aviso.titulo())
-                : Texto.de(Frase.ALGO_ESTA_ACABANDO),
-            Texto.de(Frase.ABRA_PARA_VER_ATE_QUANDO_DA),
+                ? Texto.de(Frase.COMPRAR_X, aviso.titulo())
+                : Texto.de(Frase.TEM_ALGO_PARA_COMPRAR),
+            Texto.de(Frase.TOQUE_EM_COMPREI_MAIS),
             List.of());
       case VALEU_A_PENA:
         return simples(Frase.UMA_PERGUNTA_RAPIDA, Frase.RESPONDA_COM_UM_TOQUE);

@@ -8,7 +8,6 @@ com.fksoftwares.focaai
 │   ├── item               tarefa, compromisso, lembrete e os outros tipos
 │   ├── rotina  foco  saida  decisao  regra  diario
 │   ├── dia                visão de um dia inteiro
-│   ├── estoque            quantos remédios restam e até quando dão
 │   ├── aviso              o que avisar e quando
 │   ├── historico          fatos que já aconteceram e o plano de cada dia
 │   ├── relatorio          o que os fatos e o plano dizem de um período
@@ -48,9 +47,7 @@ com.fksoftwares.focaai
 - O dia é o do calendário. Quem diz que uma hora é a madrugada do fim do dia é a pessoa, e isso fica em `Quando.madrugada`: o item pertence a um dia e `Quando.momento` cai no seguinte. A tela sugere, o domínio não adivinha. O que sobrou da noite anterior só aparece como `ProximaAcao`, com o motivo `FIM_DA_NOITE`.
 - Excluir o que se repete tem um `Alcance`. `Item.encerrar` e `Rotina.encerrar` guardam o último dia em vez de apagar, e é isso que mantém o passado na Agenda. `excluir` devolve um `Runnable` que desfaz.
 - `Item.avisosContamAte` diz de que hora os avisos antes são descontados: a de parar em um lazer, a de sair com trajeto ou a de começar.
-- `Dose` fica no item e soma `Porcao` de tamanhos diferentes. `Estoque` não tem cadastro: a chave é o nome do item com os miligramas, e itens de mesmo nome usam o mesmo. `Estoques`, na aplicação, mantém os dois em dia quando um item muda, é feito ou reaberto.
-- `Estoque.contadoEm` separa o que já está na contagem. Confirmar um dia anterior a ela não desconta de novo.
-- `PrevisaoDeEstoqueService` segue os dias das rotinas e conta o que ficou sem resposta como tomado: errar para mais cedo é melhor do que avisar tarde.
+- O remédio que falta comprar é só um nome, em `RemedioEmFaltaRepositoryPort`. Não é um item: não tem dia nem hora, e dura até a pessoa dizer que comprou.
 - `SobreposicaoService` encontra os pares que batem ou ficam perto. `Sobreposicao.chave` junta os dois itens e as horas: dizer que está certo assim vale enquanto as horas não mudarem.
 - `PlanoDeItem.estreando` diz o primeiro dia do que é novo. Nada nasce no passado, e editar não muda o começo.
 - `PersonalizarDiaPort` muda uma data só: rotinas ligadas, itens fora do dia, horas e mudanças de data, tudo em `EscolhasDoDia` e em uma transação. Ele devolve as escolhas anteriores, e é com elas que a tela desfaz. Reorganizar e Feriado usam a mesma porta. Um `Feriado` é um dia marcado com um nome.
@@ -71,7 +68,7 @@ com.fksoftwares.focaai
 
 `Chamadas` define quando procurar a pessoa e `ConversaService` define o que dizer e quais respostas oferecer em cada `Passo`. A notificação, o alarme e o cartão mostram a mesma conversa e devolvem a resposta para `ResponderAvisosPort`.
 
-O aviso de remédio acabando é um alarme por horário, com todos os que estão no fim. As horas e os dias de sobra ficam em `AvisoDeEstoque`, nas preferências.
+O remédio que falta comprar gera um alarme de manhã, às 14:00 e à noite, todos os dias, com todos os nomes juntos. A manhã e a noite são as do `Ritmo`.
 
 Cada som de alarme tem um canal próprio, porque o Android não deixa mudar o som de um canal que já existe.
 

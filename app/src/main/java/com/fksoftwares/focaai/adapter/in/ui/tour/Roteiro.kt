@@ -93,12 +93,6 @@ val Passos =
             EmFoco,
         ),
         Passo(
-            R.string.o_remedio_nao_acaba_de_surpresa,
-            R.string.diga_a_dose_e_quantos_voce,
-            "acabando",
-            ComAvisos,
-        ),
-        Passo(
             R.string.dois_itens_na_mesma_hora,
             R.string.o_app_olha_os_proximos_dias,
             "sobreposicoes",
@@ -150,6 +144,12 @@ val Passos =
             R.string.cada_opcao_ja_faz_algo,
             R.string.comecar_abre_o_foco_no_primeiro,
             "caminhos",
+            Quadro("apoio"),
+        ),
+        Passo(
+            R.string.um_remedio_esta_faltando,
+            R.string.marque_aqui_ele_aparece_em_hoje,
+            "comprar-remedio",
             Quadro("apoio"),
         ),
         Passo(

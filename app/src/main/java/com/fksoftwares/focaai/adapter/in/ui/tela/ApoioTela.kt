@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
@@ -67,6 +68,22 @@ fun ApoioTela(ambiente: Ambiente, navegador: Navegador) {
             item(key = "caminhos") {
                 val caminhos = caminhos(ajuda, ambiente, navegador)
                 GrupoDeLinhas(caminhos, Modifier.alvo("caminhos")) { LinhaDoCaminho(it) }
+            }
+            item(key = "comprar-remedio") {
+                val faltam =
+                    ambiente.apoio.remedios().observar().orEmpty().filter { it.falta() }
+                GrupoDeLinhas(listOf(faltam), Modifier.alvo("comprar-remedio")) { marcados ->
+                    Linha(
+                        t(R.string.comprar_remedio),
+                        detalhe =
+                            marcados
+                                .joinToString(", ") { it.nome() }
+                                .ifEmpty { t(R.string.marque_o_que_esta_faltando) },
+                        aoTocar = { navegador.ir("comprar-remedio") },
+                        inicio = { Selo(Icons.Rounded.Medication, cores.compra) },
+                        fim = { Seta() },
+                    )
+                }
             }
             item(key = "mais") { MaisOpcoes(ajuda, ambiente, navegador) }
         }

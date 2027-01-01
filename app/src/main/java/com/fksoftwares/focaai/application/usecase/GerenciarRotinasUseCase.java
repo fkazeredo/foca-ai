@@ -3,7 +3,6 @@ package com.fksoftwares.focaai.application.usecase;
 import com.fksoftwares.focaai.application.port.in.GerenciarRotinasPort;
 import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
 import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
-import com.fksoftwares.focaai.application.port.out.EstoqueRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
@@ -32,19 +31,16 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
   private final RelogioPort relogio;
   private final TransacaoPort transacao;
   private final ProgramarAvisosPort avisos;
-  private final Estoques estoques;
 
   public GerenciarRotinasUseCase(
       RotinaRepositoryPort rotinas,
       ItemRepositoryPort itens,
-      EstoqueRepositoryPort estoques,
       HistoricoRepositoryPort historico,
       RelogioPort relogio,
       TransacaoPort transacao,
       ProgramarAvisosPort avisos) {
     this.rotinas = rotinas;
     this.itens = itens;
-    this.estoques = new Estoques(estoques, itens);
     this.historico = historico;
     this.relogio = relogio;
     this.transacao = transacao;
@@ -163,11 +159,9 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
   private void salvar(ItemDaRotina novo, Id rotina) {
     var existente = novo.id().flatMap(itens::buscar);
     var plano = novo.plano().naRotina(rotina).estreando(relogio.agora());
-    var antes = existente.map(Item::copia).orElse(null);
     existente.ifPresent(item -> item.revisar(plano));
     var item = existente.orElseGet(() -> Item.novo(plano));
     itens.salvar(item);
-    estoques.acompanhar(antes, item);
     anotar(item, existente.isEmpty() ? TipoDeRegistro.CRIADO : TipoDeRegistro.ALTERADO);
   }
 

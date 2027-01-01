@@ -3,11 +3,11 @@ package com.fksoftwares.focaai.adapter.out.persistencia;
 import androidx.annotation.NonNull;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
-import com.fksoftwares.focaai.domain.estoque.Estoque;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 
 /** Leva os dados de uma versão para a seguinte. Nada do que a pessoa anotou se perde. */
 final class Migracoes {
@@ -43,20 +43,12 @@ final class Migracoes {
         }
       };
 
-  /** O feriado passou a ter nome, o lazer, hora para começar, e o remédio, dose e estoque. */
+  /** O feriado passou a ter nome, e o lazer, hora para começar. */
   static final Migration DE_7_PARA_8 =
       new Migration(7, 8) {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase banco) {
           banco.execSQL("ALTER TABLE feriado ADD COLUMN `nome` TEXT NOT NULL DEFAULT ''");
-          banco.execSQL(
-              "CREATE TABLE IF NOT EXISTS `dose` (`item` TEXT NOT NULL,"
-                  + " `posicao` INTEGER NOT NULL, `miligramas` TEXT, `unidades` INTEGER NOT NULL,"
-                  + " PRIMARY KEY(`item`, `posicao`))");
-          banco.execSQL(
-              "CREATE TABLE IF NOT EXISTS `estoque` (`chave` TEXT NOT NULL, `nome` TEXT,"
-                  + " `miligramas` TEXT, `saldo` INTEGER NOT NULL, `contadoEm` TEXT,"
-                  + " PRIMARY KEY(`chave`))");
           banco.execSQL(
               "CREATE TABLE IF NOT EXISTS `sobreposicao` (`chave` TEXT NOT NULL,"
                   + " PRIMARY KEY(`chave`))");
@@ -64,12 +56,135 @@ final class Migracoes {
         }
       };
 
+  /** Com quantos dias de sobra a 2.0.0 avisava, se a pessoa não mudou. */
+  static final int DIAS_DE_SOBRA = 7;
+
+  /**
+   * O remédio deixou de ter estoque. Quem diz o que falta comprar é a pessoa.
+   *
+   * @param diasDeSobra o que ela escolheu na 2.0.0, para levar o que já estava acabando
+   */
+  static Migration de8Para9(int diasDeSobra) {
+    return new Migration(8, 9) {
+      @Override
+      public void migrate(@NonNull SupportSQLiteDatabase banco) {
+        banco.execSQL(
+            "CREATE TABLE IF NOT EXISTS `remedio_em_falta` (`nome` TEXT NOT NULL,"
+                + " PRIMARY KEY(`nome`))");
+        criarEstoque(banco);
+        deixarOEstoque(banco, diasDeSobra);
+        tirarQuantidadeDoItem(banco);
+      }
+    };
+  }
+
+  /** Só a 2.0.0 tinha estas tabelas. Quem vem de antes passa por aqui com elas vazias. */
+  static void criarEstoque(SupportSQLiteDatabase banco) {
+    banco.execSQL(
+        "CREATE TABLE IF NOT EXISTS dose (item TEXT NOT NULL, posicao INTEGER NOT NULL,"
+            + " miligramas TEXT, unidades INTEGER NOT NULL, PRIMARY KEY(item, posicao))");
+    banco.execSQL(
+        "CREATE TABLE IF NOT EXISTS estoque (chave TEXT NOT NULL, nome TEXT, miligramas TEXT,"
+            + " saldo INTEGER NOT NULL, contadoEm TEXT, PRIMARY KEY(chave))");
+  }
+
+  static void deixarOEstoque(SupportSQLiteDatabase banco, int diasDeSobra) {
+    marcarOQueEstavaAcabando(banco, diasDeSobra);
+    levarDoseParaADescricao(banco);
+    banco.execSQL("DROP TABLE dose");
+    banco.execSQL("DROP TABLE estoque");
+  }
+
+  /**
+   * O aviso que já existia continua, agora como algo para comprar. A conta supõe uso todos os
+   * dias: marcar um a mais é melhor do que perder um.
+   */
+  private static void marcarOQueEstavaAcabando(SupportSQLiteDatabase banco, int diasDeSobra) {
+    var porDia = usoPorDia(banco);
+    var faltam = new LinkedHashMap<String, String>();
+    try (var linhas = banco.query("SELECT chave, nome, saldo FROM estoque ORDER BY rowid")) {
+      while (linhas.moveToNext()) {
+        int usa = porDia.getOrDefault(linhas.getString(0), 0);
+        if (usa > 0 && linhas.getInt(2) <= usa * diasDeSobra)
+          faltam.putIfAbsent(igual(linhas.getString(1)), linhas.getString(1));
+      }
+    }
+    for (var nome : faltam.values())
+      banco.execSQL(
+          "INSERT OR IGNORE INTO remedio_em_falta (nome) VALUES (?)", new Object[] {nome});
+  }
+
+  /** Cada rotina tem os seus dias: vale a que mais usa, somada ao que não é de rotina. */
+  private static Map<String, Integer> usoPorDia(SupportSQLiteDatabase banco) {
+    var porRotina = new HashMap<String, Map<String, Integer>>();
+    try (var linhas =
+        banco.query(
+            "SELECT i.titulo, d.miligramas, COALESCE(i.rotina, ''), d.unidades"
+                + " FROM dose d JOIN item i ON i.id = d.item")) {
+      while (linhas.moveToNext())
+        porRotina
+            .computeIfAbsent(
+                igual(linhas.getString(0)) + "|" + linhas.getString(1), chave -> new HashMap<>())
+            .merge(linhas.getString(2), linhas.getInt(3), Integer::sum);
+    }
+    var uso = new HashMap<String, Integer>();
+    porRotina.forEach(
+        (chave, rotinas) -> {
+          var soltos = rotinas.remove("");
+          int maior = rotinas.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+          uso.put(chave, maior + (soltos == null ? 0 : soltos));
+        });
+    return uso;
+  }
+
+  /** Como a 2.0.0 comparava os nomes. */
+  private static String igual(String nome) {
+    return nome.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+  }
+
+  /** A dose que a pessoa escreveu não se perde: "2 x 75 mg + 1 x 37,5 mg". */
+  private static void levarDoseParaADescricao(SupportSQLiteDatabase banco) {
+    var doses = new LinkedHashMap<String, String>();
+    try (var linhas =
+        banco.query(
+            "SELECT item, unidades || ' x ' || replace(miligramas, '.', ',') || ' mg' FROM dose"
+                + " WHERE miligramas <> '0' ORDER BY item, posicao")) {
+      while (linhas.moveToNext())
+        doses.merge(linhas.getString(0), linhas.getString(1), (uma, outra) -> uma + " + " + outra);
+    }
+    doses.forEach(
+        (item, dose) ->
+            banco.execSQL(
+                "UPDATE item SET descricao = CASE WHEN COALESCE(descricao, '') = '' THEN ?"
+                    + " ELSE descricao || char(10) || ? END WHERE id = ?",
+                new Object[] {dose, dose, item}));
+  }
+
+  /** O SQLite do Android 13 ainda não tira uma coluna: a tabela é refeita sem ela. */
+  private static void tirarQuantidadeDoItem(SupportSQLiteDatabase banco) {
+    var colunas =
+        "id, tipo, titulo, dia, hora, depoisDe, recorrencia, rotina, madrugada, notificacaoAntes,"
+            + " alarmeAntes, minutos, preparo, trajeto, nota, descricao, prazo, centavos,"
+            + " prioridade, metodo, primeiraEm, ultimoDia";
+    banco.execSQL(
+        "CREATE TABLE item_novo (`id` TEXT NOT NULL, `tipo` TEXT, `titulo` TEXT, `dia` TEXT,"
+            + " `hora` TEXT, `depoisDe` TEXT, `recorrencia` TEXT, `rotina` TEXT,"
+            + " `madrugada` INTEGER NOT NULL DEFAULT 0, `notificacaoAntes` INTEGER NOT NULL,"
+            + " `alarmeAntes` INTEGER NOT NULL, `minutos` INTEGER NOT NULL,"
+            + " `preparo` INTEGER NOT NULL, `trajeto` INTEGER NOT NULL, `nota` TEXT,"
+            + " `descricao` TEXT, `prazo` TEXT, `centavos` INTEGER NOT NULL, `prioridade` TEXT,"
+            + " `metodo` TEXT, `primeiraEm` TEXT, `ultimoDia` TEXT, PRIMARY KEY(`id`))");
+    banco.execSQL(
+        "INSERT INTO item_novo (" + colunas + ") SELECT " + colunas + " FROM item ORDER BY rowid");
+    banco.execSQL("DROP TABLE item");
+    banco.execSQL("ALTER TABLE item_novo RENAME TO item");
+  }
+
   /** Serve para o banco aberto e para um backup do formato 8 ou anterior. */
   static void ajustarParaA2(SupportSQLiteDatabase banco) {
     nomearAnoNovo(banco);
     darComecoAoLazer(banco);
     banco.execSQL("UPDATE item SET madrugada = 0 WHERE hora >= '13:00'");
-    juntarEstoques(banco, LocalDate.now());
   }
 
   /**
@@ -91,34 +206,6 @@ final class Migracoes {
             + " ELSE strftime('%H:%M', hora, '-60 minutes') END,"
             + " madrugada = CASE WHEN hora < '01:00' THEN 0 ELSE madrugada END"
             + " WHERE tipo = 'LAZER' AND hora IS NOT NULL AND minutos = 0");
-  }
-
-  /**
-   * Cada item contava as próprias doses. Agora os de mesmo nome usam um estoque só: fica a menor
-   * contagem, para o aviso de que está acabando não chegar tarde.
-   */
-  private static void juntarEstoques(SupportSQLiteDatabase banco, LocalDate hoje) {
-    var restam = new LinkedHashMap<String, Integer>();
-    var nomes = new HashMap<String, String>();
-    try (var linhas =
-        banco.query(
-            "SELECT titulo, quantidade FROM item WHERE tipo = 'REMEDIO' AND quantidade > 0")) {
-      while (linhas.moveToNext()) {
-        var chave = Estoque.chave(linhas.getString(0), BigDecimal.ZERO);
-        nomes.putIfAbsent(chave, linhas.getString(0));
-        restam.merge(chave, linhas.getInt(1), Math::min);
-      }
-    }
-    banco.execSQL(
-        "INSERT INTO dose (item, posicao, miligramas, unidades)"
-            + " SELECT id, 0, '0', 1 FROM item WHERE tipo = 'REMEDIO' AND quantidade > 0");
-    restam.forEach(
-        (chave, saldo) ->
-            banco.execSQL(
-                "INSERT INTO estoque (chave, nome, miligramas, saldo, contadoEm)"
-                    + " VALUES (?, ?, '0', ?, ?)",
-                new Object[] {chave, nomes.get(chave), saldo, hoje.toString()}));
-    banco.execSQL("UPDATE item SET quantidade = 0 WHERE quantidade > 0");
   }
 
   /** O nome é um dado da pessoa, e não um texto da tela: por isso não está nos recursos. */

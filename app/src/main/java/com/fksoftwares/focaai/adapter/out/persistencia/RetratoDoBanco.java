@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.adapter.out.persistencia;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.fksoftwares.focaai.domain.item.Antecedencia;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.regra.Atitude;
@@ -20,7 +21,7 @@ import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 9;
+  private static final int FORMATO = 10;
 
   /** O da versão 1.2, o mais antigo que ainda pode ser restaurado. */
   private static final int FORMATO_MAIS_ANTIGO = 2;
@@ -28,8 +29,7 @@ public final class RetratoDoBanco {
   private static final List<String> TABELAS =
       List.of(
           "item",
-          "dose",
-          "estoque",
+          "remedio_em_falta",
           "sobreposicao",
           "andamento",
           "etapa",
@@ -79,18 +79,29 @@ public final class RetratoDoBanco {
           escrita.delete("sessao", null, null);
           for (var tabela : TABELAS) {
             escrita.delete(tabela, null, null);
-            for (var linha : tabelas.getAsJsonArray(tabela))
-              escrita.insert(
-                  tabela, SQLiteDatabase.CONFLICT_ABORT, valores(linha.getAsJsonObject()));
+            inserir(escrita, tabelas, tabela);
           }
           if (formato < 7) Migracoes.corrigirDias(escrita, LocalDate.now());
           if (formato < 8) Migracoes.marcarMadrugadas(escrita);
           if (formato < 9) Migracoes.ajustarParaA2(escrita);
+          if (formato == 9) {
+            Migracoes.criarEstoque(escrita);
+            for (var antiga : List.of("dose", "estoque")) inserir(escrita, tabelas, antiga);
+            Migracoes.deixarOEstoque(escrita, Migracoes.DIAS_DE_SOBRA);
+          }
         });
   }
 
+  private void inserir(SupportSQLiteDatabase escrita, JsonObject tabelas, String tabela) {
+    for (var linha : tabelas.getAsJsonArray(tabela))
+      escrita.insert(tabela, SQLiteDatabase.CONFLICT_ABORT, valores(linha.getAsJsonObject()));
+  }
+
   private void atualizar(JsonObject tabelas, int formato) {
-    for (var nova : List.of("dose", "estoque", "sobreposicao")) tabelas.add(nova, new JsonArray());
+    tabelas.add("remedio_em_falta", new JsonArray());
+    for (var item : tabelas.getAsJsonArray("item")) item.getAsJsonObject().remove("quantidade");
+    if (formato == 9) return;
+    tabelas.add("sobreposicao", new JsonArray());
     if (formato == 8) return;
     for (var nova : List.of("planejado", "fechamento")) tabelas.add(nova, new JsonArray());
     if (formato == 7) return;

@@ -166,7 +166,6 @@ fun ItemDoDia.detalhes(): List<String> {
         },
         campos.prazo().orElse(null)?.let { t(R.string.ate_x, it.curto().lowercase()) },
         campos.valor().takeIf { it.positivo() }?.texto(),
-        campos.dose().total().takeIf { it.signum() > 0 }?.emMg(),
     )
 }
 

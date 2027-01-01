@@ -4,7 +4,6 @@ import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.dia.ProximaAcao;
 import com.fksoftwares.focaai.domain.dia.Sobreposicao;
-import com.fksoftwares.focaai.domain.estoque.Previsao;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.regra.Sugestao;
@@ -27,7 +26,7 @@ public final class Hoje {
   private final Optional<Sugestao> sugestao;
   private final List<Item> deAntes;
   private final List<Rotina> desligadas;
-  private final List<Previsao> acabando;
+  private final List<String> remediosEmFalta;
   private final List<Sobreposicao> sobreposicoes;
 
   public Hoje(
@@ -42,7 +41,7 @@ public final class Hoje {
       Optional<Sugestao> sugestao,
       List<Item> deAntes,
       List<Rotina> desligadas,
-      List<Previsao> acabando,
+      List<String> remediosEmFalta,
       List<Sobreposicao> sobreposicoes) {
     this.agora = agora;
     this.dia = dia;
@@ -55,7 +54,7 @@ public final class Hoje {
     this.sugestao = sugestao;
     this.deAntes = deAntes;
     this.desligadas = desligadas;
-    this.acabando = acabando;
+    this.remediosEmFalta = remediosEmFalta;
     this.sobreposicoes = sobreposicoes;
   }
 
@@ -124,9 +123,9 @@ public final class Hoje {
     return desligadas;
   }
 
-  /** Os remédios que já pedem reposição. */
-  public List<Previsao> acabando() {
-    return acabando;
+  /** O que a pessoa marcou que precisa comprar. */
+  public List<String> remediosEmFalta() {
+    return remediosEmFalta;
   }
 
   /** O que bate na mesma hora hoje e nos próximos dias. */

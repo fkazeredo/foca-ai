@@ -6,30 +6,22 @@ import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
-import com.fksoftwares.focaai.domain.historico.Periodo;
 import com.fksoftwares.focaai.domain.item.Acao;
 import com.fksoftwares.focaai.domain.item.Impedimento;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.PrimeiroPassoService;
-import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.Alcance;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Texto;
-import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /** Um item aberto na tela e o que dá para fazer com ele. */
 public final class ItemViewModel {
   private final Ambiente ambiente;
   private final CasosDeUso casos;
   private final MutableLiveData<ItemDoDia> aberto = new MutableLiveData<>();
-  private final MutableLiveData<RemedioAberto> remedio = new MutableLiveData<>();
   private final MutableLiveData<Cadastro> cadastro = new MutableLiveData<>();
 
   ItemViewModel(Ambiente ambiente, CasosDeUso casos) {
@@ -41,54 +33,19 @@ public final class ItemViewModel {
     return aberto;
   }
 
-  /** Nulo para o que não é remédio. */
-  public LiveData<RemedioAberto> remedio() {
-    return remedio;
-  }
-
   public LiveData<Cadastro> cadastro() {
     return cadastro;
   }
 
   public void abrir(Id id, LocalDate dia) {
     aberto.setValue(null);
-    remedio.setValue(null);
     recarregar(id, dia);
   }
 
   private void recarregar(Id id, LocalDate dia) {
     ambiente.ler(
         () -> casos.itens.buscar(id).map(item -> new ItemDoDia(item, dia)).orElse(null),
-        item -> {
-          if (item != null && item.tipo() == TipoDeItem.REMEDIO)
-            remedio.postValue(
-                new RemedioAberto(item, casos.estoque.prever(), ultimosDias(item)));
-          aberto.postValue(item);
-        });
-  }
-
-  private List<ItemDoDia> ultimosDias(ItemDoDia aberto) {
-    var hoje = LocalDate.now();
-    return Stream.of(hoje, hoje.minusWeeks(1))
-        .flatMap(dia -> casos.agenda.consultar(Periodo.semana(dia)).stream())
-        .filter(dia -> dia.data().isBefore(hoje) && !dia.data().isBefore(hoje.minusWeeks(1)))
-        .flatMap(dia -> dia.itens().stream())
-        .filter(item -> item.id().equals(aberto.id()) && !item.dia().equals(aberto.dia()))
-        .sorted(Comparator.comparing(ItemDoDia::dia).reversed())
-        .collect(Collectors.toList());
-  }
-
-  /** Vale este número, para quando a caixa não bate com o app. */
-  public void contar(ItemDoDia item, Map<BigDecimal, Integer> quantos) {
-    ambiente.fazer(
-        () -> casos.estoque.contar(item.titulo(), quantos),
-        () -> recarregar(item.id(), item.dia()));
-  }
-
-  public void comprar(ItemDoDia item, Map<BigDecimal, Integer> quantos) {
-    ambiente.fazer(
-        () -> casos.estoque.comprar(item.titulo(), quantos),
-        () -> recarregar(item.id(), item.dia()));
+        aberto::postValue);
   }
 
   /** @param id nulo para anotar algo novo */
@@ -97,8 +54,6 @@ public final class ItemViewModel {
         () ->
             new Cadastro(
                 id == null ? null : casos.itens.buscar(id).orElse(null),
-                casos.itens.listar(),
-                casos.estoque.listar(),
                 casos.rotinas.listar(),
                 casos.hoje.consultar(),
                 casos.preferencias.ler(),
@@ -117,24 +72,16 @@ public final class ItemViewModel {
     cadastro.setValue(null);
   }
 
-  /**
-   * Os planos são montados na hora de gravar: uma recusa vira recado, e não uma falha.
-   *
-   * @param contagens de cada remédio, quantos de cada tamanho; vazio no que a pessoa não mexeu
-   */
+  /** Os planos são montados na hora de gravar: uma recusa vira recado, e não uma falha. */
   public void salvar(
       String envio,
       Id id,
       Supplier<List<PlanoDeItem>> planos,
-      Map<String, Map<BigDecimal, Integer>> contagens,
       @StringRes int recado,
       Runnable aoSalvar) {
     ambiente.umaVez(
         envio,
-        () -> {
-          planos.get().forEach(plano -> casos.itens.salvar(id, plano));
-          contagens.forEach(casos.estoque::contar);
-        },
+        () -> planos.get().forEach(plano -> casos.itens.salvar(id, plano)),
         () -> {
           ambiente.avisar(recado);
           aoSalvar.run();

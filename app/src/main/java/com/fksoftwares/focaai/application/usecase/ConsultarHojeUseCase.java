@@ -2,7 +2,6 @@ package com.fksoftwares.focaai.application.usecase;
 
 import com.fksoftwares.focaai.application.port.in.ConferirSobreposicoesPort;
 import com.fksoftwares.focaai.application.port.in.ConsultarHojePort;
-import com.fksoftwares.focaai.application.port.in.CuidarDoEstoquePort;
 import com.fksoftwares.focaai.application.port.in.DecisaoEmPauta;
 import com.fksoftwares.focaai.application.port.in.GerenciarRegrasPort;
 import com.fksoftwares.focaai.application.port.in.Hoje;
@@ -12,6 +11,7 @@ import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
 import com.fksoftwares.focaai.application.port.out.RegraRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
+import com.fksoftwares.focaai.application.port.out.RemedioEmFaltaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.SaidaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.SessaoDeFocoRepositoryPort;
@@ -29,7 +29,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
   private final SaidaRepositoryPort saidas;
   private final DecisaoRepositoryPort decisoes;
   private final GerenciarRegrasPort regras;
-  private final CuidarDoEstoquePort estoques;
+  private final RemedioEmFaltaRepositoryPort faltas;
   private final ConferirSobreposicoesPort sobreposicoes;
   private final Combinados combinados;
   private final PreferenciasPort preferencias;
@@ -46,7 +46,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
       RegraRepositoryPort combinadas,
       TextosPort textos,
       GerenciarRegrasPort regras,
-      CuidarDoEstoquePort estoques,
+      RemedioEmFaltaRepositoryPort faltas,
       ConferirSobreposicoesPort sobreposicoes,
       PreferenciasPort preferencias,
       RelogioPort relogio) {
@@ -57,7 +57,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
     this.saidas = saidas;
     this.decisoes = decisoes;
     this.regras = regras;
-    this.estoques = estoques;
+    this.faltas = faltas;
     this.sobreposicoes = sobreposicoes;
     this.combinados = new Combinados(combinadas, relogio, textos);
     this.preferencias = preferencias;
@@ -88,7 +88,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
             .filter(item -> item.atrasado(data) && !dia.tem(item))
             .collect(Collectors.toList()),
         todas.desligadasEm(data),
-        estoques.acabando(),
+        faltas.todos(),
         sobreposicoes.proximas());
   }
 }

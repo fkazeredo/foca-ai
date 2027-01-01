@@ -407,51 +407,38 @@ class FluxoTest {
     }
 
     @Test
-    fun oRemedioDescontaAvisaEDaParaCorrigir() {
+    fun oRemedioMarcadoNoApoioApareceEmHojeAteComprar() {
         comecar()
-        val hoje = LocalDate.now()
-        abrirPorFora("anotar/tipo/REMEDIO")
-        esperar("Escreva em uma frase")
-        app.onNodeWithText("Escreva em uma frase").performTextInput("Vitamina")
+        casos()
+            .itens
+            .salvar(
+                null,
+                PlanoDeItem.de(TipoDeItem.REMEDIO, Titulo("Vitamina"))
+                    .quando(Quando.em(LocalDate.now(), LocalTime.of(23, 0))),
+            )
+        tocarEmApoio("Comprar remédio")
+        esperar("Qual está faltando?")
+        tocar("Vitamina")
+        esperar("Falta comprar")
+        app.onNodeWithText("Outro remédio").performTextInput("Pomada")
+        app.onNodeWithContentDescription("Adicionar").performClick()
+        esperar("Pomada")
         fecharTeclado()
-        tocar("Horário")
-        esperar("Pronto")
-        app.onNodeWithText("Pronto").performClick()
-        tocar("Dizer a dose e quantos tenho")
-        esperar("Quantos mg cada um tem")
-        app.onNodeWithText("Quantos mg cada um tem").performTextInput("37,5")
-        app.onNodeWithText("Quantos você toma por vez").performTextReplacement("2")
-        app.onNodeWithText("Quantos você tem agora").performTextInput("8")
-        app.onNodeWithText("Pronto").performClick()
-        esperar("Dose de 75 mg")
         semDefeitos()
-        fotografar("fluxo-remedio-dose")
-        app.onNodeWithText("Salvar").performClick()
-        esperar("Remédio acabando")
-        fotografar("fluxo-remedio-acabando")
-        fun tem() = casos().estoque.listar().single { it.nome() == "Vitamina" }.resta()
-        assertEquals(8, tem())
-        val item = casos().itens.listar().single { it.titulo() == "Vitamina" }
-        val dia = item.plano().quando().dia().get()
-        casos().itens.concluir(item.id(), dia)
-        assertEquals(6, tem())
-        abrirPorFora("item/${item.id()}/${hoje.plusDays(1)}")
-        esperar("Dose e quantidade")
-        // Enquanto está na tela, o recado de que salvou cobre o que fica embaixo.
+        fotografar("fluxo-comprar-remedio")
+        assertEquals(listOf("Vitamina", "Pomada"), casos().hoje.consultar().remediosEmFalta())
+        abrirPorFora("hoje")
         app.waitUntil(20_000) {
-            app.onAllNodesWithText("Salvo").fetchSemanticsNodes(false).isEmpty()
+            app.onAllNodesWithText("Comprei mais")
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .size == 2
         }
-        fotografar("fluxo-remedio-item")
-        app.onNodeWithContentDescription("Corrigir a quantidade").performScrollTo().performClick()
-        esperar("Quantos você tem agora?")
-        app.onNode(hasSetTextAction()).performTextReplacement("50")
-        app.onNodeWithText("Pronto").performClick()
-        app.waitUntil(20_000) { tem() == 50 }
-        tocar("Comprei mais")
-        esperar("Quantos você comprou?")
-        app.onNode(hasSetTextAction()).performTextInput("30")
-        app.onNodeWithText("Pronto").performClick()
-        app.waitUntil(20_000) { tem() == 80 }
+        semDefeitos()
+        fotografar("fluxo-comprar-remedio-em-hoje")
+        app.onAllNodesWithText("Comprei mais").onFirst().performClick()
+        esperar("Comprado: Vitamina")
+        assertEquals(listOf("Pomada"), casos().hoje.consultar().remediosEmFalta())
+        casos().remedios.desmarcar("Pomada")
     }
 
     @Test

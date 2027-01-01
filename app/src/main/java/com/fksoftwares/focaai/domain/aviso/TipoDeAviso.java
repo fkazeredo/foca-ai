@@ -10,5 +10,5 @@ public enum TipoDeAviso {
   RUA_VOLTA,
   DECISAO,
   VALEU_A_PENA,
-  ESTOQUE
+  COMPRAR_REMEDIO
 }
