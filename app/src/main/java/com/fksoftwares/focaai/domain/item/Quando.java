@@ -4,6 +4,7 @@ import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.Madrugada;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,7 +29,7 @@ public final class Quando {
     exigir(depoisDe == null || hora != null, Frase.ERRO_HORA_PREVISTA);
     this.dia = dia;
     this.hora = hora;
-    this.madrugada = madrugada && hora != null;
+    this.madrugada = madrugada && Madrugada.pode(hora);
     this.depoisDe = depoisDe;
     this.recorrencia = recorrencia;
   }
@@ -52,10 +53,10 @@ public final class Quando {
 
   /**
    * A pessoa diz que a hora é a madrugada que fecha o dia: dormir na sexta à 1:00 toca no sábado,
-   * e continua sendo a última coisa da sexta.
+   * e continua sendo a última coisa da sexta. Não vale para a tarde e a noite.
    */
   public Quando deMadrugada(boolean sim) {
-    return new Quando(dia, hora, sim && hora != null, depoisDe, recorrencia);
+    return new Quando(dia, hora, sim, depoisDe, recorrencia);
   }
 
   /** A hora continua valendo como previsão até o outro item terminar. */

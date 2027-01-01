@@ -7,6 +7,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
 import com.fksoftwares.focaai.domain.item.*
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Id
+import com.fksoftwares.focaai.domain.shared.Madrugada
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Prioridade
 import com.fksoftwares.focaai.domain.shared.Recorrencia
@@ -33,6 +34,9 @@ private val FIM_DA_NOITE = LocalTime.of(4, 0)
 
 /** O que a pessoa já decidiu sobre uma hora destas não muda sozinho. */
 private fun cedo(hora: LocalTime?) = hora != null && hora < MANHA_CEDO
+
+/** Sem um fim, um compromisso não ocupa a agenda e um lazer não avisa a hora de parar. */
+private val COM_DURACAO_INICIAL = setOf(TipoDeItem.COMPROMISSO, TipoDeItem.LAZER)
 
 /** Cada horário sabe se é a madrugada que fecha o dia. */
 data class Horario(val hora: LocalTime, val madrugada: Boolean)
@@ -102,7 +106,8 @@ class Rascunho(private val vocabulario: Vocabulario) {
     fun horaAtual(): LocalTime? = hora ?: entendido().hora().orElse(null)
 
     /** O app sugere, a pessoa decide: a caixa aparece para qualquer hora. */
-    fun madrugadaAtual(): Boolean = madrugada ?: sugereMadrugada(horaAtual())
+    fun madrugadaAtual(): Boolean =
+        Madrugada.pode(horaAtual()) && (madrugada ?: sugereMadrugada(horaAtual()))
 
     fun sugereMadrugada(hora: LocalTime?): Boolean {
         val tipo = tipoAtual()
@@ -127,7 +132,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
     fun minutosAtuais() =
         minutos
             ?: entendido().minutos().takeIf { it > 0 }
-            ?: if (tipoAtual() == TipoDeItem.COMPROMISSO) 60 else 0
+            ?: if (tipoAtual() in COM_DURACAO_INICIAL) 60 else 0
 
     fun repeticaoAtual() =
         repeticao
@@ -193,7 +198,8 @@ class Rascunho(private val vocabulario: Vocabulario) {
                     .focando(metodo?.let { MetodoDeFoco.de(it) })
             TipoDeItem.COMPROMISSO ->
                 nenhum.durando(minutosAtuais()).saindo(preparo, trajeto).anotando(nota)
-            TipoDeItem.MARCO -> nenhum.durando(minutosAtuais())
+            TipoDeItem.MARCO,
+            TipoDeItem.LAZER -> nenhum.durando(minutosAtuais())
             TipoDeItem.CONTA ->
                 nenhum
                     .custando(Dinheiro.centavos(centavos))

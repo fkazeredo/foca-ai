@@ -214,7 +214,7 @@ public final class Item {
   /** A pessoa disse que vai fazer: a próxima conversa é para saber se deu certo. */
   public Registro assumir(LocalDate dia, LocalDateTime agora) {
     exigirAberto(dia);
-    guardar(noDia(dia).marcado(cheio(agora)));
+    if (!tipo().temHoraDeParar()) guardar(noDia(dia).marcado(cheio(agora)));
     return registro(TipoDeRegistro.INICIADO, dia, agora);
   }
 
@@ -233,6 +233,20 @@ public final class Item {
     exigir(para.isAfter(agora), Frase.ERRO_HORA_PASSOU);
     if (!plano.repete()) levarPara(diaDe(para));
     guardar(noDia(dia).adiado(cheio(para)));
+    return registro(TipoDeRegistro.ADIAMENTO, dia, agora);
+  }
+
+  public boolean passandoDaHora(LocalDate dia, LocalDateTime agora) {
+    return tipo().temHoraDeParar()
+        && terminaEm(dia).isPresent()
+        && !momento(dia).orElseThrow().isAfter(agora);
+  }
+
+  /** O começo anda junto, para a duração continuar a mesma. */
+  public Registro darMaisTempo(LocalDate dia, LocalDateTime ate, LocalDateTime agora) {
+    exigirAberto(dia);
+    exigir(ate.isAfter(agora), Frase.ERRO_HORA_PASSOU);
+    guardar(noDia(dia).adiado(cheio(ate).minusMinutes(plano.detalhes().minutos())));
     return registro(TipoDeRegistro.ADIAMENTO, dia, agora);
   }
 
@@ -346,6 +360,12 @@ public final class Item {
   public Optional<LocalDateTime> saiEm(LocalDate dia) {
     int trajeto = plano.detalhes().trajeto();
     return trajeto == 0 ? Optional.empty() : momento(dia).map(m -> m.minusMinutes(trajeto));
+  }
+
+  /** A hora para a qual contam os avisos antes: a de parar, a de sair ou a de começar. */
+  public Optional<LocalDateTime> avisosContamAte(LocalDate dia) {
+    var fim = tipo().temHoraDeParar() ? terminaEm(dia) : Optional.<LocalDateTime>empty();
+    return fim.or(() -> saiEm(dia)).or(() -> momento(dia));
   }
 
   public Optional<LocalDateTime> preparaEm(LocalDate dia) {

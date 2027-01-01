@@ -65,7 +65,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
     var escolhas = preferencias.ler();
     var dia =
         Dia.deAgora(agora, todos, todas, escolhas.ritmo().manha())
-            .sendoFeriado(feriados.todos().contains(data));
+            .com(feriados.todos());
     return new Hoje(
         agora,
         dia,

@@ -32,7 +32,7 @@ final class Chamadas {
   }
 
   private void montar(LocalDateTime hora) {
-    antes(item.saiEm(dia).orElse(hora));
+    item.avisosContamAte(dia).ifPresent(this::antes);
     switch (item.tipo()) {
       case COMPROMISSO:
         compromisso(hora);
@@ -53,9 +53,12 @@ final class Chamadas {
         break;
       case CUIDADO:
       case SONO:
-      case LAZER:
         chamar(Passo.ABERTURA, hora);
         chamar(Passo.PERGUNTA, hora.plusMinutes(ritmo.intervalo()));
+        break;
+      case LAZER:
+        chamar(Passo.ABERTURA, hora);
+        item.terminaEm(dia).ifPresent(this::parar);
         break;
       case ACORDAR:
         chamar(Passo.ABERTURA, hora);
@@ -72,10 +75,14 @@ final class Chamadas {
     }
   }
 
-  /** Quando há trajeto, a hora que importa é a de sair. */
   /** Um hábito com duração, como a academia, só é perguntado depois que acaba. */
   private LocalDateTime quandoDeveTerTerminado(LocalDateTime hora) {
     return item.tipo() == TipoDeItem.HABITO ? item.terminaEm(dia).orElse(hora) : hora;
+  }
+
+  private void parar(LocalDateTime fim) {
+    chamar(Passo.FIM, fim);
+    chamar(Passo.PERGUNTA, fim.plusMinutes(ritmo.intervalo()));
   }
 
   private void antes(LocalDateTime hora) {

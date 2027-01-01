@@ -39,6 +39,51 @@ final class Migracoes {
         }
       };
 
+  /** O feriado passou a ter nome, e o lazer, hora para começar. */
+  static final Migration DE_7_PARA_8 =
+      new Migration(7, 8) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase banco) {
+          banco.execSQL("ALTER TABLE feriado ADD COLUMN `nome` TEXT NOT NULL DEFAULT ''");
+          ajustarParaA2(banco);
+        }
+      };
+
+  /** Serve para o banco aberto e para um backup do formato 8 ou anterior. */
+  static void ajustarParaA2(SupportSQLiteDatabase banco) {
+    nomearAnoNovo(banco);
+    darComecoAoLazer(banco);
+    banco.execSQL("UPDATE item SET madrugada = 0 WHERE hora >= '13:00'");
+  }
+
+  /**
+   * A hora do lazer era a de parar, e continua tocando igual. O começo ninguém tinha dito: fica
+   * uma hora antes ou, se isso cairia no dia anterior, à meia-noite.
+   */
+  private static void darComecoAoLazer(SupportSQLiteDatabase banco) {
+    banco.execSQL(
+        "UPDATE andamento SET marcadoPara = strftime('%Y-%m-%dT%H:%M', marcadoPara, '-60 minutes')"
+            + " WHERE estado = 'ABERTO' AND marcadoPara IS NOT NULL"
+            + " AND item IN (SELECT id FROM item WHERE tipo = 'LAZER' AND minutos = 0)");
+    var noComecoDoDia = "hora < '01:00' AND madrugada = 0";
+    banco.execSQL(
+        "UPDATE item SET"
+            + " minutos = CASE WHEN " + noComecoDoDia
+            + " THEN CAST(strftime('%M', hora) AS INTEGER) ELSE 60 END,"
+            + " hora = CASE WHEN " + noComecoDoDia
+            + " THEN '00:00' ELSE strftime('%H:%M', hora, '-60 minutes') END,"
+            + " madrugada = CASE WHEN hora < '01:00' THEN 0 ELSE madrugada END"
+            + " WHERE tipo = 'LAZER' AND hora IS NOT NULL AND minutos = 0");
+  }
+
+  /** O nome é um dado da pessoa, e não um texto da tela: por isso não está nos recursos. */
+  private static void nomearAnoNovo(SupportSQLiteDatabase banco) {
+    banco.execSQL("UPDATE feriado SET nome = 'Ano Novo' WHERE nome = '' AND dia LIKE '%-01-01'");
+    banco.execSQL(
+        "UPDATE registro SET titulo = 'Ano Novo'"
+            + " WHERE tipo = 'FERIADO' AND titulo = '' AND doDia LIKE '%-01-01'");
+  }
+
   /** Até a 1.9, a rotina decidia sozinha: antes das 4:00, menos Acordar, era o fim do dia. */
   static void marcarMadrugadas(SupportSQLiteDatabase banco) {
     banco.execSQL(

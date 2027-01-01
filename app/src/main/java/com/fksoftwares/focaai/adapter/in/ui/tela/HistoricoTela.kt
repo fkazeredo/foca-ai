@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.BeachAccess
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Coffee
@@ -246,16 +247,32 @@ private fun CartaoDeEstimativa(sugestao: SugestaoDeEstimativa, aoUsar: () -> Uni
 }
 
 private fun LazyListScope.registros(panorama: Panorama) {
-    if (panorama.registros().isEmpty())
+    val feriados = panorama.feriados().associateBy { it.dia() }
+    val registrosPorDia = panorama.registros().groupBy { it.dia() }
+    val dias = (registrosPorDia.keys + feriados.keys).sortedDescending()
+    if (dias.isEmpty())
         item(key = "vazio") {
             Vazio(
                 t(R.string.nada_registrado_aqui),
                 t(R.string.quando_voce_concluir_algo_ou_usar),
             )
         }
-    panorama.registros().groupBy { it.dia() }.forEach { (dia, registros) ->
+    dias.forEach { dia ->
         item(key = "titulo-$dia") { Secao(dia.curto()) }
-        item(key = "dia-$dia") { GrupoDeLinhas(registros) { LinhaDeRegistro(it) } }
+        feriados[dia]?.let { feriado ->
+            item(key = "feriado-$dia") {
+                GrupoDeLinhas(listOf(feriado)) {
+                    Linha(
+                        it.chamado(),
+                        detalhe = t(R.string.feriado).takeIf { _ -> it.nome().isNotEmpty() },
+                        inicio = { Selo(Icons.Rounded.BeachAccess, cores.destaque) },
+                    )
+                }
+            }
+        }
+        registrosPorDia[dia]?.let { registros ->
+            item(key = "dia-$dia") { GrupoDeLinhas(registros) { LinhaDeRegistro(it) } }
+        }
     }
 }
 

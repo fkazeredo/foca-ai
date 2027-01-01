@@ -2,8 +2,10 @@ package com.fksoftwares.focaai.application.usecase;
 
 import com.fksoftwares.focaai.application.port.in.ConsultarHistoricoPort;
 import com.fksoftwares.focaai.application.port.out.ArquivoPort;
+import com.fksoftwares.focaai.application.port.out.FeriadoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.domain.historico.Panorama;
 import com.fksoftwares.focaai.domain.historico.PercepcaoDeTempoService;
@@ -17,23 +19,35 @@ import java.util.stream.Collectors;
 public final class ConsultarHistoricoUseCase implements ConsultarHistoricoPort {
   private final HistoricoRepositoryPort historico;
   private final ItemRepositoryPort itens;
+  private final FeriadoRepositoryPort feriados;
+  private final RelogioPort relogio;
   private final ArquivoPort arquivo;
   private final PercepcaoDeTempoService percepcao = new PercepcaoDeTempoService();
   private final RelatorioDoHistorico relatorio;
 
   public ConsultarHistoricoUseCase(
-      HistoricoRepositoryPort historico, ItemRepositoryPort itens,
+      HistoricoRepositoryPort historico,
+      ItemRepositoryPort itens,
+      FeriadoRepositoryPort feriados,
+      RelogioPort relogio,
       ArquivoPort arquivo,
       TextosPort textos) {
     this.historico = historico;
     this.itens = itens;
+    this.feriados = feriados;
+    this.relogio = relogio;
     this.arquivo = arquivo;
     this.relatorio = new RelatorioDoHistorico(textos);
   }
 
   @Override
   public Panorama consultar(Periodo periodo) {
-    return Panorama.de(periodo, historico.de(periodo));
+    var hoje = relogio.agora().toLocalDate();
+    var passados =
+        feriados.todos().stream()
+            .filter(feriado -> !feriado.dia().isAfter(hoje))
+            .collect(Collectors.toList());
+    return Panorama.de(periodo, historico.de(periodo), passados);
   }
 
   @Override

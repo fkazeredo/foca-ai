@@ -30,7 +30,7 @@ public class HistoricoTest {
   public void panoramaSomaFocoSemContarDescanso() {
     var descanso =
         Registro.de(TipoDeRegistro.DESCANSO, "Descanso", quinta.atTime(11, 0)).durando(300);
-    var panorama = Panorama.de(Periodo.semana(quinta), List.of(foco(0, 25), foco(1, 30), foco(9, 60), descanso));
+    var panorama = Panorama.de(Periodo.semana(quinta), List.of(foco(0, 25), foco(1, 30), foco(9, 60), descanso), List.of());
     assertEquals(55 * 60, panorama.segundosEmFoco());
     assertEquals(25 * 60, panorama.focoEm(quinta));
   }

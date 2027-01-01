@@ -237,6 +237,7 @@ private fun explicacao(tipo: TipoDeItem, passo: Passo): String =
         Passo.ABERTURA ->
             if (tipo.tocaNaHora()) t(R.string.na_hora_com_notificacao_e_alarme)
             else t(R.string.notificacao)
+        Passo.FIM -> t(R.string.hora_de_parar_com_alarme)
         Passo.DIA_SEGUINTE -> t(R.string.no_dia_seguinte_se_nao_houver)
         Passo.PERGUNTA ->
             if (tipo == TipoDeItem.ACORDAR) t(R.string.o_alarme_toca_de_novo)

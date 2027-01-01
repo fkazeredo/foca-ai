@@ -6,7 +6,7 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
 @Database(
-    version = 7,
+    version = 8,
     exportSchema = false,
     entities = {
       Tabelas.ItemLinha.class,
@@ -56,7 +56,7 @@ public abstract class Banco extends RoomDatabase {
 
   public static Banco abrir(Context contexto, String arquivo) {
     return Room.databaseBuilder(contexto, Banco.class, arquivo)
-        .addMigrations(Migracoes.DE_5_PARA_6, Migracoes.DE_6_PARA_7)
+        .addMigrations(Migracoes.DE_5_PARA_6, Migracoes.DE_6_PARA_7, Migracoes.DE_7_PARA_8)
         .fallbackToDestructiveMigrationFrom(true, 1, 2, 3, 4)
         .build();
   }

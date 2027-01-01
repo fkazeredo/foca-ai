@@ -260,8 +260,12 @@ public class CobrancaTest {
     c.app.itens.salvar(
         null,
         PlanoDeItem.de(TipoDeItem.LAZER, new Titulo("Jogar"))
-            .quando(Quando.em(hoje, LocalTime.of(22, 0)))
+            .quando(Quando.em(hoje, LocalTime.of(20, 0)))
+            .com(Detalhes.nenhum().durando(120))
             .avisando(Antecedencia.de(15, 0)));
+    c.ate(LocalTime.of(20, 0));
+    assertEquals("Chegou a hora. Você combinou parar às 22:00.", c.texto());
+    c.tocar("Já comecei");
     c.ate(LocalTime.of(21, 45));
     assertTrue(c.texto().contains("22:00"));
     c.ate(LocalTime.of(22, 0));

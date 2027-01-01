@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.domain.shared.Dinheiro
+import com.fksoftwares.focaai.domain.shared.Madrugada
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import java.time.DayOfWeek
 import java.time.Instant
@@ -191,7 +192,8 @@ fun EscolhaDeHora(
 }
 
 /**
- * Diz que a hora é a madrugada que fecha o dia, e mostra quando vai tocar de verdade.
+ * Diz que a hora é a madrugada que fecha o dia, e mostra quando vai tocar de verdade. À tarde e à
+ * noite não há o que perguntar, e ela some.
  *
  * @param dia nulo quando o item se repete nos dias de uma rotina
  */
@@ -202,6 +204,7 @@ fun CaixaDeMadrugada(
     dia: LocalDate?,
     aoMudar: (Boolean) -> Unit,
 ) {
+    if (!Madrugada.pode(hora)) return
     Column {
         Row(
             Modifier.fillMaxWidth()

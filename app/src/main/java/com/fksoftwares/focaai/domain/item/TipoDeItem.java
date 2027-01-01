@@ -67,6 +67,11 @@ public enum TipoDeItem {
     return this == COMPROMISSO || this == MARCO;
   }
 
+  /** Com duração, o difícil é terminar: é para essa hora que o app avisa antes. */
+  public boolean temHoraDeParar() {
+    return this == LAZER;
+  }
+
   /** O que passou e já não faz sentido confirmar não fica pendente. */
   public boolean pedeResposta() {
     return !PASSAM_SOZINHOS.contains(this);

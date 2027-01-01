@@ -2,8 +2,8 @@ package com.fksoftwares.focaai
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -27,7 +27,6 @@ import com.fksoftwares.focaai.domain.decisao.Dilema
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar
 import com.fksoftwares.focaai.domain.decisao.Reflexao
 import com.fksoftwares.focaai.domain.foco.Alvo
-import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.item.Detalhes
 import com.fksoftwares.focaai.domain.item.Grupo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
@@ -38,6 +37,8 @@ import com.fksoftwares.focaai.domain.regra.Momento
 import com.fksoftwares.focaai.domain.regra.Termos
 import com.fksoftwares.focaai.domain.saida.Orcamento
 import com.fksoftwares.focaai.domain.shared.Dinheiro
+import com.fksoftwares.focaai.domain.shared.Feriado
+import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
 import java.time.LocalDate
@@ -94,7 +95,13 @@ class LayoutTest {
         casos.foco.encerrar("Falta conferir a seção 3")
         casos.dia.salvar(
             hoje.plusDays(1),
-            EscolhasDoDia(true, setOf(), setOf(), mapOf(), mapOf()),
+            EscolhasDoDia(
+                Feriado.chamado(hoje.plusDays(1), "Aniversário da cidade"),
+                setOf(),
+                setOf(),
+                mapOf(),
+                mapOf(),
+            ),
         )
         return casos
     }

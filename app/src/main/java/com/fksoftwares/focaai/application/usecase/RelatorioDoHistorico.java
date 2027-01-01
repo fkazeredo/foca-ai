@@ -4,6 +4,7 @@ import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.domain.historico.Panorama;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
+import com.fksoftwares.focaai.domain.shared.Feriado;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.format.DateTimeFormatter;
@@ -33,8 +34,14 @@ final class RelatorioDoHistorico {
                 frase(Frase.RELATORIO_PULADOS, panorama.quantos(TipoDeRegistro.PULADO)),
                 frase(Frase.RELATORIO_ABANDONADOS, panorama.quantos(TipoDeRegistro.ABANDONADO)),
                 ""));
+    for (var feriado : panorama.feriados()) linhas.add(linha(feriado));
     for (var registro : panorama.registros()) linhas.add(linha(registro));
     return String.join("\n", linhas);
+  }
+
+  private String linha(Feriado feriado) {
+    var linha = frase(Frase.DATA, feriado.dia()) + "  " + frase(Frase.REGISTRO_FERIADO);
+    return feriado.nome().isEmpty() ? linha : linha + ": " + feriado.nome();
   }
 
   private String linha(Registro registro) {

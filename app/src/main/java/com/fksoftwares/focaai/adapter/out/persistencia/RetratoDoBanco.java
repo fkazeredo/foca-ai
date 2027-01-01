@@ -20,7 +20,7 @@ import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 8;
+  private static final int FORMATO = 9;
 
   /** O da versão 1.2, o mais antigo que ainda pode ser restaurado. */
   private static final int FORMATO_MAIS_ANTIGO = 2;
@@ -82,10 +82,12 @@ public final class RetratoDoBanco {
           }
           if (formato < 7) Migracoes.corrigirDias(escrita, LocalDate.now());
           if (formato < 8) Migracoes.marcarMadrugadas(escrita);
+          if (formato < 9) Migracoes.ajustarParaA2(escrita);
         });
   }
 
   private void atualizar(JsonObject tabelas, int formato) {
+    if (formato == 8) return;
     for (var nova : List.of("planejado", "fechamento")) tabelas.add(nova, new JsonArray());
     if (formato == 7) return;
     tabelas.add("feriado", new JsonArray());

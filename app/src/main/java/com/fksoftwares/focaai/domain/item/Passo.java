@@ -8,6 +8,7 @@ public enum Passo {
   PREPARAR,
   SAIR,
   ABERTURA,
+  FIM,
   PERGUNTA,
   INSISTENCIA,
   NA_BARRA,

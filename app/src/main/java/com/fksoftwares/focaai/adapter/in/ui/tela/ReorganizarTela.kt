@@ -58,7 +58,7 @@ private fun Montagem(
                 ambiente.dia.salvar(
                     envio,
                     dia.data(),
-                    edicao.escolhas(dia.feriado()),
+                    edicao.escolhas(dia.feriado().orElse(null)),
                     navegador::voltar,
                 )
             }
@@ -67,7 +67,7 @@ private fun Montagem(
         EscolhaDeDia(dia.data(), t(R.string.dia)) { if (it != null) aoMudarData(it) }
         if (dia.data() == hoje.dia().data()) SoDeHoje(hoje, ambiente, navegador, aoMover)
         EscolhasDoDiaLista(dia, edicao, navegador)
-        LinhaDoFeriado(dia.data(), dia.feriado(), navegador)
+        LinhaDoFeriado(dia.data(), dia.feriado().orElse(null), navegador)
     }
 }
 

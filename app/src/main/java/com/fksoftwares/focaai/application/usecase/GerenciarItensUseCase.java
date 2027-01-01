@@ -129,6 +129,8 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     var agora = relogio.agora();
     var novaHora = adiamento.novaHora(acao, item, agora, preferencias.ler().ritmo());
     if (acao == Acao.FEITO) concluir(id, dia);
+    else if (adiamento.pedeMaisTempo(acao) && item.passandoDaHora(dia, agora))
+      responder(() -> registrar(id, i -> i.darMaisTempo(dia, novaHora.get(), agora)));
     else if (novaHora.isPresent())
       responder(() -> registrar(id, i -> i.adiar(dia, novaHora.get(), agora)));
     else if (acao == Acao.VOU_AGORA || acao == Acao.FOCO)

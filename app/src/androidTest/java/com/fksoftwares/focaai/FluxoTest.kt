@@ -185,8 +185,8 @@ class FluxoTest {
         esperar("Dia e hora")
         fotografar("fluxo-quando")
         app.onNodeWithText("Dia e hora").performClick()
-        esperar("Hora")
-        app.onNodeWithText("Hora").performScrollTo().performClick()
+        esperar("Horário")
+        app.onNodeWithText("Horário").performScrollTo().performClick()
         esperar("Pronto")
         fotografar("fluxo-relogio")
         app.onNodeWithText("Cancelar").performClick()
@@ -338,20 +338,85 @@ class FluxoTest {
         app.onNodeWithText("Agenda").performClick()
         esperar("Marcar como feriado")
         app.onNodeWithText("Marcar como feriado").performClick()
+        esperar("Qual feriado ou folga?")
+        app.onNodeWithText("Qual feriado ou folga?").performTextInput("Ano Novo")
+        fecharTeclado()
         tocar("Sim")
         esperar("Expediente")
         marcar("Expediente")
         semDefeitos()
         fotografar("fluxo-feriado")
         app.onNodeWithText("Marcar como feriado").performClick()
-        esperar("Toque para mudar ou desmarcar")
-        assertTrue(casos().agenda.consultar(Periodo.dia(hoje)).single().feriado())
+        esperar("Feriado. Toque para mudar ou desmarcar.")
+        assertEquals(
+            "Ano Novo",
+            casos().agenda.consultar(Periodo.dia(hoje)).single().feriado().get().nome(),
+        )
         assertFalse(casos().rotinas.buscar(expediente).get().vale(hoje))
-        app.onNodeWithText("Toque para mudar ou desmarcar").performClick()
+        abrirAba("Hoje")
+        esperar("Ano Novo")
+        semDefeitos()
+        fotografar("fluxo-hoje-feriado")
+        app.onNodeWithText("Ano Novo").performClick()
         tocar("Desmarcar feriado")
-        esperar("Marcar como feriado")
+        app.waitUntil(20_000) {
+            casos().agenda.consultar(Periodo.dia(hoje)).single().feriado().isEmpty
+        }
         assertTrue(casos().rotinas.buscar(expediente).get().vale(hoje))
         casos().rotinas.excluir(expediente)
+    }
+
+    @Test
+    fun rotinaSemDiasImportaItensEFicaParaQuandoPrecisar() {
+        comecar()
+        val dia = LocalDate.now().plusDays(6)
+        val casa =
+            casos()
+                .rotinas
+                .salvar(
+                    null,
+                    Titulo("Casa"),
+                    Recorrencia.diaria(),
+                    listOf(
+                        ItemDaRotina(
+                            null,
+                            PlanoDeItem.de(TipoDeItem.LEMBRETE, Titulo("Regar as plantas"))
+                                .quando(Quando.em(LocalDate.now(), LocalTime.of(9, 0))),
+                        )
+                    ),
+                )
+        app.onNodeWithText("Rotinas").performClick()
+        tocar("Nova rotina")
+        esperar("Nome da rotina")
+        app.onNodeWithText("Nome da rotina").performTextInput("Descanso")
+        fecharTeclado()
+        tocar("Sem dias")
+        tocar("Importar de outra rotina")
+        esperar("Importar")
+        app.onNodeWithText("09:00  Regar as plantas").performClick()
+        semDefeitos()
+        fotografar("fluxo-importar")
+        app.onNodeWithText("Importar").performClick()
+        esperar("Regar as plantas")
+        semDefeitos()
+        fotografar("fluxo-rotina-sem-dias")
+        app.onNodeWithText("Salvar rotina").performClick()
+        fun descanso() = casos().rotinas.listar().firstOrNull { it.nome().texto() == "Descanso" }
+        app.waitUntil(20_000) { descanso() != null }
+        assertFalse(descanso()!!.dias().repete())
+        abrirPorFora("reorganizar/$dia")
+        esperar("Itens do dia")
+        marcar("Casa")
+        marcar("Descanso")
+        app.onNodeWithText("Salvar").performClick()
+        app.waitUntil(20_000) { descanso()!!.vale(dia) }
+        assertFalse(descanso()!!.vale(dia.plusDays(1)))
+        assertEquals(
+            listOf("Regar as plantas"),
+            casos().agenda.consultar(Periodo.dia(dia)).single().itens().map { it.titulo() },
+        )
+        casos().rotinas.excluir(descanso()!!.id())
+        casos().rotinas.excluir(casa)
     }
 
     /** Marca ou desmarca a caixa de uma rotina ou de um item. */

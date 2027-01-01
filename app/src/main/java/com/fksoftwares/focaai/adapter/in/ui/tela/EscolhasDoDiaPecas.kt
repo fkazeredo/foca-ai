@@ -24,7 +24,9 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.DiaAberto
 import com.fksoftwares.focaai.application.port.`in`.EscolhasDoDia
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
+import com.fksoftwares.focaai.domain.shared.Feriado
 import com.fksoftwares.focaai.domain.shared.Id
+import com.fksoftwares.focaai.domain.shared.Madrugada
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -43,7 +45,7 @@ class DiaEmEdicao(
     var horas by mutableStateOf(horas)
     var mudancas by mutableStateOf(mudancas)
 
-    fun escolhas(feriado: Boolean) =
+    fun escolhas(feriado: Feriado?) =
         EscolhasDoDia(
             feriado,
             rotinas.map { Id.de(it) }.toSet(),
@@ -167,7 +169,7 @@ fun EscolhasDoDiaLista(dia: DiaAberto, edicao: DiaEmEdicao, navegador: Navegador
             inicio = { Icon(Icons.Rounded.Add, null) },
         )
     }
-    val semAviso = dia.remediosSemAviso(edicao.escolhas(false))
+    val semAviso = dia.remediosSemAviso(edicao.escolhas(null))
     if (semAviso.isNotEmpty())
         Destaque {
             Text(t(R.string.neste_dia_o_app_nao_vai, semAviso.joinToString(", ")))
@@ -241,7 +243,8 @@ private fun SoNesteDia(
     val id = item.id().valor()
     val hora = edicao.horas[id] ?: planejada(item)
     fun mudar(nova: LocalTime, madrugada: Boolean) {
-        val quando = item.dia().plusDays(if (madrugada) 1 else 0).atTime(nova)
+        val quando =
+            item.dia().plusDays(if (madrugada && Madrugada.pode(nova)) 1 else 0).atTime(nova)
         edicao.horas =
             if (quando == planejada(item)) edicao.horas - id else edicao.horas + (id to quando)
         edicao.marcar(id, true)

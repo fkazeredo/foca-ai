@@ -1,21 +1,23 @@
 package com.fksoftwares.focaai.adapter.out.memoria;
 
 import com.fksoftwares.focaai.application.port.out.FeriadoRepositoryPort;
+import com.fksoftwares.focaai.domain.shared.Feriado;
 import java.time.LocalDate;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 public final class FeriadoMemoriaAdapter implements FeriadoRepositoryPort {
-  private final Set<LocalDate> dias = new TreeSet<>();
+  private final Map<LocalDate, Feriado> dias = new TreeMap<>();
 
   @Override
-  public Set<LocalDate> todos() {
-    return Set.copyOf(dias);
+  public List<Feriado> todos() {
+    return List.copyOf(dias.values());
   }
 
   @Override
-  public void salvar(LocalDate dia) {
-    dias.add(dia);
+  public void salvar(Feriado feriado) {
+    dias.put(feriado.dia(), feriado);
   }
 
   @Override

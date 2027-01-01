@@ -88,6 +88,10 @@ final class Tabelas {
   @Entity(tableName = "feriado")
   static class FeriadoLinha {
     @PrimaryKey @NonNull public String dia = "";
+
+    @ColumnInfo(defaultValue = "")
+    @NonNull
+    public String nome = "";
   }
 
   @Entity(tableName = "sessao")

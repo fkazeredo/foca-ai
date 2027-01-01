@@ -210,7 +210,7 @@ public class BancoTest {
     var antiga =
         retrato
             .tirar()
-            .replace("\"formato\":8", "\"formato\":5")
+            .replace("\"formato\":9", "\"formato\":5")
             .replace("\"ocorrencia\":[],", "")
             .replace(
                 "\"regra\":[]", "\"regra\":[{\"id\":\"antiga\",\"centavos\":5000,\"dias\":3}]");
@@ -224,9 +224,9 @@ public class BancoTest {
   @Test
   public void feriadoFicaMarcadoAteAPessoaDesmarcar() {
     var repositorio = new FeriadoRoomAdapter(banco);
-    repositorio.salvar(hoje);
-    repositorio.salvar(hoje);
-    assertEquals(Set.of(hoje), repositorio.todos());
+    repositorio.salvar(new Feriado(hoje, ""));
+    repositorio.salvar(new Feriado(hoje, "Tiradentes"));
+    assertEquals(List.of(new Feriado(hoje, "Tiradentes")), repositorio.todos());
     repositorio.excluir(hoje);
     assertTrue(repositorio.todos().isEmpty());
   }
@@ -327,10 +327,57 @@ public class BancoTest {
     contexto.deleteDatabase("atualizacao.db");
   }
 
+  @Test
+  public void atualizarParaA2DaNomeAoFeriadoEComecoAoLazer() {
+    Context contexto = ApplicationProvider.getApplicationContext();
+    contexto.deleteDatabase("atualizacao.db");
+    var antes = Banco.abrir(contexto, "atualizacao.db");
+    var escrita = antes.getOpenHelper().getWritableDatabase();
+    semColunas(escrita, "feriado", "nome");
+    escrita.execSQL("INSERT INTO feriado (dia) VALUES ('2027-01-01'), ('2027-04-21')");
+    escrita.execSQL(
+        "INSERT INTO registro (id, tipo, titulo, dia, quando, segundos, centavos, doDia, assunto)"
+            + " VALUES ('r1', 'FERIADO', '', '2027-01-01', '2027-01-01T06:20', 0, 0,"
+            + " '2027-01-01', '')");
+    escrita.execSQL(
+        DA_VERSAO_ANTERIOR
+            + String.join(
+                ", ",
+                linha("jogo", "LAZER", "2027-01-04", "22:00", "DIARIA", null, 10),
+                linha("serie", "LAZER", "2027-01-04", "00:30", "DIARIA", null, 10)));
+    escrita.execSQL("UPDATE item SET madrugada = 1 WHERE id = 'serie'");
+    escrita.execSQL("PRAGMA user_version = 7");
+    antes.close();
+
+    var depois = Banco.abrir(contexto, "atualizacao.db");
+    var itens = new ItemRoomAdapter(depois);
+    var segunda = LocalDate.of(2027, 1, 4);
+    var jogo = itens.buscar(Id.de("jogo")).orElseThrow();
+    assertEquals(segunda.atTime(21, 0), jogo.momento(segunda).orElseThrow());
+    assertEquals(segunda.atTime(22, 0), jogo.terminaEm(segunda).orElseThrow());
+    var serie = itens.buscar(Id.de("serie")).orElseThrow();
+    assertEquals(segunda.atTime(23, 30), serie.momento(segunda).orElseThrow());
+    assertEquals(segunda.plusDays(1).atTime(0, 30), serie.terminaEm(segunda).orElseThrow());
+    assertEquals(
+        List.of(
+            new Feriado(LocalDate.of(2027, 1, 1), "Ano Novo"),
+            new Feriado(LocalDate.of(2027, 4, 21), "")),
+        new FeriadoRoomAdapter(depois).todos());
+    assertEquals(
+        "Ano Novo",
+        new HistoricoRoomAdapter(depois)
+            .de(Periodo.dia(LocalDate.of(2027, 1, 1)))
+            .get(0)
+            .titulo());
+    depois.close();
+    contexto.deleteDatabase("atualizacao.db");
+  }
+
   /** Recria as tabelas como eram antes da versão 7 do banco. */
   private static void voltarParaAVersao6(SupportSQLiteDatabase banco) {
     semColunas(banco, "item", "madrugada", "ultimoDia");
     semColunas(banco, "rotina", "ultimoDia");
+    semColunas(banco, "feriado", "nome");
     semColunas(banco, "registro", "doDia", "assunto");
     banco.execSQL("DROP TABLE planejado");
     banco.execSQL("DROP TABLE fechamento");
@@ -416,7 +463,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":8", "\"formato\":2")
+            .replace("\"formato\":9", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")

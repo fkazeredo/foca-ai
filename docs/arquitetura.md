@@ -46,8 +46,9 @@ com.fksoftwares.focaai
 - `FreioService` recebe um `Impulso` e devolve uma `Freada`, com a saída que ainda existe. `SugestaoService` procura padrões nas `Ocorrencias`. Um impulso passa sempre por `AntesDeAgirPort`, venha da tela ou da notificação.
 - O dia é o do calendário. Quem diz que uma hora é a madrugada do fim do dia é a pessoa, e isso fica em `Quando.madrugada`: o item pertence a um dia e `Quando.momento` cai no seguinte. A tela sugere, o domínio não adivinha. O que sobrou da noite anterior só aparece como `ProximaAcao`, com o motivo `FIM_DA_NOITE`.
 - Excluir o que se repete tem um `Alcance`. `Item.encerrar` e `Rotina.encerrar` guardam o último dia em vez de apagar, e é isso que mantém o passado na Agenda. `excluir` devolve um `Runnable` que desfaz.
+- `Item.avisosContamAte` diz de que hora os avisos antes são descontados: a de parar em um lazer, a de sair com trajeto ou a de começar.
 - `PlanoDeItem.estreando` diz o primeiro dia do que é novo. Nada nasce no passado, e editar não muda o começo.
-- `PersonalizarDiaPort` muda uma data só: rotinas ligadas, itens fora do dia, horas e mudanças de data, tudo em `EscolhasDoDia` e em uma transação. Ele devolve as escolhas anteriores, e é com elas que a tela desfaz. Reorganizar e Feriado usam a mesma porta. Um feriado é só um dia marcado.
+- `PersonalizarDiaPort` muda uma data só: rotinas ligadas, itens fora do dia, horas e mudanças de data, tudo em `EscolhasDoDia` e em uma transação. Ele devolve as escolhas anteriores, e é com elas que a tela desfaz. Reorganizar e Feriado usam a mesma porta. Um `Feriado` é um dia marcado com um nome.
 - `Andamento` guarda o que vale para um dia. `FORA` tira o item dele sem contar como pulado.
 - `Ritmo` junta as horas em que começam a manhã e a noite e o intervalo das perguntas. Ele vem das preferências.
 - `Fase` diz em que ponto a decisão está, e a ordem da enumeração é a de quem aparece primeiro em Hoje.

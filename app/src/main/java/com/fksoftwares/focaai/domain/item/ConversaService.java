@@ -174,7 +174,12 @@ public final class ConversaService {
       case SONO:
         return sobreOTitulo(item, Texto.de(Frase.HORA_DE_DESACELERAR, hora), combinado);
       case LAZER:
-        return sobreOTitulo(item, Texto.de(Frase.FALTA_POUCO_PARA_PARAR, hora), combinado);
+        return sobreOTitulo(
+            item,
+            item.terminaEm(dia)
+                .map(fim -> Texto.de(Frase.FALTA_POUCO_PARA_PARAR, fim.toLocalTime()))
+                .orElse(falta(momento, minutos)),
+            combinado);
       case ACORDAR:
         return sobreOTitulo(
             item,
@@ -216,7 +221,7 @@ public final class ConversaService {
       case SONO:
         return sono(item, passo);
       case LAZER:
-        return lazer(item, passo);
+        return lazer(item, dia, passo);
       case ACORDAR:
         return sobreOTitulo(
             item,
@@ -455,7 +460,15 @@ public final class ConversaService {
         que(Frase.MAIS_10_MIN, Acao.EM_10_MIN));
   }
 
-  private Conversa lazer(Item item, Passo passo) {
+  private Conversa lazer(Item item, LocalDate dia, Passo passo) {
+    if (passo == Passo.ABERTURA)
+      return sobreOTitulo(
+          item,
+          item.terminaEm(dia)
+              .map(fim -> Texto.de(Frase.CHEGOU_A_HORA_ATE, fim.toLocalTime()))
+              .orElse(Texto.de(Frase.CHEGOU_A_HORA)),
+          que(Frase.JA_COMECEI, Acao.VOU_AGORA),
+          que(Frase.PULAR_HOJE, Acao.PULAR));
     return sobreOTitulo(
         item,
         Texto.de(passo == Passo.PERGUNTA ? Frase.CONSEGUIU_PARAR : Frase.HORA_DE_PARAR),

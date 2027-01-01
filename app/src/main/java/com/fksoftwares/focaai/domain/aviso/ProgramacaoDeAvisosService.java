@@ -181,6 +181,7 @@ public final class ProgramacaoDeAvisosService {
       case ALARME_ANTES:
       case DIA_SEGUINTE:
       case SAIR:
+      case FIM:
         return Intensidade.ALARME;
       case ABERTURA:
         return tipo.tocaNaHora() ? Intensidade.ALARME : Intensidade.LEMBRETE;

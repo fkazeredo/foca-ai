@@ -6,6 +6,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import com.fksoftwares.focaai.Leitura;
+import com.fksoftwares.focaai.domain.item.Detalhes;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
@@ -30,6 +31,14 @@ public class AntesDeAgirTest {
             .quando(Quando.em(c.agora.toLocalDate(), hora)));
   }
 
+  private Id jogoAteAsOnze() {
+    return c.app.itens.salvar(
+        null,
+        PlanoDeItem.de(TipoDeItem.LAZER, new Titulo("Jogo"))
+            .quando(Quando.em(c.agora.toLocalDate(), LocalTime.of(10, 30)))
+            .com(Detalhes.nenhum().durando(30)));
+  }
+
   private List<String> botoes() {
     return c.ultima().respostas().stream()
         .map(resposta -> Leitura.ler(resposta.rotulo()))
@@ -50,7 +59,7 @@ public class AntesDeAgirTest {
 
   @Test
   public void oSegundoPedidoDeTempoAbreARegraESemExcecaoOBotaoSome() {
-    var jogo = anotar(TipoDeItem.LAZER, "Jogo", LocalTime.of(11, 0));
+    var jogo = jogoAteAsOnze();
     c.ate(LocalTime.of(11, 0));
     assertFalse(temRegra("Mais 10 min"));
     c.tocar("Mais 10 min");
@@ -71,7 +80,7 @@ public class AntesDeAgirTest {
 
   @Test
   public void seguirARegraDoLazerJaEncerraOLazer() {
-    var jogo = anotar(TipoDeItem.LAZER, "Jogo", LocalTime.of(11, 0));
+    var jogo = jogoAteAsOnze();
     c.app.antesDeAgir.passar(impulso(Momento.LAZER, jogo));
     c.app.antesDeAgir.seguir(impulso(Momento.LAZER, jogo));
     assertFalse(c.app.itens.buscar(jogo).orElseThrow().aberto(c.agora.toLocalDate()));

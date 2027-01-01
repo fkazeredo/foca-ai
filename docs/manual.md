@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 1.10.0.
+Este manual descreve a versão 2.0.0.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -57,11 +57,11 @@ Almoço, academia e outros treinos já vêm com 1 hora. Café da manhã e jantar
 
 ### De madrugada
 
-Debaixo de qualquer hora existe a caixa **De madrugada, no fim do dia**. Ela serve para o que você faz depois da meia-noite, mas que para você ainda é o mesmo dia.
+Debaixo de uma hora entre 0:00 e 12:59 existe a caixa **De madrugada, no fim do dia**. À tarde e à noite ela não aparece. Ela serve para o que você faz depois da meia-noite, mas que para você ainda é o mesmo dia.
 
 - Marcada, o item pertence ao dia escolhido, aparece no fim dele e toca na madrugada seguinte. Um item de sexta à 1:00 toca quando o calendário já diz sábado. Uma frase abaixo da caixa mostra o dia e a hora em que vai tocar.
 - Desmarcada, vale o calendário: sexta à 1:00 é o começo da sexta.
-- Vale para qualquer tipo e qualquer hora. Com mais de um horário, cada um tem a sua caixa.
+- Vale para qualquer tipo. Com mais de um horário, cada um tem a sua caixa.
 - Em **Hora de dormir** e dentro das rotinas, o app pode trazer a caixa já marcada quando a hora é antes de **Acordar**. É só uma sugestão: desmarque se não for o caso.
 
 ## Os tipos
@@ -80,7 +80,7 @@ Debaixo de qualquer hora existe a caixa **De madrugada, no fim do dia**. Ela ser
 | Água, comida e pausa | Cuidar de mim | Cuidados simples ao longo do dia | Um ou mais horários |
 | Acordar | Cuidar de mim | Um alarme que volta até você levantar | A hora e os dias |
 | Hora de dormir | Cuidar de mim | Encerrar o dia com calma | A hora |
-| Lazer | Cuidar de mim | Jogo, série, rede social | A hora de parar |
+| Lazer | Cuidar de mim | Jogo, série, rede social | A hora de começar e a duração |
 | Lista | Para depois | Itens para marcar | Os itens |
 | Desejo | Para depois | Algo para comprar que pode esperar | Quanto custa e quando perguntar de novo |
 | Ideia | Para depois | Um registro para não esquecer | Só a descrição, se quiser |
@@ -163,7 +163,7 @@ Em um **Compromisso**, o app faz a conta de trás para a frente. Um dentista às
 | 13:00 | Alarme: hora de sair. Depois, o app pergunta se você já saiu |
 | 15:00 | Notificação e alarme, se você ainda não respondeu |
 
-Com trajeto, **Notificação antes** e **Alarme antes** contam para a hora de **sair**. Sem trajeto, contam para a hora de começar. Se a conta cair no dia anterior, os avisos chegam no dia anterior.
+Com trajeto, **Notificação antes** e **Alarme antes** contam para a hora de **sair**. Em um **Lazer** com duração, contam para a hora de **parar**. Nos outros casos, contam para a hora de começar. Se a conta cair no dia anterior, os avisos chegam no dia anterior.
 
 ### As perguntas
 
@@ -179,7 +179,8 @@ As respostas estão na própria notificação. Quase sempre dá para resolver se
 | Esperando alguém | Já tive resposta, Já cobrei ou Esperar mais | Pergunta à noite |
 | Remédio | Confirmar, Em 10 min ou Pular hoje | Pede a confirmação, sem mandar repetir |
 | Acordar | Já levantei ou Mais 10 min | O alarme toca de novo a cada 5 minutos, por até 30 |
-| Água, comida e pausa, Hora de dormir e Lazer | Já fiz ou mais tempo | Pergunta uma vez, 10 minutos depois |
+| Água, comida e pausa e Hora de dormir | Já fiz ou mais tempo | Pergunta uma vez, 10 minutos depois |
+| Lazer | Toca para começar e, no fim da duração, para parar: Já parei ou Mais 10 min | Pergunta uma vez, 10 minutos depois da hora de parar |
 | Marco do dia e Desejo | Avisa | Não insiste |
 
 **Agora não** pergunta quando avisar de novo. Se você já adiou antes, o app pergunta o que está impedindo e sugere um passo menor.
@@ -278,8 +279,11 @@ Em **Histórico**, ficam o tempo de foco, o que foi feito, iniciado, adiado, pul
 ### Feriado ou folga
 
 1. Em **Agenda**, escolha o dia e toque em **Marcar como feriado**. O dia de hoje também pode ser marcado em **Reorganizar o dia**.
-2. Responda a **Alterar os itens deste dia?** Com **Não**, o dia só fica marcado e os avisos continuam iguais. Com **Sim**, aparece a mesma lista de **Reorganizar o dia**, com atalhos para usar as rotinas de sábado ou de domingo.
-3. Toque em **Marcar como feriado**.
+2. Em **Qual feriado ou folga?**, escreva o nome, como "Ano Novo".
+3. Responda a **Alterar os itens deste dia?** Com **Não**, o dia só fica marcado e os avisos continuam iguais. Com **Sim**, aparece a mesma lista de **Reorganizar o dia**, com atalhos para usar as rotinas de sábado ou de domingo.
+4. Toque em **Marcar como feriado**.
+
+No dia, o nome aparece no alto de **Hoje**. Ele também fica na **Agenda** e no **Histórico**, junto do que aconteceu naquele dia. Para trocar o nome, toque nele.
 
 O que não é de rotina, como um dentista, continua marcado até você tirar. Se um remédio for ficar sem lembrete nesse dia, o app diz qual antes de você confirmar.
 
@@ -292,7 +296,7 @@ Para voltar atrás, abra o feriado e toque em **Desmarcar feriado**. As rotinas,
 Uma rotina é um conjunto com nome e dias. Dentro dela cabe qualquer tipo com hora, e também tarefas e lembretes sem hora.
 
 1. Em **Rotinas**, toque em **Nova rotina**.
-2. Dê um nome e escolha os dias: segunda a sexta, todo dia, alguns dias ou só quando você ligar.
+2. Dê um nome. Em **Com dias**, escolha segunda a sexta, todo dia ou alguns dias. Em **Sem dias**, não há o que escolher.
 3. Em **O que faz parte**, escreva o que acontece e a hora, como "Almoço das 12h às 13h", e confirme. Ou toque em uma das sugestões, como **Academia**, e escolha a hora. Repita para cada item.
 4. Toque em um item para mudar o tipo, a hora, a duração ou como ele avisa.
 5. Toque em **Salvar rotina**. Nada é gravado antes disso.
@@ -304,7 +308,8 @@ Várias rotinas podem valer no mesmo dia. Separar ajuda: em um feriado, **Trabal
 - A lista segue a ordem do seu dia. Acordar às 8:00 vem primeiro. Dormir às 3:00, com a caixa **De madrugada, no fim do dia**, vem por último.
 - Uma rotina nova começa no dia em que foi criada. De madrugada, ela não chama para a noite que está acabando. **Remédio** é a exceção: vale já na próxima hora.
 - Editar uma rotina não muda o dia em que ela começou.
-- **Só quando eu ligar** cria uma rotina sem dia fixo, como a de uma viagem. Ela entra no dia que você escolher, em **Reorganizar o dia** ou ao marcar um feriado, e vale só nele.
+- Uma rotina **Sem dias** não toca sozinha. Ela fica guardada, com os itens que você puser nela, e entra no dia que você escolher, em **Reorganizar o dia** ou ao marcar um feriado. Serve para uma viagem ou um dia de descanso.
+- **Importar de outra rotina** copia os itens que você marcar. Mudar a cópia não muda a original. Se as duas rotinas valerem no mesmo dia, o que elas têm igual avisa duas vezes.
 - A chave ao lado do nome liga ou desliga a rotina **só hoje**.
 - **Pular só hoje**, na tela do item, tira um dia sem mudar a rotina.
 - Ao excluir uma rotina, escolha **De hoje em diante**, que deixa na Agenda o que passou, ou **Todos os dias**. O que se repete nela vai junto, o histórico fica e dá para desfazer. Tirar um item da rotina vale de hoje em diante.
@@ -557,6 +562,11 @@ O widget mostra o próximo objetivo, com botões para anotar e para Decidir com 
 ## Vindo de outra versão
 
 Da 1.6.0 em diante, instale por cima: os seus dados continuam no app.
+
+Ao atualizar para a 2.0.0:
+
+- O feriado marcado em 1º de janeiro vira **Ano Novo**. Os outros aparecem como **Feriado** até você tocar neles e dizer qual é.
+- Um **Lazer** guardava só a hora de parar, e ela continua a mesma. O começo fica uma hora antes, e você ajusta se quiser.
 
 Da 1.10.0 em diante, a caixa **De madrugada, no fim do dia** já vem marcada no que estava em uma rotina antes das 4:00, menos **Acordar**. Assim, tudo continua tocando na mesma hora.
 

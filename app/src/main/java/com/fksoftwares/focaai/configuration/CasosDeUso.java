@@ -92,7 +92,8 @@ public final class CasosDeUso {
             p.relogio);
     replanejar = new ReplanejarDiaUseCase(itens, p.rotinas, p.relogio);
     ajuda = new ConsultarAjudaUseCase(hoje, replanejar, p.vocabulario);
-    historico = new ConsultarHistoricoUseCase(p.historico, p.itens, p.arquivo, p.textos);
+    historico = new ConsultarHistoricoUseCase(
+            p.historico, p.itens, p.feriados, p.relogio, p.arquivo, p.textos);
     relatorio =
         new ConsultarRelatorioUseCase(
             dias,

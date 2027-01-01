@@ -35,7 +35,6 @@ private enum class Dias {
     TODOS,
     UTEIS,
     ESCOLHIDOS,
-    QUANDO_LIGAR,
 }
 
 /** Na rota, diz que o formulário começa com os dados da rotina e salva outra. */
@@ -57,11 +56,17 @@ fun RotinaForm(ambiente: Ambiente, navegador: Navegador, id: String?, duplicar: 
         ambiente,
         navegador,
         rotina,
-        tudo.itens.filter { rotina != null && it.plano().rotina().orElse(null) == rotina.id() },
+        tudo.itens.filter { rotina?.tem(it) == true },
         cadastro,
         duplicar,
+        tudo.rotinas
+            .filter { duplicar || it.id().valor() != id }
+            .associateWith { outra -> tudo.itens.filter { outra.tem(it) } }
+            .filterValues { it.isNotEmpty() },
     )
 }
+
+private fun Rotina.tem(item: Item) = item.plano().rotina().orElse(null) == id()
 
 @Composable
 private fun Montagem(
@@ -71,6 +76,7 @@ private fun Montagem(
     atuais: List<Item>,
     cadastro: Cadastro,
     duplicar: Boolean,
+    outras: Map<Rotina, List<Item>>,
 ) {
     val original = rotina?.nome()?.texto().orEmpty()
     val nomeInicial = if (duplicar) t(R.string.x_copia, original) else original
@@ -85,9 +91,8 @@ private fun Montagem(
     var itens by
         rememberSaveable(saver = Rascunho.listaSalva(cadastro.vocabulario)) {
             mutableStateOf(
-                atuais.map { item ->
-                    val rascunho = Rascunho.de(item, cadastro.vocabulario)
-                    rascunho.rotina = NESTA_ROTINA
+                atuais.map {
+                    val rascunho = nestaRotina(it, cadastro.vocabulario)
                     if (duplicar) rascunho.duplicar() else rascunho
                 }
             )
@@ -163,6 +168,10 @@ private fun Montagem(
             sugestao = it
             editando = itens.size
         }
+        if (outras.isNotEmpty())
+            ImportarDeOutraRotina(outras) { escolhidos ->
+                itens = itens + escolhidos.map { nestaRotina(it, cadastro.vocabulario).duplicar() }
+            }
         if (falta != null) Apoio(t(R.string.escolha_a_hora_de_x_para, falta.titulo()))
         ItensDaRotina(itens, { itens = itens - it }) { editando = itens.indexOf(it) }
         if (rotina != null && !duplicar)
@@ -204,6 +213,9 @@ private fun DiasEmComum(original: Rotina, codigo: String?) {
 private fun diasDa(dias: Recorrencia): Set<DayOfWeek> =
     if (dias.todoDia()) DayOfWeek.entries.toSet() else dias.dias()
 
+private fun nestaRotina(item: Item, vocabulario: Vocabulario) =
+    Rascunho.de(item, vocabulario).apply { rotina = NESTA_ROTINA }
+
 private fun novoItem(texto: String, vocabulario: Vocabulario) =
     Rascunho(vocabulario).apply {
         this.texto = texto
@@ -220,10 +232,19 @@ private fun EscolhaDosDias(codigo: String?, aoMudar: (String) -> Unit) {
     val uteis = Recorrencia.diasUteis().codigo()
     var escolhendo by rememberSaveable { mutableStateOf(false) }
     val atual = codigo?.let { Recorrencia.de(it) }
+    val semDias = atual?.repete() == false
+    Segmentos(listOf(false to t(R.string.com_dias), true to t(R.string.sem_dias)), semDias) { sem ->
+        if (sem != semDias) aoMudar(if (sem) Recorrencia.nenhuma().codigo() else uteis)
+    }
+    if (semDias) {
+        Apoio(
+            t(R.string.nao_toca_sozinha_fica_guardada_para)
+        )
+        return
+    }
     val escolha =
         when {
             atual == null -> Dias.ESCOLHIDOS
-            !atual.repete() -> Dias.QUANDO_LIGAR
             atual.todoDia() -> Dias.TODOS
             codigo == uteis && !escolhendo -> Dias.UTEIS
             else -> Dias.ESCOLHIDOS
@@ -235,18 +256,12 @@ private fun EscolhaDosDias(codigo: String?, aoMudar: (String) -> Unit) {
             Opcao(Dias.UTEIS, t(R.string.segunda_a_sexta)),
             Opcao(Dias.TODOS, t(R.string.todo_dia)),
             Opcao(Dias.ESCOLHIDOS, t(R.string.escolher_os_dias)),
-            Opcao(
-                Dias.QUANDO_LIGAR,
-                t(R.string.so_quando_eu_ligar),
-                t(R.string.fica_desligada_ate_voce_ligar_na),
-            ),
         ),
         escolha,
     ) {
         escolhendo = it == Dias.ESCOLHIDOS
         when (it) {
             Dias.TODOS -> aoMudar(Recorrencia.diaria().codigo())
-            Dias.QUANDO_LIGAR -> aoMudar(Recorrencia.nenhuma().codigo())
             Dias.UTEIS -> aoMudar(uteis)
             Dias.ESCOLHIDOS -> if (atual?.dias()?.isEmpty() == true) aoMudar(uteis)
         }

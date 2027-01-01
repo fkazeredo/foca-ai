@@ -139,7 +139,9 @@ private fun VemAi(
         if (tamanho == Tamanho.MES) item(key = "mes") { GradeDoMes(dias, dia) { dia = it } }
         else item(key = "semana") { FaixaDaSemana(dias, dia) { dia = it } }
         if (tamanho != Tamanho.SEMANA && aberto != null)
-            item(key = "feriado") { LinhaDoFeriado(aberto.data(), aberto.feriado(), navegador) }
+            item(key = "feriado") {
+                LinhaDoFeriado(aberto.data(), aberto.feriado().orElse(null), navegador)
+            }
         if (tamanho == Tamanho.SEMANA) semana(dias, navegador)
         else if (aberto != null) diaAberto(aberto, tamanho, navegador)
     }
@@ -179,12 +181,13 @@ private fun LazyListScope.diaAberto(dia: Dia, tamanho: Tamanho, navegador: Naveg
 }
 
 private fun LazyListScope.semana(dias: List<Dia>, navegador: Navegador) {
-    dias.filter { it.itens().isNotEmpty() }.forEach { dia ->
+    dias.filter { it.itens().isNotEmpty() || it.feriado().isPresent }.forEach { dia ->
         item(key = "titulo-${dia.data()}") {
             val data = dia.data().curto()
-            Secao(if (dia.feriado()) t(R.string.x_feriado, data) else data)
+            Secao(dia.feriado().orElse(null)?.let { "$data, ${it.chamado()}" } ?: data)
         }
-        item(key = "dia-${dia.data()}") { ListaDoDia(dia, navegador) }
+        if (dia.itens().isNotEmpty())
+            item(key = "dia-${dia.data()}") { ListaDoDia(dia, navegador) }
     }
     if (dias.isNotEmpty() && dias.all { it.itens().isEmpty() })
         item(key = "semana-livre") { Apoio(t(R.string.nada_marcado_nesta_semana)) }

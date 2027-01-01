@@ -74,7 +74,6 @@
     <string name="minutos">%1$s min</string>
     <string name="todo_ano">Todo ano</string>
     <string name="segunda_a_sexta">Segunda a sexta</string>
-    <string name="so_quando_eu_ligar">Só quando eu ligar</string>
     <string name="inicio_curto">Início curto</string>
     <string name="pomodoro">Pomodoro</string>
     <string name="flowtime">Flowtime</string>
@@ -190,14 +189,10 @@
     <string name="salvo">Salvo</string>
     <string name="escolha_a_hora">Escolha a hora</string>
     <string name="trocar_o_tipo">Trocar o tipo</string>
-    <string name="hora">Hora</string>
-    <string name="a_que_horas">A que horas?</string>
     <string name="valor">Valor</string>
     <string name="vence_em">Vence em</string>
     <string name="lembrar_de_cobrar_em">Lembrar de cobrar em</string>
     <string name="horario">Horário</string>
-    <string name="quero_dormir_as">Quero dormir às</string>
-    <string name="parar_as">Parar às</string>
     <string name="itens">Itens</string>
     <string name="adicionar_item">Adicionar item</string>
     <string name="perguntar_de_novo">Perguntar de novo</string>
@@ -209,7 +204,6 @@
     <string name="prazo">Prazo</string>
     <string name="fica_entre_as_primeiras_do_dia">Fica entre as primeiras do dia.</string>
     <string name="aparece_depois_das_outras">Aparece depois das outras.</string>
-    <string name="comeca_as">Começa às</string>
     <string name="tempo_para_se_arrumar">Tempo para se arrumar</string>
     <string name="nenhum">Nenhum</string>
     <string name="depois_de_x">Depois de %1$s</string>
@@ -349,7 +343,6 @@
     <string name="escolha_a_hora_de_x_para">Escolha a hora de %1$s para salvar.</string>
     <string name="excluir_rotina">Excluir rotina</string>
     <string name="escolher_os_dias">Escolher os dias</string>
-    <string name="fica_desligada_ate_voce_ligar_na">Fica desligada até você ligar, na aba Rotinas.</string>
     <string name="escreva_o_que_acontece_e_a">Escreva o que acontece e a hora. Exemplo: Almoço das 12h às 13h.</string>
     <string name="toque_em_um_item_para_mudar">Toque em um item para mudar o tipo, a hora ou como ele avisa.</string>
     <string name="adicionar_item_e_hora">Adicionar item e hora</string>
@@ -439,7 +432,6 @@
     <string name="acordar">Acordar</string>
     <string name="o_alarme_volta_a_tocar_ate">O alarme volta a tocar até você dizer que levantou.</string>
     <string name="ja_levantei">Já levantei</string>
-    <string name="acordar_as">Acordar às</string>
     <string name="na_hora_com_notificacao_e_alarme">Na hora, com notificação e alarme</string>
     <string name="o_alarme_toca_de_novo">O alarme toca de novo</string>
     <string name="inicio_curto_explicado">5 minutos para começar. No fim, você decide se continua.</string>
@@ -811,12 +803,10 @@
     <string name="x_na_madrugada_seguinte">depois da meia-noite</string>
     <string name="feriado_marcado">Feriado marcado</string>
     <string name="no_dia_a_notificacao_e_o">No dia, a notificação e o alarme sempre tocam, na hora escolhida.</string>
-    <string name="x_feriado">%1$s, feriado</string>
     <string name="avisar_as">Avisar às</string>
     <string name="sem_resposta_o_alarme_toca_de">Sem resposta, o alarme toca de novo no dia seguinte.</string>
     <string name="feriado">Feriado</string>
     <string name="marcar_como_feriado">Marcar como feriado</string>
-    <string name="toque_para_mudar_ou_desmarcar">Toque para mudar ou desmarcar</string>
     <string name="ou_folga_voce_escolhe_se_as">Você escolhe se os itens do dia mudam</string>
     <string name="mudar_as_coisas_deste_dia">Alterar os itens deste dia?</string>
     <string name="nao">Não</string>
@@ -884,4 +874,15 @@
     <string name="todos_os_dias">Todos os dias</string>
     <string name="os_dias_que_passaram_tambem_saem">Os dias que passaram também saem da Agenda. O histórico fica.</string>
     <string name="de_hoje_em_diante">De hoje em diante</string>
+    <string name="sem_dias">Sem dias</string>
+    <string name="toque_para_dizer_qual_e">Toque para dizer qual é</string>
+    <string name="feriado_toque_para_mudar_ou_desmarcar">Feriado. Toque para mudar ou desmarcar.</string>
+    <string name="qual_feriado_ou_folga">Qual feriado ou folga?</string>
+    <string name="importar_de_outra_rotina">Importar de outra rotina</string>
+    <string name="os_itens_sao_copiados_mudar_aqui">Os itens são copiados. Mudar aqui não muda a outra rotina.</string>
+    <string name="importar">Importar</string>
+    <string name="com_dias">Com dias</string>
+    <string name="nao_toca_sozinha_fica_guardada_para">Não toca sozinha. Fica guardada para você usar quando quiser, em Reorganizar o dia ou ao marcar um feriado.</string>
+    <string name="a_notificacao_e_o_alarme_antes_2">A notificação e o alarme antes contam para a hora de parar.</string>
+    <string name="hora_de_parar_com_alarme">Hora de parar, com alarme</string>
 </resources>

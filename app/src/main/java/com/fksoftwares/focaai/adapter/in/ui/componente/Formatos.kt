@@ -109,4 +109,4 @@ fun Recorrencia.texto(): String =
 
 /** Uma rotina sem dias só acontece quando a pessoa liga. */
 @Composable
-fun Recorrencia.daRotina(): String = if (repete()) texto() else t(R.string.so_quando_eu_ligar)
+fun Recorrencia.daRotina(): String = if (repete()) texto() else t(R.string.sem_dias)

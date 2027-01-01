@@ -13,6 +13,7 @@ import com.fksoftwares.focaai.application.port.out.TransacaoPort;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.shared.Feriado;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -52,7 +53,7 @@ public final class PersonalizarDiaUseCase implements PersonalizarDiaPort {
         rotinas.todas().stream()
             .filter(rotina -> !rotina.terminou(dia))
             .collect(Collectors.toList());
-    return new DiaAberto(dia, feriados.todos().contains(dia), ativas, itens.todos());
+    return new DiaAberto(dia, feriados.em(dia).orElse(null), ativas, itens.todos());
   }
 
   @Override
@@ -61,7 +62,7 @@ public final class PersonalizarDiaUseCase implements PersonalizarDiaPort {
     transacao.executar(
         () -> {
           escolhas.mudancas().forEach(this::mudarDeDia);
-          marcar(dia, escolhas.feriado());
+          escolhas.feriado().ifPresentOrElse(this::marcar, () -> feriados.excluir(dia));
           for (var rotina : rotinas.todas()) {
             rotina.ligarEm(dia, escolhas.rotinas().contains(rotina.id()));
             rotinas.salvar(rotina);
@@ -71,7 +72,7 @@ public final class PersonalizarDiaUseCase implements PersonalizarDiaPort {
         });
     avisos.programar();
     return new EscolhasDoDia(
-        antes.feriado(),
+        antes.feriado().orElse(null),
         antes.rotinas(),
         antes.fora(),
         antes.horas(),
@@ -110,8 +111,8 @@ public final class PersonalizarDiaUseCase implements PersonalizarDiaPort {
   }
 
   @Override
-  public void marcarFeriado(LocalDate dia) {
-    transacao.executar(() -> marcar(dia, true));
+  public void marcarFeriado(Feriado feriado) {
+    transacao.executar(() -> marcar(feriado));
   }
 
   @Override
@@ -127,19 +128,16 @@ public final class PersonalizarDiaUseCase implements PersonalizarDiaPort {
               item.comoDeCostume(dia);
               itens.salvar(item);
             }
-          marcar(dia, false);
+          feriados.excluir(dia);
         });
     avisos.programar();
   }
 
-  private void marcar(LocalDate dia, boolean sim) {
-    if (feriados.todos().contains(dia) == sim) return;
-    if (!sim) {
-      feriados.excluir(dia);
-      return;
-    }
-    feriados.salvar(dia);
+  private void marcar(Feriado feriado) {
+    if (feriados.em(feriado.dia()).equals(Optional.of(feriado))) return;
+    feriados.salvar(feriado);
     historico.registrar(
-        Registro.de(TipoDeRegistro.FERIADO, "", relogio.agora()).doDia(dia));
+        Registro.de(TipoDeRegistro.FERIADO, feriado.nome(), relogio.agora())
+            .doDia(feriado.dia()));
   }
 }
