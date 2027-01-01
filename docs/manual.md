@@ -1,10 +1,10 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 1.5.0.
+Este manual descreve a versão 1.6.0.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
-Para ler aqui no app, abra a aba **Apoio**, toque em **Ajustes** e depois em **Manual**.
+Para ler aqui no app, toque na engrenagem, no alto de qualquer aba, depois em **Ajuda** e em **Manual**.
 
 ## Onde está cada coisa
 
@@ -12,11 +12,13 @@ Para ler aqui no app, abra a aba **Apoio**, toque em **Ajustes** e depois em **M
 | --- | --- |
 | Hoje | O que fazer agora, o que vem depois, o que falta confirmar e a decisão que espera por você |
 | Agenda | **Próximos**, com dia, semana e mês, e **Histórico**, com o que já aconteceu |
-| Apoio | **Decidir com calma**, **Modo Rua**, suas regras, decisões anteriores, ideias e **Ajustes** |
+| Apoio | **O que você precisa agora?**, **Decidir com calma**, **Modo Rua**, suas regras e decisões anteriores |
 | Tudo | O que está em aberto, dividido por grupo e por tipo. Só aparecem os tipos que têm algo |
 | Rotinas | O que se repete, com os dias em que vale e os itens de cada rotina |
 
 O botão **Anotar**, amarelo, no canto de baixo, está em todas as abas e serve para qualquer coisa nova.
+
+A engrenagem, no alto das cinco abas, abre **Ajustes**.
 
 O foco não tem aba. **Começar**, em uma tarefa, abre a escolha da técnica e depois o foco.
 
@@ -102,11 +104,12 @@ Tudo o que tem hora avisa três vezes:
 
 | Aviso | Quando | Dá para mudar? |
 | --- | --- | --- |
-| Notificação antes | 10 minutos antes | Sim, em cada item. Também dá para tirar |
-| Alarme antes | 5 minutos antes | Sim, em cada item. Também dá para tirar |
+| Notificação antes | 10 minutos antes | Sim, em cada item e em Ajustes. Também dá para tirar |
+| Alarme antes | 5 minutos antes | Sim, em cada item e em Ajustes. Também dá para tirar |
 | Na hora | Na hora escolhida, com notificação e alarme | Não. Os dois sempre tocam |
 
 - Em um **Compromisso** com trajeto, os avisos antes contam para a hora de sair. Na hora de começar, os dois tocam de novo se você ainda não respondeu.
+- Ao mudar os avisos de um item, **Usar sempre assim** passa a valer para os próximos. Os que já existem ficam como estão.
 - **Acordar**, **Marco do dia** e **Água, comida e pausa** nascem sem aviso antes. Se quiser, ligue a notificação ou o alarme antes em cada item.
 - Se você responde **Combinado** à notificação de antes, o alarme de antes não toca. O da hora toca sempre.
 - **Conta**, **Data especial**, **Desejo** e **Esperando alguém** têm só o dia. Eles chegam como notificação, sem alarme.
@@ -116,7 +119,7 @@ O alarme abre em tela cheia e toca até você responder ou parar o som. Parar o 
 
 O que está em **Sem hora** não avisa. Espera em Hoje.
 
-O som do alarme é escolhido em **Ajustes**, entre os sons do próprio celular.
+O som do alarme é escolhido em **Ajustes**, em **Avisos e alarmes**, entre os sons do próprio celular.
 
 ### As perguntas
 
@@ -127,13 +130,15 @@ As respostas estão na própria notificação. Quase sempre dá para resolver se
 | Tarefa | Começar, Preciso de ajuda ou Agora não | 10 minutos depois, pergunta se você deu o primeiro passo |
 | Lembrete e Hábito | Vou fazer agora, Já fiz ou Agora não | 10 minutos depois, pergunta se você conseguiu |
 | Compromisso | Avisa a hora de se arrumar, a de sair e a de começar | 5 minutos depois da saída, pergunta se você já saiu |
-| Conta e Data especial | Avisa na véspera e no dia, às 9:00 | Pergunta às 19:00 |
+| Conta e Data especial | Avisa na véspera e no dia, de manhã | Pergunta à noite |
 | Remédio | Confirmar, Em 10 min ou Pular hoje | Pede a confirmação, sem mandar repetir |
 | Acordar | Já levantei ou Mais 10 min | O alarme toca de novo a cada 5 minutos, por até 30 |
 | Água, comida e pausa, Hora de dormir e Lazer | Já fiz ou mais tempo | Pergunta uma vez, 10 minutos depois |
 | Marco, Desejo e Esperando alguém | Avisa | Não insiste |
 
 **Agora não** pergunta quando avisar de novo. Se você já adiou antes, o app pergunta o que está impedindo e sugere um passo menor.
+
+Quando uma regra sua vale para a resposta, o botão abre o app com a regra. Veja **Minhas regras**.
 
 Em **Remédio**, **Não lembro** não manda tomar. A tela diz para conferir antes e, na dúvida, não repetir.
 
@@ -145,7 +150,7 @@ Tarefa, lembrete, hábito, remédio e a hora de sair para um compromisso voltam 
 2. pergunta em uma janela por cima do que você estiver usando;
 3. deixa a notificação na barra, sem tocar.
 
-O intervalo é de 10 minutos, ou de 5 na hora de sair. Tarefas e lembretes de um dia só ganham mais uma chance às 19:00. Respondeu, ele para na hora. A tela de cada item mostra todos os horários em **Horários dos avisos**.
+De fábrica, o intervalo é de 10 minutos. O intervalo e a quantidade mudam em **Ajustes**, em **Avisos e alarmes**. Na hora de sair, o intervalo é de 5 minutos. Tarefas e lembretes de um dia só ganham mais uma chance à noite. A hora em que começam a sua manhã e a sua noite fica em **Ajustes**, em **Meu dia**: 9:00 e 19:00, de fábrica. Respondeu, ele para na hora. A tela de cada item mostra todos os horários em **Horários dos avisos**.
 
 A janela precisa da permissão **Aparecer sobre outros apps**. Sem ela, ou com o celular bloqueado, a pergunta vem como notificação.
 
@@ -155,11 +160,11 @@ A janela precisa da permissão **Aparecer sobre outros apps**. Sem ela, ou com o
 - Durante um compromisso com duração, a hora de cada item toca normalmente. As perguntas de depois esperam ele acabar, menos as de remédio e de Acordar.
 - Durante o foco, a própria tarefa não chama.
 - Voltar depois de dias não traz uma fila de avisos antigos.
-- Em **Ajustes**, desligue **Mostrar o nome nos avisos** para a notificação não dizer do que se trata.
+- Em **Ajustes**, em **Privacidade e backup**, desligue **Mostrar o nome nos avisos** para a notificação não dizer do que se trata.
 
 ### O que pode impedir um aviso
 
-- **Permissão desligada:** Ajustes mostra o que falta e o botão para permitir.
+- **Permissão desligada:** **Avisos e alarmes**, em Ajustes, mostra o que falta e o botão para permitir.
 - **Não Perturbe:** a notificação fica em silêncio. O alarme costuma passar, a menos que esteja bloqueado no aparelho.
 - **Celular desligado:** nada toca. Ao ligar, o app refaz os avisos que ainda estão por vir.
 
@@ -182,11 +187,11 @@ Abaixo dele:
 - **Amanhã:** o que foi marcado para o dia seguinte.
 - **Reorganizar o dia:** mostra o tempo que sobrou e deixa você decidir o resto, um por um. Diz também quantos itens ficaram de outros dias.
 
-Logo abaixo do cartão azul pode aparecer uma decisão, uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. A resposta é dada ali mesmo. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**.
+Logo abaixo do cartão azul pode aparecer uma decisão, uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. A resposta é dada ali mesmo. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**. Quando não há decisão, pode aparecer ali uma sugestão de regra.
 
 Toque no círculo à esquerda para concluir. Toque no nome para abrir.
 
-O **Modo Essencial**, em Ajustes, deixa só o que tem hora, o que você escolheu fazer primeiro, o que está no prazo e o que tem consequências se for adiado.
+**Estou com pouca energia**, em **Apoio**, deixa só o que tem hora, o que você escolheu fazer primeiro, o que está no prazo e o que tem consequências se for adiado. No dia seguinte, tudo volta sozinho.
 
 ## Agenda
 
@@ -240,7 +245,7 @@ A técnica pode ser escolhida em quatro momentos:
 - **ao criar a tarefa**, em **Como dividir o tempo**;
 - **ao começar**, na tela que abre antes do foco;
 - **durante o foco**, em **Mudar a técnica**. O tempo já feito fica no histórico;
-- **em Ajustes**, como padrão de quem não tem uma própria. De fábrica é o Início curto.
+- **em Ajustes**, em **Foco**, como padrão de quem não tem uma própria. De fábrica é o Início curto.
 
 Durante o foco:
 
@@ -261,6 +266,26 @@ Fica dentro da tarefa e no cartão azul de Hoje. Serve para quando você quer co
 
 **Outro passo** troca a sugestão. **Escrever o meu** deixa você escolher.
 
+## Apoio
+
+**O que você precisa agora?** usa o que já está no seu dia. Cada opção leva a uma ação em até dois toques.
+
+| Opção | O que acontece |
+| --- | --- |
+| Começar | Abre o foco de 5 minutos já no primeiro passo da tarefa que vem primeiro |
+| Escolher | Mostra quais tarefas cabem no tempo livre. A que você tocar passa a vir primeiro hoje |
+| Retomar | Volta para a tarefa que você deixou pela metade, com a anotação de onde parou. Também guarda o que distraiu você |
+| Reorganizar | Muda de dia o que não cabe. À noite, mostra primeiro o que já está marcado para amanhã |
+
+**Escolher** e **Retomar** só aparecem quando há o que escolher ou retomar. Em **Mais opções**:
+
+- **Estou com pouca energia:** Hoje mostra só o essencial até o dia seguinte.
+- **Não consigo parar:** mostra o foco e o lazer que estão abertos e encerra tudo de uma vez.
+- **Preciso descansar:** marca uma pausa com hora para voltar. O app chama você no fim.
+- **Fiquei dias fora:** abre o que ficou para trás, para você decidir um por um.
+
+Mais abaixo ficam **Decidir com calma**, **Modo Rua**, **Minhas regras** e **Decisões**.
+
 ## Decidir com calma
 
 Fica em **Apoio**, no Modo Rua, no widget e nos atalhos do ícone. Serve para o momento antes de agir por impulso.
@@ -272,7 +297,12 @@ Fica em **Apoio**, no Modo Rua, no widget e nos atalhos do ícone. Serve para o 
 | Responder no calor do momento | Uma mensagem que irritou você |
 | Desistir ou mudar algo decidido | Cancelar um plano que foi feito com calma |
 
-Primeiro vêm os fatos: o que é e quanto custa. Depois, uma pergunta por vez, com respostas prontas. A seta no alto desfaz a última resposta.
+Primeiro vêm os fatos: o que é e quanto custa. Depois, **Como você está agora?**
+
+- **Com raiva ou ansiedade** e **Com muita empolgação** abrem uma pausa de 2 minutos antes de qualquer outra coisa.
+- Se uma regra sua vale para o caso, ela aparece em seguida, com um botão para cumprir o combinado e outro para **Pensar com as perguntas**.
+
+As perguntas vêm uma por vez, com respostas prontas. A seta no alto desfaz a última resposta.
 
 ### O que o app responde
 
@@ -297,36 +327,77 @@ Um exemplo, com um fone de R$ 850 descoberto hoje, com outro que funciona, sem p
 
 ### O que dá para escolher
 
-- **Esperar até amanhã:** o app pergunta o que você vai fazer se a vontade voltar e guarda o plano com os seus motivos. No fim da espera, mostra tudo e pergunta se você ainda quer. Com uma regra sua, a espera segue os dias dela. Uma resposta com prazo espera uma hora.
+- **Esperar até amanhã:** o app pergunta o que você vai fazer se a vontade voltar e guarda o plano com os seus motivos. No fim da espera, mostra tudo e pergunta se você ainda quer. Com uma regra sua, a espera segue o tempo dela. Uma resposta com prazo espera uma hora. O texto que você escreveu para responder alguém fica fechado até o fim da espera, e depois dá para copiar.
 - **Desistir:** entra no histórico como uma decisão tomada.
-- **Fazer mesmo assim:** nada é bloqueado. Se o app disse para esperar, ele pede o motivo por escrito.
+- **Fazer mesmo assim:** se o app disse para esperar, ele pede o motivo por escrito. Se uma regra sua vale, ela aparece antes.
 
 Três dias depois de fazer, às 19:00, o app pergunta se valeu a pena. **Ainda não sei** repete a pergunta uma vez. Com três ou mais respostas, o seu histórico passa a aparecer no resultado.
 
 Quem responde **Não estou bem** não recebe mais perguntas. A tela oferece guardar a decisão para o dia seguinte, fazer uma pausa, ligar para alguém de confiança ou para o CVV, no 188.
 
-### Minhas regras
+### De dentro de outro app
 
-Uma regra diz quanto tempo esperar antes de comprar: "Acima de R$ 200, esperar 1 dia". Crie em **Apoio**, em **Minhas regras**. Quando mais de uma serve, vale a de maior valor.
+- Em uma loja, compartilhe o produto e escolha **Pensar antes de comprar**. O nome já vem preenchido.
+- Em uma conversa, selecione o que escreveu e toque em **Esperar antes de enviar**. Alguns apps não mostram essa opção.
+- No painel rápido do celular, toque no bloco **Antes de agir**. Para incluir o bloco, abra **Minhas regras** e toque em **Adicionar ao painel rápido**.
 
-A regra aparece quando pode mudar uma decisão: no resultado de Decidir com calma, na compra em espera em Hoje e no Modo Rua. Depois da segunda compra que não valeu a pena, o app sugere criar uma, se você ainda não tem nenhuma.
+## Minhas regras
+
+Uma regra é um combinado feito com calma para a hora do impulso. Ela aparece quando o momento chega e tem quatro partes: quando vale, em que condição, o que você faz no lugar e quantas exceções cabem na semana.
+
+### As que já vêm com o app
+
+| Momento | Regra | Exceções | Vem |
+| --- | --- | --- | --- |
+| Comprar algo | Acima de R$ 200, esperar até o dia seguinte | 0 | Ligada |
+| Gastar além do combinado | Encerrar as compras e voltar | 0 | Ligada |
+| Responder no calor do momento | Esperar 30 minutos | 0 | Ligada |
+| Pedir mais tempo no lazer | Na segunda vez, parar, levantar e beber água | 2 | Ligada |
+| Pedir mais tempo antes de dormir | Na segunda vez, apagar a luz e deixar o celular longe | 2 | Ligada |
+| Adiar a mesma tarefa | Na segunda vez, fazer só o primeiro passo | 2 | Ligada |
+| Desistir ou mudar algo decidido | Esperar até o dia seguinte | 0 | Desligada |
+| Parar o foco no meio | Fazer mais 5 minutos | 2 | Desligada |
+
+Todas podem ser mudadas ou desligadas. Em **Criar regra**, você faz outras, inclusive com hora: "depois das 22:00".
+
+Os quatro momentos de **Decidir com calma** dependem de você avisar, menos o gasto que passa do limite no Modo Rua. Os outros o app percebe sozinho.
+
+### Exceções
+
+- Cabem no máximo duas por semana em cada regra. Elas voltam na segunda e não se acumulam.
+- **Abrir exceção** libera depois de 10 segundos e pede o motivo.
+- Quando as exceções acabam, o botão some no lazer, na hora de dormir e ao adiar. Uma tarefa que não pode mais ser adiada ainda pode ser dividida ou deixada de lado.
+- Comprar, gastar, responder e parar o foco não dependem do app. Neles, **Seguir mesmo assim** continua, também depois de 10 segundos, e fica registrado.
+- Em uma tarefa ou em um compromisso, **Aconteceu um imprevisto** não gasta exceção, mas pede que você conte o que houve.
+
+### Mudar uma regra
+
+Deixar mais firme vale na hora. Afrouxar, desligar ou excluir só vale no dia seguinte, e até lá dá para desistir da mudança em **Manter como está**.
+
+### Sugestões
+
+O app sugere uma regra em Hoje quando percebe um padrão: o mesmo momento três vezes em sete dias, sem regra ligada, ou duas compras que não valeram a pena. Se tudo aconteceu à noite, a sugestão já vem com a hora. **Agora não** cala o assunto por 14 dias.
+
+Quando as exceções de uma regra acabam duas semanas seguidas, o app propõe trocar o que você faz no lugar.
+
+Remédio nunca entra em regra. Quem responde **Não estou bem** também não encontra nenhuma.
 
 ## Modo Rua
 
-Fica em **Apoio**. Antes de sair, combine quanto pode gastar, quanto separar para a volta, a hora de voltar e um combinado com você. Na rua, toque no valor que gastou e veja quanto ainda dá. Suas listas abertas, a sua regra de compra e **Decidir com calma** ficam na mesma tela.
+Fica em **Apoio**. Antes de sair, combine quanto pode gastar, quanto separar para a volta, a hora de voltar e um combinado com você. Na rua, toque no valor que gastou e veja quanto ainda dá. Se passar do limite, a sua regra aparece. Suas listas abertas, a regra e **Decidir com calma** ficam na mesma tela.
 
 Os avisos aparecem no intervalo escolhido e perto da volta. Eles nunca falam de dinheiro nem do combinado.
 
 ## Ajustes
 
-Ficam no fim da aba **Apoio**.
+Abrem pela engrenagem, no alto das cinco abas. Cada assunto mostra o valor de agora.
 
-- **Ajuda:** este manual e a demonstração.
-- **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
+- **Avisos e alarmes:** permissões, som, antecedência dos próximos itens, intervalo e quantidade de perguntas e **Testar um aviso**.
+- **Meu dia:** a hora em que começam a sua manhã e a sua noite.
 - **Foco:** a técnica padrão.
-- **Avisos:** permissões, som do alarme, nome nos avisos, dicas ao longo do dia e **Testar um aviso**.
-- **Proteger a tela:** esconde o app na lista de recentes e bloqueia capturas de tela.
-- **Backup:** um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir.
+- **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
+- **Privacidade e backup:** nome nos avisos, **Proteger a tela**, que esconde o app na lista de recentes e bloqueia capturas, e o backup, um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir.
+- **Ajuda:** este manual, a demonstração e a versão do app.
 
 ### Demonstração
 
@@ -334,7 +405,7 @@ Ficam no fim da aba **Apoio**.
 
 - Nada anda sozinho. **Avançar** passa ao próximo passo e **Voltar** retorna ao anterior.
 - **Sair** fecha a qualquer momento, em qualquer passo.
-- Ela abre sozinha na primeira vez que você usa o app. Depois, fica em **Ajustes**, na aba **Apoio**.
+- Ela abre sozinha na primeira vez que você usa o app. Depois, fica em **Ajustes**, em **Ajuda**.
 
 ### Fora do app
 
@@ -342,9 +413,11 @@ O widget mostra o próximo objetivo, com botões para anotar e para Decidir com 
 
 ## Vindo de outra versão
 
-A 1.5.0 mudou o jeito de guardar os dados. Antes de instalar, faça um backup; depois, restaure. Um backup feito na 1.2.0 ou depois pode ser restaurado. Os da 1.1.0 não.
+A 1.6.0 mudou o jeito de guardar os dados. Antes de instalar, faça um backup; depois, restaure. Um backup feito na 1.2.0 ou depois pode ser restaurado. Os da 1.1.0 não.
 
 Na restauração de um backup da 1.2.0, o que valia uma vez só dentro de uma rotina vira um item solto.
+
+Na restauração de um backup da 1.5.0, a sua primeira regra de compra toma o lugar da que vem com o app. As outras continuam ao lado dela.
 
 ## Regras que não mudam
 

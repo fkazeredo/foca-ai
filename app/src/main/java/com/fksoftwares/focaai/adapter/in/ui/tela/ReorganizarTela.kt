@@ -13,7 +13,9 @@ import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.application.port.`in`.Hoje
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
+import com.fksoftwares.focaai.domain.shared.Virada
 
 /** O que é fixo fica; o resto a pessoa decide um por um. */
 @Composable
@@ -23,6 +25,7 @@ fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador) {
         onPauseOrDispose {}
     }
     val plano = ambiente.hoje.replanejamento().observar()
+    val hoje = ambiente.hoje.estado().observar()
     PaginaInterna(t(R.string.reorganizar_o_dia), navegador::voltar) {
         if (plano == null) return@PaginaInterna
         Text(
@@ -30,6 +33,7 @@ fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador) {
                 ?: t(R.string.o_resto_do_dia_esta_livre),
             style = MaterialTheme.typography.headlineSmall,
         )
+        if (hoje != null && anoiteceu(hoje, ambiente)) Amanha(hoje.amanha())
         if (plano.itens().isEmpty()) {
             Apoio(t(R.string.nada_para_reorganizar_seu_dia_esta))
             return@PaginaInterna
@@ -37,6 +41,30 @@ fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador) {
         Apoio(t(R.string.o_que_se_repete_e_o))
         plano.itens().forEach { Sugestao(it, plano.cabeAgora(it), ambiente, navegador) }
     }
+}
+
+private fun anoiteceu(hoje: Hoje, ambiente: Ambiente): Boolean =
+    !hoje.agora().isBefore(
+        Virada.momento(hoje.dia().data(), ambiente.ajustes.atuais().ritmo().noite())
+    )
+
+/** À noite, o que importa é ver se o dia seguinte cabe. */
+@Composable
+private fun Amanha(itens: List<ItemDoDia>) {
+    Secao(t(R.string.amanha_ja_tem))
+    if (itens.isEmpty()) Apoio(t(R.string.nada_com_hora_marcada))
+    else
+        GrupoDeLinhas(itens) { item ->
+            Linha(
+                item.titulo(),
+                fim = {
+                    item.comeca().orElse(null)?.let {
+                        Text(it.hora(), style = MaterialTheme.typography.labelLarge)
+                    }
+                },
+            )
+        }
+    Secao(t(R.string.ainda_de_hoje))
 }
 
 @Composable

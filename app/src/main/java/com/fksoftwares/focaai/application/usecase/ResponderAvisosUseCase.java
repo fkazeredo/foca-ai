@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.application.usecase;
 
+import com.fksoftwares.focaai.application.port.in.AntesDeAgirPort;
 import com.fksoftwares.focaai.application.port.in.GerenciarItensPort;
 import com.fksoftwares.focaai.application.port.in.ResponderAvisosPort;
 import com.fksoftwares.focaai.application.port.out.NotificadorPort;
@@ -18,8 +19,13 @@ import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.Passo;
 import com.fksoftwares.focaai.domain.item.Resposta;
 import com.fksoftwares.focaai.domain.item.Vocabulario;
+import com.fksoftwares.focaai.domain.item.Conversa.Porta;
+import com.fksoftwares.focaai.domain.regra.Freada;
+import com.fksoftwares.focaai.domain.regra.Impulso;
+import com.fksoftwares.focaai.domain.regra.Momento;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.shared.Virada;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +37,7 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
 
   private final ProgramarAvisosUseCase programacao;
   private final GerenciarItensPort itens;
+  private final AntesDeAgirPort antesDeAgir;
   private final RotinaRepositoryPort rotinas;
   private final PreferenciasPort preferencias;
   private final NotificadorPort notificador;
@@ -40,6 +47,7 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
   public ResponderAvisosUseCase(
       ProgramarAvisosUseCase programacao,
       GerenciarItensPort itens,
+      AntesDeAgirPort antesDeAgir,
       RotinaRepositoryPort rotinas,
       PreferenciasPort preferencias,
       NotificadorPort notificador,
@@ -47,6 +55,7 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
       Vocabulario vocabulario) {
     this.programacao = programacao;
     this.itens = itens;
+    this.antesDeAgir = antesDeAgir;
     this.rotinas = rotinas;
     this.preferencias = preferencias;
     this.notificador = notificador;
@@ -97,12 +106,32 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
     return aberto(aviso)
         .map(
             item ->
-                conversas.sobre(
-                    item,
-                    aviso.dia().orElseThrow(),
-                    aviso.passo().orElse(Passo.ABERTURA),
-                    relogio.agora()))
+                conversas
+                    .sobre(
+                        item,
+                        aviso.dia().orElseThrow(),
+                        aviso.passo().orElse(Passo.ABERTURA),
+                        relogio.agora(),
+                        preferencias.ler().ritmo())
+                    .sob(resposta -> porta(item, aviso.dia().orElseThrow(), resposta.acao())))
         .map(conversa -> Mensagem.de(conversa, mostrarTitulos));
+  }
+
+  /** Com regra, o botão abre o app. Sem exceção, pedir mais tempo deixa de existir. */
+  private Porta porta(Item item, LocalDate dia, Acao acao) {
+    var freada = impulso(item, dia, acao).flatMap(antesDeAgir::avaliar);
+    if (freada.isEmpty()) return Porta.LIVRE;
+    var momento = freada.get().termos().momento();
+    boolean fecha =
+        freada.get().saida() == Freada.Saida.NENHUMA
+            && (momento == Momento.LAZER || momento == Momento.DORMIR);
+    return fecha ? Porta.FECHADA : Porta.COM_REGRA;
+  }
+
+  private Optional<Impulso> impulso(Item item, LocalDate dia, Acao acao) {
+    return item.tipo()
+        .impulso(acao)
+        .map(momento -> antesDeAgir.impulso(momento).sobre(item.id(), dia));
   }
 
   private Optional<Item> aberto(Aviso aviso) {
@@ -122,6 +151,14 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
       mostrar(aviso.em(resposta.proximo().get(), agora(), Intensidade.CONVERSA));
       return;
     }
+    var dia = aviso.dia().orElseThrow();
+    var impulso = impulso(aberto(aviso).orElseThrow(), dia, resposta.acao());
+    if (impulso.flatMap(antesDeAgir::avaliar).isPresent()) {
+      mostrar(
+          aviso.em(aviso.passo().orElse(Passo.ABERTURA), agora(), Intensidade.CONVERSA));
+      return;
+    }
+    impulso.ifPresent(antesDeAgir::passar);
     notificador.retirar(aviso.item().orElseThrow());
     if (resposta.acao() != Acao.NENHUMA)
       itens.responder(

@@ -9,6 +9,7 @@ import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.function.Supplier;
 
 public final class TudoViewModel {
   private final Ambiente ambiente;
@@ -36,8 +37,16 @@ public final class TudoViewModel {
   }
 
   public void salvarRotina(
-      Id id, String nome, Recorrencia dias, List<ItemDaRotina> itens, Runnable aoSalvar) {
-    ambiente.fazer(() -> casos.rotinas.salvar(id, new Titulo(nome), dias, itens), aoSalvar);
+      String envio,
+      Id id,
+      String nome,
+      Recorrencia dias,
+      Supplier<List<ItemDaRotina>> itens,
+      Runnable aoSalvar) {
+    ambiente.umaVez(
+        envio,
+        () -> casos.rotinas.salvar(id, new Titulo(nome), dias, itens.get()),
+        aoSalvar);
   }
 
   public void ligarRotina(Id id, LocalDate dia, boolean ligada) {

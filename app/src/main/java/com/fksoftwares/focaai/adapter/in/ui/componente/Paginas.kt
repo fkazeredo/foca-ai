@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,14 +32,16 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.fksoftwares.focaai.R
+import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 
 private val Margem = 20.dp
 
-/** Página de uma aba: título grande e lista rolável, com folga para o botão de anotar. */
+/** Página de uma aba: título grande, Ajustes no topo e lista rolável. */
 @Composable
 fun PaginaDeAba(
     titulo: String,
+    navegador: Navegador,
     sobre: String? = null,
     acoes: @Composable RowScope.() -> Unit = {},
     conteudo: LazyListScope.() -> Unit,
@@ -62,6 +65,9 @@ fun PaginaDeAba(
                     )
                 }
                 acoes()
+                IconButton({ navegador.ir("ajustes") }, Modifier.alvo("ajustes")) {
+                    Icon(Icons.Rounded.Settings, t(R.string.ajustes))
+                }
             }
         }
         conteudo()

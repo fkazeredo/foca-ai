@@ -1,6 +1,8 @@
 package com.fksoftwares.focaai.domain.item;
 
+import com.fksoftwares.focaai.domain.regra.Momento;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 
 /** O que muda de um tipo para outro: os campos, a pergunta e o que o app oferece na hora. */
@@ -103,10 +105,35 @@ public enum TipoDeItem {
     return this == MARCO || this == ACORDAR;
   }
 
+  /** O impulso por trás de uma resposta. Remédio nunca entra: adiar ou pular não é impulso. */
+  public Optional<Momento> impulso(Acao acao) {
+    switch (acao) {
+      case EM_10_MIN:
+        if (this == LAZER) return Optional.of(Momento.LAZER);
+        if (this == SONO) return Optional.of(Momento.DORMIR);
+        return adiamento();
+      case EM_30_MIN:
+      case MAIS_TARDE:
+      case AMANHA:
+        return adiamento();
+      case PULAR:
+      case SOLTAR:
+        return aceitaAjuda() || this == COMPROMISSO
+            ? Optional.of(Momento.DESISTIR)
+            : Optional.empty();
+      default:
+        return Optional.empty();
+    }
+  }
+
+  private Optional<Momento> adiamento() {
+    return aceitaAjuda() ? Optional.of(Momento.ADIAR) : Optional.empty();
+  }
+
   /** O que é do dia a dia nasce só com o toque da hora. Quem quiser mais, liga no item. */
-  public Antecedencia antecedenciaInicial() {
+  public Antecedencia antecedenciaInicial(Antecedencia preferida) {
     return tocaNaHora() && !SEM_AVISO_ANTES.contains(this)
-        ? Antecedencia.padrao()
+        ? preferida
         : Antecedencia.nenhuma();
   }
 }

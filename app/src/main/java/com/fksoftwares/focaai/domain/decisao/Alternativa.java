@@ -8,6 +8,7 @@ public enum Alternativa {
   BEM(Peso.NEUTRO),
   CANSACO(Peso.CONTRA),
   RAIVA(Peso.CONTRA),
+  EMPOLGACAO(Peso.CONTRA),
   NAO_ESTOU_BEM(Peso.NEUTRO),
   DESCOBRI_HOJE(Peso.CONTRA),
   HA_DIAS(Peso.NEUTRO),

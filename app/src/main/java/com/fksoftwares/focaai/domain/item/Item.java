@@ -9,6 +9,7 @@ import com.fksoftwares.focaai.domain.shared.Etapas;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
+import com.fksoftwares.focaai.domain.shared.Ritmo;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
@@ -262,8 +263,8 @@ public final class Item {
     return antes == 0 ? Optional.empty() : momento(dia).map(m -> m.minusMinutes(antes));
   }
 
-  public List<Chamada> chamadas(LocalDate dia) {
-    return aberto(dia) ? new Chamadas(this, dia).todas() : List.of();
+  public List<Chamada> chamadas(LocalDate dia, Ritmo ritmo) {
+    return aberto(dia) ? new Chamadas(this, dia, ritmo).todas() : List.of();
   }
 
   private Registro registro(TipoDeRegistro tipo, LocalDateTime agora) {

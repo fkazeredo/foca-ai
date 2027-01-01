@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -15,6 +17,7 @@ import java.util.function.Supplier;
 public final class Ambiente extends ViewModel {
   private final Executor segundoPlano;
   private final Executor telaPrincipal;
+  private final Set<String> enviados = ConcurrentHashMap.newKeySet();
   private final MutableLiveData<Recado> recado = new MutableLiveData<>();
 
   public final HojeViewModel hoje;
@@ -24,6 +27,9 @@ public final class Ambiente extends ViewModel {
   public final FocoViewModel foco;
   public final CalmaViewModel calma;
   public final RuaViewModel rua;
+  public final FreioViewModel freio;
+  public final RegrasViewModel regras;
+  public final ApoioViewModel apoio;
   public final HistoricoViewModel historico;
   public final AjustesViewModel ajustes;
 
@@ -37,6 +43,9 @@ public final class Ambiente extends ViewModel {
     foco = new FocoViewModel(this, casos);
     calma = new CalmaViewModel(this, casos);
     rua = new RuaViewModel(this, casos);
+    freio = new FreioViewModel(this, casos);
+    regras = new RegrasViewModel(this, casos);
+    apoio = new ApoioViewModel(this, casos);
     historico = new HistoricoViewModel(this, casos);
     ajustes = new AjustesViewModel(this, casos);
   }
@@ -57,6 +66,10 @@ public final class Ambiente extends ViewModel {
     recado.postValue(Recado.de(desfazer, texto, argumentos));
   }
 
+  void recusar(RegraVioladaException recusa) {
+    recado.postValue(Recado.recusa(recusa.motivo()));
+  }
+
   /** Grava fora da tela. Em caso de recusa, explica e não chama o passo seguinte. */
   void fazer(Runnable acao, Runnable aoConseguir) {
     segundoPlano.execute(
@@ -64,7 +77,7 @@ public final class Ambiente extends ViewModel {
           try {
             acao.run();
           } catch (RegraVioladaException recusa) {
-            recado.postValue(Recado.recusa(recusa.motivo()));
+            recusar(recusa);
             return;
           } catch (RuntimeException falha) {
             avisar(R.string.nao_consegui_salvar_tente_de_novo);
@@ -72,6 +85,29 @@ public final class Ambiente extends ViewModel {
           }
           telaPrincipal.execute(aoConseguir);
         });
+  }
+
+  /**
+   * Grava uma vez só, mesmo com dois toques seguidos. Se for recusado, dá para tentar de novo.
+   *
+   * @param envio identifica a visita à tela que está gravando
+   */
+  void umaVez(String envio, Runnable acao, Runnable aoConseguir) {
+    if (!enviados.add(envio)) return;
+    fazer(
+        () -> {
+          try {
+            acao.run();
+          } catch (RuntimeException falha) {
+            enviados.remove(envio);
+            throw falha;
+          }
+        },
+        aoConseguir);
+  }
+
+  void naTela(Runnable acao) {
+    telaPrincipal.execute(acao);
   }
 
   <T> void ler(Supplier<T> consulta, Consumer<T> destino) {

@@ -3,7 +3,11 @@ package com.fksoftwares.focaai.adapter.out.persistencia;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import com.fksoftwares.focaai.domain.item.Antecedencia;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
+import com.fksoftwares.focaai.domain.regra.Atitude;
+import com.fksoftwares.focaai.domain.regra.Momento;
+import com.fksoftwares.focaai.domain.regra.Regra;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -15,7 +19,7 @@ import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 5;
+  private static final int FORMATO = 6;
 
   /** O da versão 1.2, o mais antigo que ainda pode ser restaurado. */
   private static final int FORMATO_MAIS_ANTIGO = 2;
@@ -33,6 +37,7 @@ public final class RetratoDoBanco {
           "registro",
           "decisao",
           "regra",
+          "ocorrencia",
           "diario",
           "observacao");
   private static final Map<String, Prioridade> PRIORIDADES_ANTERIORES =
@@ -75,6 +80,33 @@ public final class RetratoDoBanco {
   }
 
   private void atualizar(JsonObject tabelas, int formato) {
+    if (formato < 5) trazerDaVersao14(tabelas, formato);
+    tabelas.add("regra", converterRegras(tabelas.getAsJsonArray("regra")));
+    tabelas.add("ocorrencia", new JsonArray());
+  }
+
+  /** A regra só falava de compra. A primeira toma o lugar da que já vem com o app. */
+  private JsonArray converterRegras(JsonArray antigas) {
+    var novas = new JsonArray();
+    for (var antiga : antigas) {
+      var linha = antiga.getAsJsonObject();
+      int dias = linha.remove("dias").getAsInt();
+      if (novas.isEmpty())
+        linha.addProperty("id", Regra.idDeFabrica(Momento.COMPRAR).valor());
+      linha.addProperty("futura", 0);
+      linha.addProperty("momento", Momento.COMPRAR.name());
+      linha.addProperty("vez", 1);
+      linha.addProperty("atitude", Atitude.ESPERAR.name());
+      linha.addProperty("espera", dias * 24 * 60);
+      linha.addProperty("outraCoisa", "");
+      linha.addProperty("excecoes", 0);
+      linha.addProperty("ligada", 1);
+      novas.add(linha);
+    }
+    return novas;
+  }
+
+  private void trazerDaVersao14(JsonObject tabelas, int formato) {
     for (var item : tabelas.getAsJsonArray("item")) atualizarItem(item.getAsJsonObject(), formato);
     for (var andamento : tabelas.getAsJsonArray("andamento"))
       andamento.getAsJsonObject().addProperty("combinado", 0);
@@ -94,7 +126,7 @@ public final class RetratoDoBanco {
   private void trocarModoPorAntecedencia(JsonObject item) {
     item.remove("aviso");
     var tipo = TipoDeItem.valueOf(item.get("tipo").getAsString());
-    var inicial = tipo.antecedenciaInicial();
+    var inicial = tipo.antecedenciaInicial(Antecedencia.padrao());
     item.addProperty("notificacaoAntes", inicial.notificacao());
     item.addProperty("alarmeAntes", inicial.alarme());
     int preparo = item.get("preparo").getAsInt();

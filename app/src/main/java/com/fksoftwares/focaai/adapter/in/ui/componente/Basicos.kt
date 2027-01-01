@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +66,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.Par
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
+import java.util.UUID
 
 /** Lê um LiveData. Cada publicação redesenha, mesmo que o objeto seja o mesmo. */
 @Composable
@@ -78,6 +80,10 @@ fun <T> LiveData<T>.observar(): T? {
     }
     return estado.value
 }
+
+/** Identifica uma visita à tela, para dois toques em Salvar gravarem uma vez só. */
+@Composable
+fun novoEnvio(): String = rememberSaveable { UUID.randomUUID().toString() }
 
 @Composable
 fun Cartao(
@@ -260,11 +266,13 @@ fun BotaoSuave(
     texto: String,
     modifier: Modifier = Modifier,
     icone: ImageVector? = null,
+    ativo: Boolean = true,
     aoTocar: () -> Unit,
 ) {
     FilledTonalButton(
         aoTocar,
         modifier.heightIn(min = 52.dp),
+        enabled = ativo,
         shape = MaterialTheme.shapes.small,
     ) {
         if (icone != null) Icon(icone, null, Modifier.padding(end = 8.dp).size(20.dp))

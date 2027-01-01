@@ -11,6 +11,7 @@ import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** Um item aberto na tela e o que dá para fazer com ele. */
 public final class ItemViewModel {
@@ -51,7 +52,7 @@ public final class ItemViewModel {
                 id == null ? null : casos.itens.buscar(id).orElse(null),
                 casos.rotinas.listar(),
                 casos.hoje.consultar(),
-                casos.preferencias.ler().metodo()),
+                casos.preferencias.ler()),
         cadastro::postValue);
   }
 
@@ -60,9 +61,16 @@ public final class ItemViewModel {
     cadastro.setValue(null);
   }
 
-  public void salvar(Id id, List<PlanoDeItem> planos, @StringRes int recado, Runnable aoSalvar) {
-    ambiente.fazer(
-        () -> planos.forEach(plano -> casos.itens.salvar(id, plano)),
+  /** Os planos são montados na hora de gravar: uma recusa vira recado, e não uma falha. */
+  public void salvar(
+      String envio,
+      Id id,
+      Supplier<List<PlanoDeItem>> planos,
+      @StringRes int recado,
+      Runnable aoSalvar) {
+    ambiente.umaVez(
+        envio,
+        () -> planos.get().forEach(plano -> casos.itens.salvar(id, plano)),
         () -> {
           ambiente.avisar(recado);
           aoSalvar.run();
@@ -74,7 +82,10 @@ public final class ItemViewModel {
   }
 
   public void pular(ItemDoDia item, Runnable depois) {
-    responder(item, Acao.PULAR, depois, R.string.pulado_so_hoje);
+    comRegra(
+        item,
+        Acao.PULAR,
+        () -> responder(item, Acao.PULAR, depois, R.string.pulado_so_hoje));
   }
 
   private void responder(
@@ -89,12 +100,46 @@ public final class ItemViewModel {
 
   /** Uma resposta que não encerra o item. */
   public void adiar(ItemDoDia item, Acao acao, @StringRes int recado, Runnable depois) {
-    ambiente.fazer(
-        () -> casos.itens.responder(item.id(), item.dia(), acao),
-        () -> {
-          depois.run();
-          ambiente.avisar(recado);
+    comRegra(
+        item,
+        acao,
+        () ->
+            ambiente.fazer(
+                () -> casos.itens.responder(item.id(), item.dia(), acao),
+                () -> {
+                  depois.run();
+                  ambiente.avisar(recado);
+                }));
+  }
+
+  /** Sai do dia: o que se repete pula hoje, o resto deixa de existir. */
+  public void desistir(ItemDoDia item, Runnable depois) {
+    adiar(
+        item,
+        item.item().plano().repete() ? Acao.PULAR : Acao.SOLTAR,
+        R.string.resposta_guardada,
+        depois);
+  }
+
+  /** O botão da notificação que tem regra: a resposta continua dentro do app. */
+  public void responderPeloAviso(Id id, LocalDate dia, Acao acao, Runnable depois) {
+    ambiente.ler(
+        () -> casos.itens.buscar(id).map(item -> new ItemDoDia(item, dia)).orElse(null),
+        item -> {
+          if (item != null && item.aberto())
+            ambiente.naTela(() -> adiar(item, acao, R.string.resposta_guardada, depois));
         });
+  }
+
+  /** Se a resposta é um impulso, a regra da pessoa vem antes. */
+  private void comRegra(ItemDoDia item, Acao acao, Runnable agir) {
+    item.tipo()
+        .impulso(acao)
+        .ifPresentOrElse(
+            momento ->
+                ambiente.freio.antes(
+                    momento, impulso -> impulso.sobre(item.id(), item.dia()), null, agir),
+            agir);
   }
 
   public void reabrir(ItemDoDia item, Runnable depois) {

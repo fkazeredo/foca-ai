@@ -29,7 +29,7 @@ fun RotinasTela(ambiente: Ambiente, navegador: Navegador) {
         onPauseOrDispose {}
     }
     val tudo = ambiente.tudo.estado().observar() ?: return
-    PaginaDeAba(t(R.string.rotinas)) {
+    PaginaDeAba(t(R.string.rotinas), navegador) {
         if (tudo.rotinas.isEmpty())
             item(key = "sem-rotinas") {
                 Vazio(

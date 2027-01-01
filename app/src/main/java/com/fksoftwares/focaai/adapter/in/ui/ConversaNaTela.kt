@@ -23,11 +23,14 @@ class ConversaNaTela(private val contexto: Context) {
     fun responder(aviso: Aviso, resposta: Resposta): Aviso? {
         if (resposta.proximo().isPresent)
             return aviso.em(resposta.proximo().get(), aviso.quando(), aviso.intensidade())
-        if (resposta.acao() == Acao.FOCO)
-            contexto.startActivity(AvisoIntent.abrir(contexto, AvisoIntent.destinoDoFoco(aviso)))
+        if (resposta.temRegra()) abrir(AvisoIntent.destinoDaRegra(aviso, resposta))
+        else if (resposta.acao() == Acao.FOCO) abrir(AvisoIntent.destinoDoFoco(aviso))
         else app.executar({ app.casos().responderAvisos.responder(aviso, resposta) }) {}
         return null
     }
+
+    private fun abrir(destino: String) =
+        contexto.startActivity(AvisoIntent.abrir(contexto, destino))
 
     fun pararSom(aviso: Aviso) =
         app.executar({ app.casos().responderAvisos.pararSom(aviso) }) {}

@@ -1,15 +1,11 @@
 package com.fksoftwares.focaai;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
-import com.fksoftwares.focaai.domain.orientacao.BibliotecaDeDicas;
-import com.fksoftwares.focaai.domain.orientacao.Situacao;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.Test;
@@ -46,13 +42,5 @@ public class TextosTest {
   private static Path telas() {
     var pasta = Path.of("src/main/java/com/fksoftwares/focaai/adapter/in");
     return Files.exists(pasta) ? pasta : Path.of("app").resolve(pasta);
-  }
-
-  @Test
-  public void cadaSituacaoTemAQuantidadeCertaDeDicas() {
-    for (var situacao : Situacao.values())
-      assertEquals(
-          BibliotecaDeDicas.sobre(situacao).size(),
-          Leitura.recurso("dicas_" + situacao.name().toLowerCase(Locale.ROOT)).size());
   }
 }

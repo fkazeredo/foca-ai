@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 
 import com.fksoftwares.focaai.Leitura;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
+import com.fksoftwares.focaai.domain.regra.Momento;
+import com.fksoftwares.focaai.domain.regra.Termos;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
@@ -21,6 +23,7 @@ import org.junit.Test;
 
 public class DecisaoTest {
   private static final LocalDateTime AGORA = LocalDateTime.of(2027, 3, 1, 20, 15, 42);
+  private static final int UM_DIA = 24 * 60;
   private static final Alternativa[] IMPULSO = {
     Alternativa.BEM,
     Alternativa.DESCOBRI_HOJE,
@@ -51,7 +54,7 @@ public class DecisaoTest {
     return Contexto.de(Optional.empty(), Retrospecto.de(List.of(), Caminho.COMPRAR));
   }
 
-  private static Contexto com(Regra regra) {
+  private static Contexto com(Termos regra) {
     return Contexto.de(Optional.of(regra), Retrospecto.de(List.of(), Caminho.COMPRAR));
   }
 
@@ -93,29 +96,31 @@ public class DecisaoTest {
 
   @Test
   public void aRegraDaPessoaSeguraMesmoOQueFazSentido() {
-    var regra = Regra.nova(Dinheiro.reais(200), 3);
+    var regra = Termos.de(Momento.COMPRAR, "").acimaDe(Dinheiro.reais(200)).esperando(3 * UM_DIA);
     var compra = responder(Caminho.COMPRAR, 850, PENSADO);
     var p = parecer.avaliar(compra, com(regra));
     assertEquals(Veredito.ESPERE, p.veredito());
-    assertEquals(72, p.horasDeEspera());
+    assertEquals(3 * UM_DIA, p.minutosDeEspera());
     assertTrue(p.regra().isPresent());
-    var depois = parecer.avaliar(compra, com(regra).tendoEsperado(3));
+    var depois = parecer.avaliar(compra, com(regra).tendoEsperado(3 * UM_DIA));
     assertEquals(Veredito.FAZ_SENTIDO, depois.veredito());
     assertTrue(depois.regra().isEmpty());
   }
 
   @Test
-  public void aRegraValeAcimaDoValorEAMaiorGanha() {
-    var regras =
-        new Regras(
-            List.of(Regra.nova(Dinheiro.reais(1000), 7), Regra.nova(Dinheiro.reais(200), 1)));
-    assertTrue(regras.para(responder(Caminho.COMPRAR, 200).dilema()).isEmpty());
-    assertEquals(1, regras.para(responder(Caminho.COMPRAR, 201).dilema()).orElseThrow().dias());
-    assertEquals(7, regras.para(responder(Caminho.COMPRAR, 5000).dilema()).orElseThrow().dias());
-    assertTrue(regras.para(responder(Caminho.RESPONDER, 0).dilema()).isEmpty());
-    assertThrows(
-        RegraVioladaException.class,
-        () -> regras.aceitar(Regra.nova(Dinheiro.reais(200), 5)));
+  public void oTextoEscritoComRaivaFicaFechadoAteAHora() {
+    var d = Decisao.sobre(responder(Caminho.RESPONDER, 0, Alternativa.RAIVA), AGORA);
+    d.esperar(30, null, AGORA);
+    assertTrue(d.textoFechado(AGORA.plusMinutes(20)));
+    assertFalse(d.textoFechado(AGORA.plusMinutes(30)));
+    assertEquals(30, d.minutosAte(AGORA.withSecond(0).plusMinutes(30)));
+  }
+
+  @Test
+  public void aEmocaoAltaPedePausaSejaBoaOuRuim() {
+    assertTrue(responder(Caminho.COMPRAR, 50, Alternativa.EMPOLGACAO).pedePausa());
+    assertTrue(responder(Caminho.RESPONDER, 0, Alternativa.RAIVA).pedePausa());
+    assertFalse(responder(Caminho.COMPRAR, 50, Alternativa.BEM).pedePausa());
   }
 
   @Test
@@ -178,7 +183,7 @@ public class DecisaoTest {
   @Test
   public void aEsperaTerminaNaHoraEContaComoEsperada() {
     var d = Decisao.sobre(responder(Caminho.COMPRAR, 850, IMPULSO), AGORA);
-    var registro = d.esperar(24, PlanoSeVoltar.SAIR_DE_PERTO, AGORA);
+    var registro = d.esperar(UM_DIA, PlanoSeVoltar.SAIR_DE_PERTO, AGORA);
     assertEquals(TipoDeRegistro.COMPRA_ADIADA, registro.tipo());
     assertEquals(Fase.EM_ESPERA, d.fase(AGORA));
     var fim = d.voltarEm().orElseThrow();
@@ -219,9 +224,7 @@ public class DecisaoTest {
     todas.add(avaliada(500, Avaliacao.NAO_VALEU, 0));
     todas.add(avaliada(320, Avaliacao.NAO_VALEU, 1));
     assertTrue(Retrospecto.de(todas, Caminho.COMPRAR).texto().isEmpty());
-    assertEquals(
-        Dinheiro.reais(300),
-        Retrospecto.de(todas, Caminho.COMPRAR).limiteSugerido().orElseThrow());
+    assertEquals(2, Retrospecto.de(todas, Caminho.COMPRAR).arrependimentos().size());
     todas.add(avaliada(90, Avaliacao.VALEU, 2));
     todas.add(avaliada(90, Avaliacao.VALEU, 3));
     todas.add(avaliada(90, Avaliacao.NAO_VALEU, 4));

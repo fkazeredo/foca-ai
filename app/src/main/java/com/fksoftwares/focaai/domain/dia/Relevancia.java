@@ -30,7 +30,7 @@ public enum Relevancia {
     return prazo.isAfter(dia.plusDays(DIAS_DE_ANTECEDENCIA)) ? NORMAL : VENCE_LOGO;
   }
 
-  /** O que continua à vista no Modo Essencial. */
+  /** O que continua à vista com pouca energia. */
   public boolean importa() {
     return compareTo(TEM_CONSEQUENCIA) <= 0;
   }

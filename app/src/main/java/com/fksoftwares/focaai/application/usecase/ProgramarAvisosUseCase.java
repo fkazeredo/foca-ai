@@ -57,7 +57,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
             .comSessao(sessoes.aberta())
             .comSaida(saidas.aberta())
             .comDecisoes(decisoes.todas())
-            .comDicas(preferencias.ler().dicas()),
+            .noRitmo(preferencias.ler().ritmo()),
         aPartirDe);
   }
 }

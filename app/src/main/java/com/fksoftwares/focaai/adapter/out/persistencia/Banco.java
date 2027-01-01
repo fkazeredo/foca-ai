@@ -6,7 +6,7 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
 @Database(
-    version = 4,
+    version = 5,
     exportSchema = false,
     entities = {
       Tabelas.ItemLinha.class,
@@ -21,6 +21,7 @@ import androidx.room.RoomDatabase;
       Tabelas.RegistroLinha.class,
       Tabelas.DecisaoLinha.class,
       Tabelas.RegraLinha.class,
+      Tabelas.OcorrenciaLinha.class,
       Tabelas.DiarioLinha.class,
       Tabelas.ObservacaoLinha.class
     })
@@ -40,6 +41,8 @@ public abstract class Banco extends RoomDatabase {
   abstract DiarioDao diario();
 
   abstract DecisaoDao decisoes();
+
+  abstract RegraDao regras();
 
   /** Quem vem de uma versão anterior traz os dados pelo backup, que sabe se atualizar. */
   public static Banco abrir(Context contexto) {

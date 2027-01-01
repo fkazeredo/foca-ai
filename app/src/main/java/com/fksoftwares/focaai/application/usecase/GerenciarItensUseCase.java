@@ -4,6 +4,7 @@ import com.fksoftwares.focaai.application.port.in.GerenciarItensPort;
 import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
 import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.TextosPort;
@@ -36,6 +37,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
   private final TransacaoPort transacao;
   private final ProgramarAvisosPort avisos;
   private final TextosPort textos;
+  private final PreferenciasPort preferencias;
   private final AdiamentoService adiamento = new AdiamentoService();
 
   public GerenciarItensUseCase(
@@ -45,7 +47,8 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
       RelogioPort relogio,
       TransacaoPort transacao,
       ProgramarAvisosPort avisos,
-      TextosPort textos) {
+      TextosPort textos,
+      PreferenciasPort preferencias) {
     this.itens = itens;
     this.rotinas = rotinas;
     this.historico = historico;
@@ -53,6 +56,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     this.transacao = transacao;
     this.avisos = avisos;
     this.textos = textos;
+    this.preferencias = preferencias;
   }
 
   @Override
@@ -113,7 +117,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
   public void responder(Id id, LocalDate dia, Acao acao) {
     var item = exigir(id);
     var agora = relogio.agora();
-    var novaHora = adiamento.novaHora(acao, item, agora);
+    var novaHora = adiamento.novaHora(acao, item, agora, preferencias.ler().ritmo());
     if (acao == Acao.FEITO) concluir(id, dia);
     else if (novaHora.isPresent())
       responder(() -> registrar(id, i -> i.adiar(dia, novaHora.get(), agora)));
@@ -134,7 +138,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     var agora = relogio.agora();
     var titulo = textos.ler(Texto.de(Frase.REMARCAR_ITEM, item.titulo()));
     itens.salvar(
-        Item.paraRemarcar(new Titulo(titulo), agora.toLocalDate().plusDays(1).atTime(9, 0)));
+        Item.paraRemarcar(new Titulo(titulo), agora.toLocalDate().plusDays(1).atTime(preferencias.ler().ritmo().manha())));
     if (item.plano().repete()) registrar(item.id(), i -> i.pular(dia, agora));
     else soltar(item);
   }

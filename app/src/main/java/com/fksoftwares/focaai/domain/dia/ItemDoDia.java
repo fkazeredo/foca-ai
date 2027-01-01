@@ -12,7 +12,7 @@ import java.util.Optional;
 /** Um item visto em um dia específico. */
 public final class ItemDoDia {
   /** Empates se resolvem pelo prazo mais próximo e, depois, pelo que toma menos tempo. */
-  static final Comparator<ItemDoDia> POR_RELEVANCIA =
+  public static final Comparator<ItemDoDia> POR_RELEVANCIA =
       Comparator.comparing(ItemDoDia::relevancia)
           .thenComparing(item -> item.item.plano().detalhes().prazo().orElse(LocalDate.MAX))
           .thenComparing(item -> item.item.plano().detalhes().minutos());

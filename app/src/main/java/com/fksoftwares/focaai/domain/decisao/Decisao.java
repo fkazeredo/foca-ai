@@ -24,6 +24,7 @@ public final class Decisao {
   private static final int DIAS_EM_HOJE = 3;
 
   private static final int DIAS_ATE_AVALIAR = 3;
+  private static final int MINUTOS_DE_UM_DIA = 24 * 60;
   private static final LocalTime HORA_DE_AVALIAR = LocalTime.of(19, 0);
 
   private final Id id;
@@ -79,10 +80,21 @@ public final class Decisao {
     return diasEsperados + (int) Math.max(0, Duration.between(quando, agora).toDays());
   }
 
-  public Registro esperar(int horas, PlanoSeVoltar novoPlano, LocalDateTime agora) {
+  /** Quanto a pessoa já esperou, contando as esperas anteriores. */
+  public int minutosAte(LocalDateTime agora) {
+    long desde = Math.max(0, Duration.between(quando, agora).toMinutes());
+    return diasEsperados * MINUTOS_DE_UM_DIA + (int) desde;
+  }
+
+  /** Enquanto espera, o que ela escreveu no calor do momento fica fechado. */
+  public boolean textoFechado(LocalDateTime agora) {
+    return reflexao.dilema().caminho() == Caminho.RESPONDER && fase(agora) == Fase.EM_ESPERA;
+  }
+
+  public Registro esperar(int minutos, PlanoSeVoltar novoPlano, LocalDateTime agora) {
     exigirAberta();
     quando = agora.withSecond(0).withNano(0);
-    voltarEm = quando.plusHours(horas);
+    voltarEm = quando.plusMinutes(minutos);
     plano = novoPlano;
     return registro(TipoDeRegistro.COMPRA_ADIADA, TipoDeRegistro.DECISAO_ADIADA);
   }

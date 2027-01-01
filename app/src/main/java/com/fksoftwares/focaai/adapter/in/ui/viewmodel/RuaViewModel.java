@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
+import com.fksoftwares.focaai.domain.regra.Momento;
 import com.fksoftwares.focaai.domain.saida.Orcamento;
 import com.fksoftwares.focaai.domain.saida.Saida;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
@@ -57,9 +58,31 @@ public final class RuaViewModel {
         () -> casos.saidas.gastar(Id.de(recibo), Dinheiro.centavos(centavos)),
         () -> {
           carregar();
+          conferirLimite(centavos);
           ambiente.avisar(
               () -> ambiente.fazer(casos.saidas::desfazerUltimoGasto, this::carregar),
               R.string.gasto_anotado);
+        });
+  }
+
+  /** O gasto já aconteceu e fica anotado. Passou do limite, a regra aparece. */
+  private void conferirLimite(long centavos) {
+    ambiente.ler(
+        () ->
+            casos
+                .saidas
+                .atual()
+                .filter(saida -> saida.orcamento().temLimite() && saida.disponivel().negativo())
+                .isPresent(),
+        passou -> {
+          if (passou)
+            ambiente.naTela(
+                () ->
+                    ambiente.freio.antes(
+                        Momento.GASTAR_MAIS,
+                        impulso -> impulso.custando(Dinheiro.centavos(centavos)),
+                        null,
+                        () -> {}));
         });
   }
 

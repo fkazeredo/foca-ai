@@ -32,6 +32,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.observar
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.t
@@ -65,15 +67,18 @@ fun Estrutura(ambiente: Ambiente, navegador: Navegador, textoDoTour: String? = n
         floatingActionButton = {
             if (Abas.any { it.rota == lugar.nome })
                 ExtendedFloatingActionButton(
-                    text = {
-                        Text(t(R.string.anotar), style = MaterialTheme.typography.titleSmall)
-                    },
-                    icon = { Icon(Icons.Rounded.Add, null) },
                     onClick = { navegador.ir("anotar") },
                     modifier = Modifier.alvo("anotar"),
                     containerColor = cores.destaque.fundo,
                     contentColor = cores.destaque.texto,
-                )
+                ) {
+                    Icon(Icons.Rounded.Add, null)
+                    Text(
+                        t(R.string.anotar),
+                        Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                }
         },
     ) { espaco ->
         val estados = rememberSaveableStateHolder()
@@ -144,15 +149,19 @@ private fun Tela(
         "rua" -> RuaTela(ambiente, navegador)
         "ajuda" -> AjudaTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
         "apoio" -> ApoioTela(ambiente, navegador)
-        "calma" -> CalmaTela(ambiente, navegador, id)
+        "escolher" -> EscolherTela(ambiente, navegador)
+        "retomar" -> RetomarTela(ambiente, navegador)
+        "parar" -> PararTela(ambiente, navegador)
+        "descansar" -> DescansarTela(ambiente, navegador)
+        "calma" -> CalmaTela(ambiente, navegador, argumentos)
         "decisao" -> DecisaoTela(ambiente, navegador, id!!)
         "decisoes" -> DecisoesTela(ambiente, navegador)
         "regras" -> RegrasTela(ambiente, navegador)
-        "regra" -> RegraTela(ambiente, navegador, argumentos)
-        "ideias" -> IdeiasTela(navegador)
+        "regra" -> RegraTela(ambiente, navegador, id)
+        "freio" -> ChegadaDoAviso(ambiente, navegador, argumentos)
         "reorganizar" -> ReorganizarTela(ambiente, navegador)
         "diario" -> DiarioTela(ambiente, navegador)
-        "ajustes" -> AjustesTela(ambiente, navegador)
+        "ajustes" -> AjustesTela(ambiente, navegador, id)
         "manual" -> ManualTela(navegador, id?.toInt())
         "copia" -> CopiaTela(ambiente, navegador)
         else -> HojeTela(ambiente, navegador)
@@ -162,6 +171,9 @@ private fun Tela(
 @Composable
 fun AppFoca(ambiente: Ambiente, navegador: Navegador) {
     BackHandler(navegador.podeVoltar) { navegador.voltar() }
-    Estrutura(ambiente, navegador)
-    SugestaoDeRegra(ambiente, navegador)
+    val freado = ambiente.freio.aberto().observar() != null
+    Box(if (freado) Modifier.clearAndSetSemantics {} else Modifier) {
+        Estrutura(ambiente, navegador)
+    }
+    FreioTela(ambiente, navegador)
 }

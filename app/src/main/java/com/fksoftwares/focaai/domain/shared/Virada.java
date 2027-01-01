@@ -6,7 +6,7 @@ import java.time.LocalTime;
 
 /** O dia só vira às 4 da manhã: o que acontece à 1h ainda pertence à noite anterior. */
 public final class Virada {
-  private static final LocalTime HORA = LocalTime.of(4, 0);
+  public static final LocalTime HORA = LocalTime.of(4, 0);
 
   private Virada() {}
 

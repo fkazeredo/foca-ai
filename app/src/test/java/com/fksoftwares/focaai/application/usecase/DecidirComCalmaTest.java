@@ -26,6 +26,7 @@ import java.util.List;
 import org.junit.Test;
 
 public class DecidirComCalmaTest {
+  private static final int UM_DIA = 24 * 60;
   private final Cenario c = new Cenario();
 
   private static Reflexao compra(String nome, long reais) {
@@ -46,7 +47,7 @@ public class DecidirComCalmaTest {
 
   @Test
   public void aEsperaApareceEmHojeEAvisaSemDizerDoQueSeTrata() {
-    c.app.decisoes.esperar(null, compra("Pedal", 600), 24, PlanoSeVoltar.SAIR_DE_PERTO);
+    c.app.decisoes.esperar(null, compra("Pedal", 600), UM_DIA, PlanoSeVoltar.SAIR_DE_PERTO);
     assertEquals(Fase.EM_ESPERA, c.app.hoje.consultar().decisao().orElseThrow().fase());
     var aviso = c.programado(TipoDeAviso.DECISAO);
     assertEquals(c.agora.plusDays(1), aviso.quando());
@@ -60,7 +61,7 @@ public class DecidirComCalmaTest {
 
   @Test
   public void desistirEntraNoHistoricoSemContarComoGasto() {
-    c.app.decisoes.esperar(null, compra("Pedal", 600), 24, null);
+    c.app.decisoes.esperar(null, compra("Pedal", 600), UM_DIA, null);
     c.app.decisoes.desistir(unica());
     assertTrue(c.app.hoje.consultar().decisao().isEmpty());
     var registros =
@@ -75,10 +76,9 @@ public class DecidirComCalmaTest {
 
   @Test
   public void decidirDeNovoContaOTempoQueJaPassouEUsaAMesmaDecisao() {
-    c.app.decisoes.salvarRegra(null, Dinheiro.reais(200), 1);
     var compra = compra("Pedal", 600);
     assertEquals(Veredito.ESPERE, c.app.decisoes.avaliar(null, compra).veredito());
-    c.app.decisoes.esperar(null, compra, 24, null);
+    c.app.decisoes.esperar(null, compra, UM_DIA, null);
     c.avancar(24 * 60);
     assertEquals(Veredito.FAZ_SENTIDO, c.app.decisoes.avaliar(unica(), compra).veredito());
     c.app.decisoes.fazer(unica(), compra, "");
@@ -86,20 +86,22 @@ public class DecidirComCalmaTest {
   }
 
   @Test
-  public void aSegundaCompraRuimSugereUmaRegraESoEnquantoNaoHaNenhuma() {
+  public void duasComprasRuinsQueNenhumaRegraSegurouSugeremUmLimiteMenor() {
     for (var nome : List.of("Tênis", "Relógio"))
-      c.app.decisoes.fazer(null, compra(nome, 320), "Quero");
+      c.app.decisoes.fazer(null, compra(nome, 120), "Quero");
     assertEquals(
         Intensidade.DISCRETO, c.programado(TipoDeAviso.VALEU_A_PENA).intensidade());
     c.agora = c.agora.toLocalDate().plusDays(3).atTime(19, 0);
     var primeira = c.app.hoje.consultar().decisao().orElseThrow();
     assertEquals(Fase.VALEU_A_PENA, primeira.fase());
-    assertTrue(
-        c.app.decisoes.responder(primeira.decisao().id(), Avaliacao.NAO_VALEU).isEmpty());
+    c.app.decisoes.responder(primeira.decisao().id(), Avaliacao.NAO_VALEU);
+    assertTrue(c.app.hoje.consultar().sugestao().isEmpty());
     var segunda = c.app.hoje.consultar().decisao().orElseThrow();
-    assertEquals(
-        Dinheiro.reais(300),
-        c.app.decisoes.responder(segunda.decisao().id(), Avaliacao.NAO_VALEU).orElseThrow());
+    c.app.decisoes.responder(segunda.decisao().id(), Avaliacao.NAO_VALEU);
+    var sugestao = c.app.hoje.consultar().sugestao().orElseThrow();
+    assertEquals(Dinheiro.reais(100), sugestao.termos().limite());
+    c.app.regras.aceitar(sugestao);
+    assertTrue(c.app.hoje.consultar().sugestao().isEmpty());
     assertTrue(c.app.hoje.consultar().decisao().isEmpty());
   }
 

@@ -1,7 +1,6 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.componente
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringArrayResource
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.application.port.`in`.DecisaoEmPauta
 import com.fksoftwares.focaai.domain.decisao.Avaliacao
@@ -10,38 +9,6 @@ import com.fksoftwares.focaai.domain.decisao.Decisao
 import com.fksoftwares.focaai.domain.decisao.Dilema
 import com.fksoftwares.focaai.domain.decisao.Fase
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar
-import com.fksoftwares.focaai.domain.orientacao.Dica
-import com.fksoftwares.focaai.domain.orientacao.Situacao
-
-@Composable
-fun Situacao.nome(): String =
-    when (this) {
-        Situacao.COMECAR -> t(R.string.nao_consigo_comecar)
-        Situacao.PRIORIDADES -> t(R.string.esta_tudo_misturado)
-        Situacao.DISTRACAO -> t(R.string.perdi_o_foco)
-        Situacao.IMPULSO -> t(R.string.quero_decidir_com_calma)
-        Situacao.ROTINA -> t(R.string.fiquei_dias_fora)
-        Situacao.TEMPO -> t(R.string.nao_consigo_parar)
-        Situacao.PAUSA -> t(R.string.preciso_descansar)
-        Situacao.NOITE -> t(R.string.preparar_a_noite)
-        Situacao.RETOMADA -> t(R.string.onde_eu_parei)
-    }
-
-@Composable
-fun Dica.texto(): String =
-    stringArrayResource(
-        when (situacao()) {
-            Situacao.COMECAR -> R.array.dicas_comecar
-            Situacao.PRIORIDADES -> R.array.dicas_prioridades
-            Situacao.DISTRACAO -> R.array.dicas_distracao
-            Situacao.IMPULSO -> R.array.dicas_impulso
-            Situacao.ROTINA -> R.array.dicas_rotina
-            Situacao.TEMPO -> R.array.dicas_tempo
-            Situacao.PAUSA -> R.array.dicas_pausa
-            Situacao.NOITE -> R.array.dicas_noite
-            Situacao.RETOMADA -> R.array.dicas_retomada
-        }
-    )[numero()]
 
 @Composable
 fun Caminho.nome(): String =

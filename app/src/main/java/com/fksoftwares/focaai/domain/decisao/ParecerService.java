@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.domain.decisao;
 
 import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
+import com.fksoftwares.focaai.domain.regra.Termos;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Texto;
@@ -13,8 +14,8 @@ import java.util.stream.Collectors;
 /** Junta as respostas ao que o app já sabe e diz se é hora. Os mesmos fatos dão o mesmo parecer. */
 public final class ParecerService {
   private static final int NAO_AGORA = 3;
-  private static final int UM_DIA = 24;
-  private static final int COM_PRAZO = 1;
+  private static final int UM_DIA = 24 * 60;
+  private static final int COM_PRAZO = 60;
 
   public Parecer avaliar(Reflexao reflexao, Contexto contexto) {
     exigir(reflexao.terminou() && !reflexao.naoEstaBem(), Frase.ERRO_FALTAM_PERGUNTAS);
@@ -26,9 +27,9 @@ public final class ParecerService {
         textos(motivos, true),
         textos(motivos, false),
         veredito == Veredito.NAO_AGORA ? conclusao(reflexao) : null,
-        contexto.regraAberta().map(Regra::texto).orElse(null),
+        contexto.regraAberta().map(Termos::texto).orElse(null),
         contexto.retrospecto.texto().orElse(null),
-        horas(reflexao, contexto));
+        minutos(reflexao, contexto));
   }
 
   private List<Motivo> motivos(Reflexao reflexao, Contexto contexto) {
@@ -82,8 +83,8 @@ public final class ParecerService {
   }
 
   /** O que tem prazo espera uma hora; o resto, um dia ou o que a regra pedir. */
-  private int horas(Reflexao reflexao, Contexto contexto) {
+  private int minutos(Reflexao reflexao, Contexto contexto) {
     if (reflexao.tem(Alternativa.TEM_PRAZO)) return COM_PRAZO;
-    return contexto.regraAberta().map(regra -> regra.dias() * UM_DIA).orElse(UM_DIA);
+    return contexto.regraAberta().map(Termos::espera).orElse(UM_DIA);
   }
 }

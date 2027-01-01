@@ -3,9 +3,11 @@ package com.fksoftwares.focaai.adapter.shared;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import com.fksoftwares.focaai.domain.aviso.Aviso;
 import com.fksoftwares.focaai.domain.aviso.Intensidade;
 import com.fksoftwares.focaai.domain.aviso.TipoDeAviso;
+import com.fksoftwares.focaai.domain.decisao.Caminho;
 import com.fksoftwares.focaai.domain.item.Acao;
 import com.fksoftwares.focaai.domain.item.Passo;
 import com.fksoftwares.focaai.domain.item.Resposta;
@@ -34,9 +36,10 @@ public final class AvisoIntent {
         contexto, codigo, escrever(para(contexto, RECEPTOR).setAction(acao), aviso), MARCAS);
   }
 
-  /** Começar uma tarefa abre o aplicativo; o resto se resolve na própria notificação. */
+  /** Começar uma tarefa ou passar por uma regra abre o app; o resto se resolve ali mesmo. */
   public static PendingIntent resposta(Context contexto, Aviso aviso, Resposta resposta) {
     if (resposta.acao() == Acao.FOCO) return telaPrincipal(contexto, destinoDoFoco(aviso));
+    if (resposta.temRegra()) return telaPrincipal(contexto, destinoDaRegra(aviso, resposta));
     var intent =
         escrever(para(contexto, RECEPTOR).setAction(RESPONDER), aviso)
             .putExtra("resposta", resposta.acao().name())
@@ -47,6 +50,16 @@ public final class AvisoIntent {
 
   public static String destinoDoFoco(Aviso aviso) {
     return "comecar/" + aviso.item().orElseThrow() + "/" + aviso.dia().orElseThrow();
+  }
+
+  /** A regra aparece no app, onde a exceção pede espera e motivo. */
+  public static String destinoDaRegra(Aviso aviso, Resposta resposta) {
+    return "freio/"
+        + aviso.item().orElseThrow()
+        + "/"
+        + aviso.dia().orElseThrow()
+        + "/"
+        + resposta.acao().name();
   }
 
   public static PendingIntent telaDeAlarme(Context contexto, Aviso aviso, int codigo) {
@@ -71,8 +84,18 @@ public final class AvisoIntent {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
   }
 
+  /** Uma tela do app ou algo que veio de outro: um produto compartilhado, uma mensagem. */
   public static String destino(Intent intent) {
+    if (Intent.ACTION_SEND.equals(intent.getAction()))
+      return calma(Caminho.COMPRAR, intent.getCharSequenceExtra(Intent.EXTRA_TEXT));
+    if (Intent.ACTION_PROCESS_TEXT.equals(intent.getAction()))
+      return calma(
+          Caminho.RESPONDER, intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT));
     return intent.getStringExtra(DESTINO);
+  }
+
+  private static String calma(Caminho caminho, CharSequence texto) {
+    return "calma/nova/" + caminho.name() + "/" + Uri.encode(texto == null ? "" : texto.toString());
   }
 
   private static Intent para(Context contexto, String classe) {

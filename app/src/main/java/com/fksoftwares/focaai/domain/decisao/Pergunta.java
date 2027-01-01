@@ -7,7 +7,11 @@ import java.util.List;
 /** Uma pergunta com respostas prontas. Responder é um toque. */
 public enum Pergunta {
   COMO_ESTOU(
-      Alternativa.BEM, Alternativa.CANSACO, Alternativa.RAIVA, Alternativa.NAO_ESTOU_BEM),
+      Alternativa.BEM,
+      Alternativa.CANSACO,
+      Alternativa.RAIVA,
+      Alternativa.EMPOLGACAO,
+      Alternativa.NAO_ESTOU_BEM),
   DESDE_QUANDO(Alternativa.DESCOBRI_HOJE, Alternativa.HA_DIAS, Alternativa.HA_SEMANAS),
   JA_TENHO(Alternativa.TENHO_E_FUNCIONA, Alternativa.TENHO_E_NAO_ATENDE, Alternativa.NAO_TENHO),
   SE_ESPERAR(

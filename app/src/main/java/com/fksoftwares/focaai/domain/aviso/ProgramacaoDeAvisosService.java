@@ -8,7 +8,6 @@ import com.fksoftwares.focaai.domain.item.Chamada;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.Passo;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
-import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.saida.Lembrete;
 import com.fksoftwares.focaai.domain.saida.Saida;
 import com.fksoftwares.focaai.domain.shared.Virada;
@@ -25,18 +24,16 @@ import java.util.stream.Stream;
 public final class ProgramacaoDeAvisosService {
   private static final int DIAS_A_FRENTE = 65;
   private static final int OCORRENCIAS = 2;
-  private static final int[] HORAS_DAS_DICAS = {9, 14, 19};
   private static final int MINUTOS_DA_ULTIMA_ETAPA = 5;
 
   public List<Aviso> programar(Fontes fontes, LocalDateTime agora) {
     var avisos = new ArrayList<Aviso>();
     var reservados = reservados(fontes, agora);
     for (var item : fontes.itens)
-      if (!fontes.emFoco(item)) doItem(item, fontes.rotinas, agora, reservados, avisos);
+      if (!fontes.emFoco(item)) doItem(item, fontes, agora, reservados, avisos);
     fontes.sessao.ifPresent(sessao -> daSessao(sessao, avisos));
     fontes.saida.ifPresent(saida -> daSaida(saida, agora, avisos));
     for (var decisao : fontes.decisoes) daDecisao(decisao, avisos);
-    if (fontes.dicas && fontes.sessao.isEmpty() && fontes.saida.isEmpty()) dicas(agora, avisos);
     return avisos.stream()
         .filter(aviso -> aviso.quando().isAfter(agora))
         .sorted(Comparator.comparing(Aviso::quando))
@@ -46,15 +43,15 @@ public final class ProgramacaoDeAvisosService {
   /** O que se repete entra com as próximas ocorrências; cada entrega refaz a conta. */
   private void doItem(
       Item item,
-      Rotinas rotinas,
+      Fontes fontes,
       LocalDateTime agora,
       List<ItemDoDia> reservados,
       List<Aviso> avisos) {
     int encontrados = 0;
     for (var dia : dias(item, agora)) {
-      if (!item.pendente(dia, rotinas)) continue;
+      if (!item.pendente(dia, fontes.rotinas)) continue;
       var futuras =
-          semInterromper(item, item.chamadas(dia), reservados).stream()
+          semInterromper(item, item.chamadas(dia, fontes.ritmo), reservados).stream()
               .filter(chamada -> chamada.quando().isAfter(agora))
               .collect(Collectors.toList());
       for (var chamada : futuras)
@@ -157,18 +154,6 @@ public final class ProgramacaoDeAvisosService {
                     hora,
                     espera ? Intensidade.LEMBRETE : Intensidade.DISCRETO))
         .ifPresent(avisos::add);
-  }
-
-  private void dicas(LocalDateTime agora, List<Aviso> avisos) {
-    for (int hora : HORAS_DAS_DICAS) {
-      var quando = agora.toLocalDate().atTime(hora, 0);
-      avisos.add(
-          Aviso.geral(
-              TipoDeAviso.DICA,
-              "",
-              quando.isAfter(agora) ? quando : quando.plusDays(1),
-              Intensidade.DISCRETO));
-    }
   }
 
   private Intensidade intensidade(TipoDeItem tipo, Passo passo) {

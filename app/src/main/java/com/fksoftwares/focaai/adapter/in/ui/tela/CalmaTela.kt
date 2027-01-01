@@ -23,6 +23,7 @@ import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
+import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.decisao.Alternativa
 import com.fksoftwares.focaai.domain.decisao.Caminho
@@ -31,14 +32,20 @@ import com.fksoftwares.focaai.domain.decisao.Parecer
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar
 import com.fksoftwares.focaai.domain.decisao.Reflexao
 import com.fksoftwares.focaai.domain.decisao.Veredito
+import com.fksoftwares.focaai.domain.regra.Atitude
+import com.fksoftwares.focaai.domain.regra.Termos
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.Texto
 import com.fksoftwares.focaai.domain.shared.Titulo
 import kotlinx.coroutines.delay
 
-private const val UM_DIA = 24
+private const val UMA_HORA = 60
+private const val UM_DIA = 24 * UMA_HORA
 private const val APOIO_EMOCIONAL = "188"
+
+/** O endereço de uma decisão que ainda não existe. */
+private const val NOVA = "nova"
 
 /** O que falta dizer depois do parecer. */
 private enum class Complemento {
@@ -46,23 +53,35 @@ private enum class Complemento {
     RAZAO,
 }
 
-/** Os fatos, uma pergunta por vez, o parecer e só então a escolha. */
+/**
+ * Os fatos, a regra da pessoa, uma pergunta por vez, o parecer e só então a escolha.
+ *
+ * @param argumentos vazio, o identificador de uma decisão ou "nova/CAMINHO/texto de outro app"
+ */
 @Composable
-fun CalmaTela(ambiente: Ambiente, navegador: Navegador, decisao: String?) {
-    val id = decisao?.let { Id.de(it) }
-    var caminho by rememberSaveable { mutableStateOf<Caminho?>(null) }
-    var assunto by rememberSaveable { mutableStateOf("") }
+fun CalmaTela(ambiente: Ambiente, navegador: Navegador, argumentos: List<String>) {
+    val id = argumentos.firstOrNull()?.takeIf { it != NOVA }?.let { Id.de(it) }
+    val deFora = argumentos.getOrNull(1)?.let { Caminho.valueOf(it) }
+    val texto = Uri.decode(argumentos.getOrNull(2).orEmpty())
+    var caminho by rememberSaveable { mutableStateOf(deFora) }
+    var assunto by rememberSaveable {
+        mutableStateOf(if (deFora == Caminho.COMPRAR) Dilema.assuntoDe(texto) else "")
+    }
     var valor by rememberSaveable { mutableLongStateOf(0) }
-    var detalhe by rememberSaveable { mutableStateOf("") }
+    var detalhe by rememberSaveable {
+        mutableStateOf(if (deFora == Caminho.RESPONDER) texto else "")
+    }
     var perguntando by rememberSaveable { mutableStateOf(false) }
     var respostas by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var complemento by rememberSaveable { mutableStateOf<Complemento?>(null) }
     var fimDaPausa by rememberSaveable { mutableLongStateOf(0) }
+    var pausaDaResposta by rememberSaveable { mutableStateOf(false) }
+    var regraVista by rememberSaveable { mutableStateOf(id != null) }
     LifecycleResumeEffect(ambiente) {
         ambiente.rua.carregar()
         onPauseOrDispose {}
     }
-    LaunchedEffect(decisao) { if (id != null) ambiente.calma.abrir(id) }
+    LaunchedEffect(id) { if (id != null) ambiente.calma.abrir(id) }
     val anterior = ambiente.calma.aberta().observar()?.takeIf { it.decisao().id() == id }
     LaunchedEffect(anterior) {
         if (anterior == null || caminho != null) return@LaunchedEffect
@@ -72,17 +91,26 @@ fun CalmaTela(ambiente: Ambiente, navegador: Navegador, decisao: String?) {
         detalhe = dilema.detalhe()
         caminho = dilema.caminho()
     }
+    val envio = novoEnvio()
     fun pausar(minutos: Int) {
         ambiente.calma.registrarPausa()
         fimDaPausa = System.currentTimeMillis() + minutos * 60_000L
     }
+    fun desfazerResposta() {
+        respostas = ArrayList(respostas.dropLast(1))
+        if (respostas.isEmpty()) regraVista = id != null
+    }
     fun voltar() {
         when {
-            fimDaPausa > 0 -> fimDaPausa = 0
+            fimDaPausa > 0 -> {
+                fimDaPausa = 0
+                if (pausaDaResposta) desfazerResposta()
+                pausaDaResposta = false
+            }
             complemento != null -> complemento = null
-            respostas.isNotEmpty() -> respostas = ArrayList(respostas.dropLast(1))
+            respostas.isNotEmpty() -> desfazerResposta()
             perguntando -> perguntando = false
-            caminho != null && id == null -> caminho = null
+            caminho != null && id == null && deFora == null -> caminho = null
             else -> navegador.voltar()
         }
     }
@@ -90,7 +118,18 @@ fun CalmaTela(ambiente: Ambiente, navegador: Navegador, decisao: String?) {
     PaginaInterna(t(R.string.decidir_com_calma), ::voltar) {
         val atual = caminho
         if (fimDaPausa > 0) {
-            Pausa(fimDaPausa, { fimDaPausa = 0 }, navegador::voltar) { pausar(2) }
+            val seguir = {
+                fimDaPausa = 0
+                pausaDaResposta = false
+            }
+            Pausa(
+                fimDaPausa,
+                aoVoltar = ::voltar,
+                aoEncerrar = if (pausaDaResposta) seguir else navegador::voltar,
+                aoPensar = if (pausaDaResposta) null else seguir,
+            ) {
+                pausar(2)
+            }
             return@PaginaInterna
         }
         if (atual == null) {
@@ -98,7 +137,9 @@ fun CalmaTela(ambiente: Ambiente, navegador: Navegador, decisao: String?) {
             return@PaginaInterna
         }
         if (!perguntando) {
-            CampoDeTexto(assunto, atual.perguntaDoAssunto(), ditado = true) { assunto = it }
+            CampoDeTexto(assunto, atual.perguntaDoAssunto(), ditado = true) {
+                assunto = it.take(Titulo.LIMITE)
+            }
             if (atual.envolveDinheiro())
                 EscolhaDeValor(t(R.string.quanto_custa_2), valor) { valor = it }
             atual.perguntaDoDetalhe()?.let { pergunta ->
@@ -120,20 +161,73 @@ fun CalmaTela(ambiente: Ambiente, navegador: Navegador, decisao: String?) {
         when {
             reflexao.naoEstaBem() ->
                 Acolher({ pausar(5) }) {
-                    ambiente.calma.esperar(id, reflexao, UM_DIA, null, navegador::voltar)
+                    ambiente.calma.esperar(envio, id, reflexao, UM_DIA, null, navegador::voltar)
+                }
+            respostas.isNotEmpty() && !regraVista ->
+                RegraAntesDasPerguntas(ambiente, dilema, { regraVista = true }) {
+                    cumprir(ambiente, envio, id, reflexao, it, navegador::voltar)
                 }
             !reflexao.terminou() ->
-                Pergunta(reflexao) { respostas = ArrayList(respostas + it.name) }
+                Pergunta(reflexao) {
+                    respostas = ArrayList(respostas + it.name)
+                    if (reflexao.responder(it).pedePausa() && respostas.size == 1) {
+                        pausaDaResposta = true
+                        pausar(2)
+                    }
+                }
             else ->
-                Decidir(ambiente, navegador, id, reflexao, complemento) { complemento = it }
+                Decidir(ambiente, navegador, envio, id, reflexao, complemento) {
+                    complemento = it
+                }
         }
     }
+}
+
+/** A regra combinada com calma vem antes das perguntas. Sem regra, elas seguem direto. */
+@Composable
+private fun RegraAntesDasPerguntas(
+    ambiente: Ambiente,
+    dilema: Dilema,
+    aoPensar: () -> Unit,
+    aoCumprir: (Termos) -> Unit,
+) {
+    DisposableEffect(ambiente) {
+        ambiente.freio.consultar(dilema.caminho().momento()) { it.custando(dilema.valor()) }
+        onDispose { ambiente.freio.esquecerPrevia() }
+    }
+    val visto = ambiente.freio.previa().observar() ?: return
+    val termos = visto.freada?.termos()
+    if (termos == null) {
+        LaunchedEffect(visto) { aoPensar() }
+        return
+    }
+    Apoio(dilema.resumo())
+    CartaoDaRegra(termos)
+    BotaoPrincipal(termos.aoSeguir(), Modifier.fillMaxWidth()) {
+        ambiente.freio.seguir(visto) {}
+        aoCumprir(termos)
+    }
+    BotaoSuave(t(R.string.pensar_com_as_perguntas), Modifier.fillMaxWidth(), aoTocar = aoPensar)
+}
+
+/** Seguir a regra também guarda a decisão: esperar com hora para voltar ou não fazer. */
+private fun cumprir(
+    ambiente: Ambiente,
+    envio: String,
+    id: Id?,
+    reflexao: Reflexao,
+    termos: Termos,
+    depois: Runnable,
+) {
+    if (termos.atitude() == Atitude.ESPERAR)
+        ambiente.calma.esperar(envio, id, reflexao, termos.espera(), null, depois)
+    else ambiente.calma.naoFazer(envio, id, reflexao, depois)
 }
 
 @Composable
 private fun Escolher(aoEscolher: (Caminho) -> Unit, aoPausar: () -> Unit) {
     Text(t(R.string.o_que_voce_esta_para_fazer), style = MaterialTheme.typography.headlineSmall)
-    GrupoDeLinhas(Caminho.entries) {
+    GrupoDeLinhas(Caminho.entries, Modifier.alvo("impulsos")) {
         Linha(
             it.nome(),
             detalhe = it.explicacao(),
@@ -174,34 +268,52 @@ private fun Pergunta(reflexao: Reflexao, aoResponder: (Alternativa) -> Unit) {
 private fun Decidir(
     ambiente: Ambiente,
     navegador: Navegador,
+    envio: String,
     id: Id?,
     reflexao: Reflexao,
     complemento: Complemento?,
     aoComplementar: (Complemento) -> Unit,
 ) {
     LaunchedEffect(reflexao.respostas()) { ambiente.calma.avaliar(id, reflexao) }
+    DisposableEffect(ambiente) { onDispose { ambiente.calma.esquecerParecer() } }
     val parecer = ambiente.calma.parecer().observar() ?: return
     val fechar = { navegador.voltar() }
+    val dilema = reflexao.dilema()
+    fun fazer(razao: String) {
+        val agir = { ambiente.calma.fazer(envio, id, reflexao, razao, fechar) }
+        if (id != null && parecer.regra().isEmpty) return agir()
+        ambiente.freio.antes(
+            dilema.caminho().momento(),
+            { it.custando(dilema.valor()) },
+            { cumprir(ambiente, envio, id, reflexao, it, fechar) },
+            agir,
+        )
+    }
     when (complemento) {
         Complemento.PLANO ->
             EscolherPlano {
-                ambiente.calma.esperar(id, reflexao, parecer.horasDeEspera(), it, fechar)
+                ambiente.calma.esperar(
+                    envio,
+                    id,
+                    reflexao,
+                    parecer.minutosDeEspera(),
+                    it,
+                    fechar,
+                )
             }
         Complemento.RAZAO ->
-            DizerPorQue(reflexao.dilema().caminho()) {
-                ambiente.calma.fazer(id, reflexao, it, fechar)
-            }
+            DizerPorQue(dilema.caminho(), ::fazer)
         null -> {
-            Apoio(reflexao.dilema().resumo())
+            Apoio(dilema.resumo())
             CartaoDoParecer(parecer)
             Escolhas(
                 parecer,
-                reflexao.dilema().caminho(),
+                dilema.caminho(),
                 aoEsperar = { aoComplementar(Complemento.PLANO) },
-                aoNaoFazer = { ambiente.calma.naoFazer(id, reflexao, fechar) },
+                aoNaoFazer = { ambiente.calma.naoFazer(envio, id, reflexao, fechar) },
                 aoFazer = {
                     if (parecer.veredito() == Veredito.FAZ_SENTIDO)
-                        ambiente.calma.fazer(id, reflexao, "", fechar)
+                        fazer("")
                     else aoComplementar(Complemento.RAZAO)
                 },
             )
@@ -256,13 +368,7 @@ private fun Escolhas(
     aoFazer: () -> Unit,
 ) {
     val inteiro = Modifier.fillMaxWidth()
-    val horas = parecer.horasDeEspera()
-    val esperar =
-        when {
-            horas < UM_DIA -> t(R.string.esperar_1_hora)
-            horas == UM_DIA -> t(R.string.esperar_ate_amanha)
-            else -> t(R.string.esperar_x_dias, horas / UM_DIA)
-        }
+    val esperar = esperar(parecer.minutosDeEspera())
     if (parecer.veredito() == Veredito.FAZ_SENTIDO) {
         BotaoPrincipal(caminho.fazer(false), inteiro, aoTocar = aoFazer)
         BotaoSuave(esperar, inteiro, aoTocar = aoEsperar)
@@ -273,6 +379,16 @@ private fun Escolhas(
         BotaoDeTexto(caminho.fazer(true), inteiro, aoTocar = aoFazer)
     }
 }
+
+@Composable
+private fun esperar(minutos: Int): String =
+    when {
+        minutos < UMA_HORA -> t(R.string.esperar_x_minutos, minutos)
+        minutos == UMA_HORA -> t(R.string.esperar_1_hora)
+        minutos < UM_DIA -> t(R.string.esperar_x_horas, minutos / UMA_HORA)
+        minutos == UM_DIA -> t(R.string.esperar_ate_amanha)
+        else -> t(R.string.esperar_x_dias, minutos / UM_DIA)
+    }
 
 /** Decidir agora, com calma, o que fazer quando a vontade voltar. */
 @Composable
@@ -340,6 +456,7 @@ private fun Pausa(
     fim: Long,
     aoVoltar: () -> Unit,
     aoEncerrar: () -> Unit,
+    aoPensar: (() -> Unit)?,
     aoEsperarMais: () -> Unit,
 ) {
     var faltam by remember(fim) { mutableLongStateOf((fim - System.currentTimeMillis()) / 1000) }
@@ -367,5 +484,6 @@ private fun Pausa(
     Text(t(R.string.como_esta_agora), style = MaterialTheme.typography.headlineSmall)
     BotaoPrincipal(t(R.string.melhor_posso_seguir), Modifier.fillMaxWidth(), aoTocar = aoEncerrar)
     BotaoSuave(t(R.string.esperar_mais_2_minutos), Modifier.fillMaxWidth(), aoTocar = aoEsperarMais)
-    BotaoDeTexto(t(R.string.pensar_com_perguntas), aoTocar = aoVoltar)
+    if (aoPensar != null)
+        BotaoDeTexto(t(R.string.pensar_com_perguntas), aoTocar = aoPensar)
 }

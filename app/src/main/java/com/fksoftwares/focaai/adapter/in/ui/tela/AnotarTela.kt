@@ -32,6 +32,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
+import com.fksoftwares.focaai.domain.item.Antecedencia
 import com.fksoftwares.focaai.domain.item.Grupo
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.shared.Id
@@ -65,17 +66,20 @@ fun AnotarTela(
                 if (tipo != null) this.tipo = TipoDeItem.valueOf(tipo)
             }
         }
+    val envio = novoEnvio()
     LaunchedEffect(textoDoTour) { if (textoDoTour != null) rascunho.texto = textoDoTour }
     EditorDeItem(
         if (editando == null) t(R.string.anotar) else t(R.string.editar),
         t(R.string.qual_seu_proximo_objetivo),
         rascunho,
         cadastro,
+        { nova -> ambiente.ajustes.mudar { it.comAntecedencia(nova) } },
         navegador::voltar,
     ) {
         ambiente.item.salvar(
+            envio,
             editando?.let { Id.de(it) },
-            rascunho.planos(cadastro),
+            { rascunho.planos(cadastro) },
             R.string.salvo,
             navegador::voltar,
         )
@@ -89,6 +93,7 @@ fun EditorDeItem(
     pergunta: String,
     rascunho: Rascunho,
     cadastro: Cadastro,
+    aoPadronizar: (Antecedencia) -> Unit,
     aoVoltar: () -> Unit,
     aoSalvar: () -> Unit,
 ) {
@@ -136,7 +141,7 @@ fun EditorDeItem(
             rascunho.descricao = it
         }
         CamposDoTipo(tipo, rascunho, cadastro)
-        ComoChamar(tipo, rascunho, cadastro)
+        ComoChamar(tipo, rascunho, cadastro, aoPadronizar)
         if (tipo == TipoDeItem.TAREFA) MaisOpcoes(rascunho, cadastro)
         else if (!naRotina) NaRotina(tipo, rascunho, cadastro)
     }
@@ -519,13 +524,25 @@ private fun ListaDeEtapas(rascunho: Rascunho, rotulo: String) {
 }
 
 @Composable
-private fun ComoChamar(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastro) {
+private fun ComoChamar(
+    tipo: TipoDeItem,
+    rascunho: Rascunho,
+    cadastro: Cadastro,
+    aoPadronizar: (Antecedencia) -> Unit,
+) {
     if (!tipo.tocaNaHora()) return
     if (!rascunho.temHora(cadastro)) {
         Apoio(t(R.string.sem_hora_o_app_nao_chama))
         return
     }
-    EscolhaDeAntecedencia(rascunho.antecedenciaAtual()) { rascunho.antecedencia = it }
+    val atual = rascunho.antecedenciaAtual(cadastro)
+    var padrao by remember { mutableStateOf(cadastro.antecedenciaPadrao) }
+    EscolhaDeAntecedencia(atual) { rascunho.antecedencia = it }
+    if (atual != padrao && tipo.antecedenciaInicial(atual) == atual)
+        BotaoDeTexto(t(R.string.usar_sempre_assim)) {
+            aoPadronizar(atual)
+            padrao = atual
+        }
     if (tipo.pedeResposta()) PermissaoDoAvisoNaTela()
 }
 

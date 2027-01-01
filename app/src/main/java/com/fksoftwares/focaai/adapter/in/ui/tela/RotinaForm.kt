@@ -69,6 +69,7 @@ private fun Montagem(
         }
     /** A posição na lista, ou o tamanho dela para algo novo. */
     var editando by rememberSaveable { mutableStateOf<Int?>(null) }
+    val envio = novoEnvio()
     val posicao = editando
     if (posicao != null) {
         val rascunho =
@@ -80,6 +81,7 @@ private fun Montagem(
             t(R.string.o_que_acontece_nessa_hora),
             rascunho,
             cadastro,
+            { nova -> ambiente.ajustes.mudar { it.comAntecedencia(nova) } },
             { editando = null },
         ) {
             itens = itens.take(posicao) + rascunho + itens.drop(posicao + 1)
@@ -98,10 +100,11 @@ private fun Montagem(
                 ativo = nome.isNotBlank() && falta == null,
             ) {
                 ambiente.tudo.salvarRotina(
+                    envio,
                     rotina?.id(),
                     nome,
                     Recorrencia.de(dias),
-                    itens.flatMap { it.paraRotina(cadastro) },
+                    { itens.flatMap { it.paraRotina(cadastro) } },
                     navegador::voltar,
                 )
             }

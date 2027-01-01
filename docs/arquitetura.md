@@ -6,7 +6,7 @@ O Foca Aí é um monólito Android com um módulo Gradle. A organização aconte
 com.fksoftwares.focaai
 ├── domain                 regras de negócio, sem Android
 │   ├── item               tarefa, compromisso, lembrete e os outros tipos
-│   ├── rotina  foco  saida  decisao  diario  orientacao
+│   ├── rotina  foco  saida  decisao  regra  diario
 │   ├── dia                visão de um dia inteiro
 │   ├── aviso              o que avisar e quando
 │   ├── historico          fatos que já aconteceram
@@ -17,7 +17,7 @@ com.fksoftwares.focaai
 │   ├── port.out           do que o app precisa
 │   └── usecase            coordena domínio e portas
 ├── adapter
-│   ├── in                 ui, aviso, widget
+│   ├── in                 ui, aviso, widget, atalho
 │   ├── out                persistencia, aviso, arquivo, preferencia, relogio, texto, memoria
 │   └── shared             como um aviso viaja pelo Android e como um texto vira idioma
 └── configuration          liga portas a adaptadores
@@ -35,12 +35,15 @@ com.fksoftwares.focaai
 
 ## Domínio
 
-- Os agregados são `Item`, `Rotina`, `SessaoDeFoco`, `Saida` e `Decisao`. O estado só muda por métodos com nome de negócio, como `concluir`, `adiar` e `liberarApos`.
+- Os agregados são `Item`, `Rotina`, `SessaoDeFoco`, `Saida`, `Decisao` e `Regra`. O estado só muda por métodos com nome de negócio, como `concluir`, `adiar` e `liberarApos`.
 - `Item` é um agregado só para todos os tipos. `TipoDeItem` diz quais campos e comportamentos cada um tem, e `Andamento` guarda o que aconteceu em cada dia.
 - `Rotina` é um conjunto com nome e dias. O item aponta para ela; a rotina não conhece os itens. `GerenciarRotinasPort.salvar` recebe a rotina com seus itens e grava tudo na mesma transação.
 - `Relevancia` diz por que uma tarefa vem antes de outra. A ordem da enumeração é a ordem na tela, e o motivo é mostrado para a pessoa.
 - `MetodoDeFoco` descreve foco, pausa e blocos. A tarefa pode ter o seu; sem ele, vale o das preferências.
-- `Decisao` vai da espera até a pergunta "valeu a pena?". `Reflexao` guarda os fatos e as respostas, e `ParecerService` junta tudo ao `Contexto`: a `Regra`, o limite do Modo Rua e o `Retrospecto`. As mesmas respostas dão sempre o mesmo `Parecer`. Um fato grave basta para "não agora".
+- `Decisao` vai da espera até a pergunta "valeu a pena?". `Reflexao` guarda os fatos e as respostas, e `ParecerService` junta tudo aao `Contexto`: os `Termos` da regra, o limite do Modo Rua e o `Retrospecto`. As mesmas respostas dão sempre o mesmo `Parecer`. Um fato grave basta para "não agora".
+- `Regra` guarda os `Termos` de hoje e, se houver, os de amanhã: afrouxar só vale no dia seguinte. As regras de fábrica existem sem estar no banco e só são gravadas quando a pessoa muda uma delas.
+- `FreioService` recebe um `Impulso` e devolve uma `Freada`, com a saída que ainda existe. `SugestaoService` procura padrões nas `Ocorrencias`. Um impulso passa sempre por `AntesDeAgirPort`, venha da tela ou da notificação.
+- `Ritmo` junta as horas em que começam a manhã e a noite e o intervalo das perguntas. Ele vem das preferências.
 - `Fase` diz em que ponto a decisão está, e a ordem da enumeração é a de quem aparece primeiro em Hoje.
 - `PrimeiroPassoService` escolhe o passo de **Preciso de ajuda** pela etapa aberta ou pelo verbo do título, que `Vocabulario` reconhece.
 - Uma mudança que vira história devolve um `Registro`. O caso de uso grava os dois na mesma transação.
@@ -64,12 +67,11 @@ O domínio não escreve frases. Ele devolve um `Texto`, que junta uma chave de `
 | Arquivo em `res/values` | O que tem |
 | --- | --- |
 | `frases.xml` | O que o domínio diz: notificações, perguntas e respostas de Decidir com calma, recusas |
-| `orientacoes.xml` | Dicas por situação |
 | `textos.xml` | O que as telas dizem, com idioma, moeda, formatos de data e o arquivo do manual |
 
 Para incluir um idioma:
 
-1. copie os três arquivos para `res/values-<idioma>` e traduza, inclusive `idioma`, `moeda` e os formatos;
+1. copie os dois arquivos para `res/values-<idioma>` e traduza, inclusive `idioma`, `moeda` e os formatos;
 2. crie o `Vocabulario` do idioma, com as palavras que indicam tipo, dia, hora e primeiro passo.
 
 O seletor de idioma do Android lista o que existe em `res`. `TextosTest` quebra o build quando falta o texto de uma frase ou quando uma tela tem texto fixo no código.

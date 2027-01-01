@@ -4,6 +4,7 @@ import com.fksoftwares.focaai.domain.decisao.Decisao;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import com.fksoftwares.focaai.domain.shared.Ritmo;
 import com.fksoftwares.focaai.domain.saida.Saida;
 import java.util.List;
 import java.util.Optional;
@@ -15,7 +16,7 @@ public final class Fontes {
   final Optional<SessaoDeFoco> sessao;
   final Optional<Saida> saida;
   final List<Decisao> decisoes;
-  final boolean dicas;
+  final Ritmo ritmo;
 
   private Fontes(
       List<Item> itens,
@@ -23,33 +24,33 @@ public final class Fontes {
       Optional<SessaoDeFoco> sessao,
       Optional<Saida> saida,
       List<Decisao> decisoes,
-      boolean dicas) {
+      Ritmo ritmo) {
     this.itens = List.copyOf(itens);
     this.rotinas = rotinas;
     this.sessao = sessao;
     this.saida = saida;
     this.decisoes = List.copyOf(decisoes);
-    this.dicas = dicas;
+    this.ritmo = ritmo;
   }
 
   public static Fontes de(List<Item> itens, Rotinas rotinas) {
-    return new Fontes(itens, rotinas, Optional.empty(), Optional.empty(), List.of(), false);
+    return new Fontes(itens, rotinas, Optional.empty(), Optional.empty(), List.of(), Ritmo.padrao());
   }
 
   public Fontes comSessao(Optional<SessaoDeFoco> aberta) {
-    return new Fontes(itens, rotinas, aberta, saida, decisoes, dicas);
+    return new Fontes(itens, rotinas, aberta, saida, decisoes, ritmo);
   }
 
   public Fontes comSaida(Optional<Saida> aberta) {
-    return new Fontes(itens, rotinas, sessao, aberta, decisoes, dicas);
+    return new Fontes(itens, rotinas, sessao, aberta, decisoes, ritmo);
   }
 
   public Fontes comDecisoes(List<Decisao> todas) {
-    return new Fontes(itens, rotinas, sessao, saida, todas, dicas);
+    return new Fontes(itens, rotinas, sessao, saida, todas, ritmo);
   }
 
-  public Fontes comDicas(boolean ligadas) {
-    return new Fontes(itens, rotinas, sessao, saida, decisoes, ligadas);
+  public Fontes noRitmo(Ritmo novo) {
+    return new Fontes(itens, rotinas, sessao, saida, decisoes, novo);
   }
 
   boolean emFoco(Item item) {

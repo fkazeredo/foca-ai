@@ -6,11 +6,6 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
-    </queries>
 
     <application
         android:name=".configuration.FocaAiApplication"
@@ -33,6 +28,39 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/atalhos" />
         </activity>
+
+        <activity-alias
+            android:name=".PensarAntesDeComprar"
+            android:exported="true"
+            android:label="@string/pensar_antes_de_comprar"
+            android:targetActivity=".adapter.in.ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".EsperarAntesDeEnviar"
+            android:exported="true"
+            android:label="@string/esperar_antes_de_enviar"
+            android:targetActivity=".adapter.in.ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <service
+            android:name=".adapter.in.atalho.AntesDeAgirTile"
+            android:exported="true"
+            android:icon="@drawable/ic_aviso"
+            android:label="@string/antes_de_agir"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <activity
             android:name=".adapter.in.ui.AlarmeActivity"

@@ -42,7 +42,7 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
     var verFeitos by rememberSaveable { mutableStateOf(false) }
     var adiando by remember { mutableStateOf<ItemDoDia?>(null) }
     val hoje = ambiente.hoje.estado().observar() ?: return
-    PaginaDeAba(t(R.string.hoje), sobre = hoje.dia().data().longo()) {
+    PaginaDeAba(t(R.string.hoje), navegador, sobre = hoje.dia().data().longo()) {
         if (hoje.naRua()) item(key = "rua") { FaixaDaRua(navegador) }
         item(key = "agora") { Agora(hoje, ambiente, navegador) { adiando = it } }
         hoje.decisao().ifPresent { pauta ->
@@ -50,6 +50,12 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
                 CartaoDaDecisao(pauta, ambiente, navegador, ambiente.hoje::carregar)
             }
         }
+        if (hoje.decisao().isEmpty)
+            hoje.sugestao().ifPresent { sugestao ->
+                item(key = "sugestao") {
+                    CartaoDaSugestao(sugestao, ambiente, navegador, ambiente.hoje::carregar)
+                }
+            }
         hoje.desligadas().forEach { rotina ->
             item(key = "desligada-${rotina.id()}") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -66,15 +72,15 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
         lista(R.string.falta_confirmar, hoje.faltaConfirmar(), ambiente, navegador)
         lista(R.string.mais_tarde, hoje.daquiParaFrente(), ambiente, navegador, "daqui")
         quandoDer(hoje, ambiente, navegador)
-        if (hoje.essencial())
-            item(key = "essencial") {
-                BotaoDeTexto(t(R.string.modo_essencial_ligado_mostrar_tudo)) {
+        if (hoje.poucaEnergia())
+            item(key = "pouca-energia") {
+                BotaoDeTexto(t(R.string.so_o_essencial_ate_amanha_mostrar)) {
                     ambiente.hoje.mostrarTudo()
                 }
             }
         else lista(R.string.amanha, hoje.amanha(), ambiente, navegador)
         item(key = "reorganizar") { Reorganizar(hoje.deAntes().size, navegador) }
-        if (!hoje.essencial())
+        if (!hoje.poucaEnergia())
             feitos(hoje, verFeitos, ambiente) { verFeitos = !verFeitos }
     }
     adiando?.let { item ->
@@ -315,7 +321,7 @@ private fun LazyListScope.quandoDer(hoje: Hoje, ambiente: Ambiente, navegador: N
     val itens =
         hoje.dia().quandoDer().filter {
             it.id() != emAgora &&
-                (!hoje.essencial() || it.relevancia().importa())
+                (!hoje.poucaEnergia() || it.relevancia().importa())
         }
     lista(R.string.sem_hora, itens.take(MAXIMO_QUANDO_DER), ambiente, navegador, "quando-der")
     if (itens.size > MAXIMO_QUANDO_DER)

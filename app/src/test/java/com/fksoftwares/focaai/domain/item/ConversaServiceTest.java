@@ -31,11 +31,11 @@ public class ConversaServiceTest {
       if (tipo.ficaGuardado()) continue;
       var item = item(tipo, "Assunto");
       var vistos = EnumSet.noneOf(Passo.class);
-      var fila = new java.util.ArrayDeque<>(item.chamadas(DIA).stream().map(Chamada::passo).toList());
+      var fila = new java.util.ArrayDeque<>(item.chamadas(DIA, Ritmo.padrao()).stream().map(Chamada::passo).toList());
       while (!fila.isEmpty()) {
         var passo = fila.poll();
         if (!vistos.add(passo)) continue;
-        var conversa = conversas.sobre(item, DIA, passo, AGORA);
+        var conversa = conversas.sobre(item, DIA, passo, AGORA, Ritmo.padrao());
         assertFalse(tipo + " " + passo, conversa.respostas().isEmpty());
         assertTrue(conversa.respostas().size() <= 4);
         conversa.respostas().forEach(resposta -> resposta.proximo().ifPresent(fila::add));
@@ -50,7 +50,7 @@ public class ConversaServiceTest {
     for (var tipo : TipoDeItem.values())
       for (var passo : Passo.values()) {
         if (tipo.ficaGuardado()) continue;
-        var conversa = conversas.sobre(item(tipo, "Assunto"), DIA, passo, AGORA);
+        var conversa = conversas.sobre(item(tipo, "Assunto"), DIA, passo, AGORA, Ritmo.padrao());
         var tudo = new StringBuilder(Leitura.ler(conversa.titulo())).append(Leitura.ler(conversa.apoio()));
         conversa.respostas().forEach(resposta -> tudo.append(Leitura.ler(resposta.rotulo())));
         var texto = tudo.toString().toLowerCase(Locale.ROOT);
@@ -65,7 +65,8 @@ public class ConversaServiceTest {
             item(TipoDeItem.LEMBRETE, "Ligar pro Caio e dar os parabéns"),
             DIA,
             Passo.AJUDA_COMECO,
-            AGORA);
+            AGORA,
+            Ritmo.padrao());
     assertTrue(Leitura.ler(conversa.apoio()).contains("Oi, Caio."));
   }
 
@@ -78,7 +79,7 @@ public class ConversaServiceTest {
   }
 
   private Passo agoraNao(Item item) {
-    return conversas.sobre(item, DIA, Passo.ABERTURA, AGORA).respostas().stream()
+    return conversas.sobre(item, DIA, Passo.ABERTURA, AGORA, Ritmo.padrao()).respostas().stream()
         .filter(resposta -> Leitura.ler(resposta.rotulo()).equals("Agora não"))
         .findFirst()
         .flatMap(Resposta::proximo)
@@ -89,7 +90,7 @@ public class ConversaServiceTest {
   public void remedioNuncaOfereceVersaoMenorNemRepetir() {
     var item = item(TipoDeItem.REMEDIO, "Vitamina");
     for (var passo : List.of(Passo.ABERTURA, Passo.PERGUNTA, Passo.INSISTENCIA))
-      for (var resposta : conversas.sobre(item, DIA, passo, AGORA).respostas())
+      for (var resposta : conversas.sobre(item, DIA, passo, AGORA, Ritmo.padrao()).respostas())
         assertNotEquals(Passo.O_QUE_PEGOU, resposta.proximo().orElse(null));
   }
 }
