@@ -132,7 +132,7 @@ private fun quando(item: Item, tudo: Tudo): String {
         when {
             item.plano().rotina().isPresent -> tudo.nomeDaRotina(item) ?: t(R.string.rotina)
             quando.recorrencia().repete() -> quando.recorrencia().texto()
-            else -> quando.data().orElse(null)?.curto() ?: t(R.string.sem_data)
+            else -> quando.dia().orElse(null)?.curto() ?: t(R.string.sem_data)
         }
     return listOfNotNull(dia, hora).joinToString(", ")
 }
