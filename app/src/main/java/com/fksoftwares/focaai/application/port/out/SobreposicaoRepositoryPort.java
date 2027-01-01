@@ -1,10 +1,14 @@
 package com.fksoftwares.focaai.application.port.out;
 
-import java.util.Set;
+import com.fksoftwares.focaai.domain.dia.Resolucao;
+import java.util.List;
 
-/** O que a pessoa já disse que está certo assim. */
+/** O que a pessoa já decidiu sobre os itens que batem. */
 public interface SobreposicaoRepositoryPort {
-  Set<String> aceitas();
+  List<Resolucao> todas();
 
-  void aceitar(String chave);
+  /** Uma decisão por par e horas: a nova toma o lugar da anterior. */
+  void salvar(Resolucao resolucao);
+
+  void excluir(String chave);
 }

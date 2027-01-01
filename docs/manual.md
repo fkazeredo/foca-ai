@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 2.2.0.
+Este manual descreve a versão 2.2.1.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -45,8 +45,9 @@ O app reconhece dia, hora e tipo pelas palavras que você usa. Isso acontece no 
 | Mandar foto para a escola | Lembrete |
 | Aniversário do Caio | Data especial, todo ano. Falta escolher o dia |
 | Caminhar às 7h | Hábito, todo dia, às 7:00 |
-| Academia às 18h por 1h30 | Hábito, às 18:00, com 1h30 de duração |
-| Almoço das 12h às 13h | Marco do dia, às 12:00, com 1 hora |
+| Academia às 18h por 1h30 | Academia, todo dia, às 18:00, com 1h30 de duração |
+| Almoço das 12h às 13h | Refeição, todo dia, às 12:00, com 1 hora |
+| Lavar a louça às 20h | Rotinas de casa, às 20:00 |
 | Acordar às 6h30 | Acordar, todo dia, às 6:30 |
 | Pagar internet | Conta |
 | Mercado: café, pão e leite | Lista com três itens |
@@ -69,9 +70,12 @@ Debaixo de uma hora entre 0:00 e 12:59 existe a caixa **De madrugada, no fim do 
 | Tipo | Grupo | Para que serve | O que ele pede |
 | --- | --- | --- | --- |
 | Tarefa | Fazer | Algo que tem começo e fim | Quando, duração, técnica de foco, etapas, prazo e o que acontece se for adiada |
-| Hábito | Fazer | Algo que você quer repetir, como a academia | Dias, hora, duração e um mínimo |
+| Hábito | Fazer | Algo que você quer repetir, como ler | Dias, hora, duração e um mínimo |
+| Estudo | Fazer | Aula, curso ou leitura | Dias, hora, duração e um mínimo |
+| Rotinas de casa | Fazer | Louça, roupa, lixo e limpeza | Dias, hora e duração |
+| Animal de estimação | Fazer | Ração, água e passeio | Um ou mais horários e a duração |
 | Compromisso | Na agenda | Tem hora marcada | Dia, hora, duração, tempo para se arrumar, tempo até lá e o que levar |
-| Marco do dia | Na agenda | Um ponto fixo, como o almoço | Hora e duração |
+| Marco do dia | Na agenda | Um ponto fixo, como o começo do trabalho | Hora e duração |
 | Data especial | Na agenda | Aniversário e outras datas | O dia, a hora do aviso e se volta todo ano |
 | Lembrete | Lembrar | Algo rápido | Quando |
 | Conta | Lembrar | Tem vencimento | Valor, vencimento, a hora do aviso e se repete todo mês |
@@ -81,17 +85,20 @@ Debaixo de uma hora entre 0:00 e 12:59 existe a caixa **De madrugada, no fim do 
 | Acordar | Cuidar de mim | Um alarme que volta até você levantar | A hora e os dias |
 | Hora de dormir | Cuidar de mim | Encerrar o dia com calma | A hora |
 | Lazer | Cuidar de mim | Jogo, série, rede social | A hora de começar e a duração |
+| Academia | Cuidar de mim | Treino | Dias, hora, duração, tempo para se arrumar, tempo até lá e o que levar |
+| Refeição | Cuidar de mim | Café, almoço, jantar ou lanche | Um ou mais horários e a duração |
+| Banho e higiene | Cuidar de mim | Banho, dentes e pele | Um ou mais horários e a duração |
 | Lista | Para depois | Itens para marcar | Os itens |
 | Desejo | Para depois | Algo para comprar que pode esperar | Quanto custa e quando perguntar de novo |
 | Ideia | Para depois | Um registro para não esquecer | Só a descrição, se quiser |
 
 Alguns detalhes:
 
-- **Tarefa** e **Lembrete** podem ficar para **depois de** um marco ou de Acordar. O app chama cinco minutos depois da hora dele e, se você marcar o marco como feito, conta a partir dali.
-- **Compromisso** com tempo para se arrumar ou para chegar mostra a hora de cada passo antes de você salvar.
-- **Hábito** com duração só pergunta se deu certo depois que termina.
-- **Hábito** conta quantas vezes aconteceu na semana e não fala do que faltou. **Mínimo** é o menor tamanho que você ainda considera feito, como "ler 1 página". Ele aparece no aviso.
-- **Remédio** e **Água, comida e pausa** com mais de um horário viram um item para cada um.
+- **Tarefa** e **Lembrete** podem ficar para **depois de** um marco, de uma refeição ou de Acordar. O app chama cinco minutos depois da hora dele e, se você marcar o marco como feito, conta a partir dali.
+- **Compromisso** e **Academia** com tempo para se arrumar ou para chegar mostram a hora de cada passo antes de você salvar.
+- **Hábito**, **Estudo**, **Rotinas de casa**, **Animal de estimação**, **Academia**, **Refeição** e **Banho e higiene** só perguntam se deu certo depois que terminam, e contam quantas vezes aconteceram na semana, sem falar do que faltou.
+- **Hábito** e **Estudo** têm um mínimo. **Mínimo** é o menor tamanho que você ainda considera feito, como "ler 1 página". Ele aparece no aviso.
+- **Remédio**, **Água, comida e pausa**, **Animal de estimação**, **Refeição** e **Banho e higiene** com mais de um horário viram um item para cada um.
 - O que se repete e é novo nunca começa no passado: se a hora de hoje já foi, começa na próxima vez.
 - **Ideia** pode virar tarefa quando você quiser, na tela dela.
 
@@ -296,11 +303,18 @@ O app olha hoje e os próximos seis dias e avisa quando dois itens acontecem ao 
 
 O que você resolve ali já vale em **Hoje** e na **Agenda**.
 
+**Juntar os avisos** também resolve: os dois itens continuam nas horas deles e, quando uma notificação ou um alarme dos dois cai no mesmo minuto, chega um aviso só. Um almoço e uma consulta às 12:00, por exemplo, tocam uma vez, com os dois nomes e as duas horas.
+
+- **Já fiz tudo** responde pelos dois. Só aparece quando essa resposta serve para ambos.
+- **Uma de cada vez** pergunta de cada um, sem tocar de novo.
+- Em minutos diferentes, cada um avisa na sua hora.
+- Para voltar atrás, toque em **Desfazer** ou, na tela de um dos itens, em **Separar os avisos**.
+
 Para avisar só do que importa:
 
-- Remédio, água, conta, data especial, desejo e o que espera alguém não entram: cabem no meio de qualquer coisa.
+- Remédio, água, banho, animal de estimação, conta, data especial, desejo e o que espera alguém não entram: cabem no meio de qualquer coisa.
 - Na mesma rotina, só aparece o que passa por cima do fim do outro. Itens seguidos, ou um dentro do outro, como o almoço no meio do expediente, são de propósito.
-- Tarefa e lembrete dentro de um marco com duração, como o expediente, também não entram.
+- Tarefa, lembrete e refeição dentro de um marco com duração, como o expediente, também não entram.
 - O que você anotou para **depois de** um marco pode ficar perto dele.
 
 ### Reorganizar o dia
@@ -441,7 +455,7 @@ Fica dentro da tarefa e no cartão azul de Hoje. Serve para quando você quer co
 
 1. Toque em **Comprar remédio** e ligue o que precisa comprar. A lista traz os remédios que você já tem no app. Para outro, escreva o nome em **Outro remédio**.
 2. Ele aparece em **Hoje** e toca um alarme três vezes por dia, de manhã, às 14:00 e à noite, até você comprar. A manhã e a noite são as de **Ajustes**, em **Meu dia**.
-3. Quando comprar, toque em **Comprei mais**, em **Hoje**. O aviso para, e a compra fica no **Histórico**. Se marcou por engano, desligue em **Comprar remédio**.
+3. Quando comprar, toque em **Comprei mais**, em **Hoje**. O aviso para, e a compra fica no **Histórico**. Se marcou por engano ou não precisa mais, toque na lixeira ao lado do nome, em **Comprar remédio**. Ele sai das compras, os avisos param e dá para desfazer. Os horários de tomar o remédio não mudam.
 
 Em **Mais opções**:
 
@@ -618,6 +632,8 @@ O widget mostra o próximo objetivo, com botões para anotar e para Decidir com 
 ## Vindo de outra versão
 
 Da 1.6.0 em diante, instale por cima: os seus dados continuam no app.
+
+A 2.2.1 traz seis tipos novos: **Estudo**, **Rotinas de casa**, **Animal de estimação**, **Academia**, **Refeição** e **Banho e higiene**. O que você já anotou continua no tipo em que está. Para trocar, abra o item, toque no lápis e escolha outro tipo.
 
 Ao atualizar para a 2.2.0, o que estava igual em duas rotinas passa a aparecer uma vez só no dia. Nada é apagado das rotinas.
 

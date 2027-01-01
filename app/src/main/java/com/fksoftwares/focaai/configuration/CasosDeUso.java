@@ -39,6 +39,7 @@ public final class CasosDeUso {
             p.itens,
             p.rotinas,
             p.faltas,
+            p.sobreposicoes,
             p.sessoes,
             p.saidas,
             p.decisoes,
@@ -66,7 +67,8 @@ public final class CasosDeUso {
         new ComprarRemedioUseCase(
             p.faltas, p.itens, p.historico, p.relogio, p.transacao, programacao, p.textos);
     sobreposicoes =
-        new ConferirSobreposicoesUseCase(p.itens, p.rotinas, p.sobreposicoes, p.relogio);
+        new ConferirSobreposicoesUseCase(
+            p.itens, p.rotinas, p.sobreposicoes, programacao, p.relogio);
     dias = new FecharDiasUseCase(p.itens, p.rotinas, p.planejados, p.relogio);
     agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas, p.feriados);
     regras = new GerenciarRegrasUseCase(p.regras, p.textos, p.decisoes, p.relogio);

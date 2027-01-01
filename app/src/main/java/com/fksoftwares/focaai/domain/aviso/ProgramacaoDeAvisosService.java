@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.domain.aviso;
 import com.fksoftwares.focaai.domain.decisao.Decisao;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
+import com.fksoftwares.focaai.domain.dia.Resolucao;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
 import com.fksoftwares.focaai.domain.item.Chamada;
 import com.fksoftwares.focaai.domain.item.Item;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -49,10 +51,41 @@ public final class ProgramacaoDeAvisosService {
     fontes.saida.ifPresent(saida -> daSaida(saida, agora, avisos));
     for (var decisao : fontes.decisoes) daDecisao(decisao, avisos);
     if (!fontes.remediosEmFalta.isEmpty()) doQueFaltaComprar(fontes, agora.toLocalDate(), avisos);
-    return avisos.stream()
-        .filter(aviso -> aviso.quando().isAfter(agora))
+    var futuros =
+        avisos.stream()
+            .filter(aviso -> aviso.quando().isAfter(agora))
+            .sorted(Comparator.comparing(Aviso::quando))
+            .collect(Collectors.toList());
+    return juntar(futuros, fontes.resolucoes);
+  }
+
+  /** O que a pessoa pediu para avisar junto e cai no mesmo minuto vira um aviso só. */
+  private static List<Aviso> juntar(List<Aviso> avisos, List<Resolucao> resolucoes) {
+    if (resolucoes.stream().noneMatch(Resolucao::avisosJuntos)) return avisos;
+    var grupos = new ArrayList<List<Aviso>>();
+    for (var aviso : avisos) {
+      var junto = new ArrayList<Aviso>();
+      for (var grupo : List.copyOf(grupos))
+        if (grupo.stream().anyMatch(outro -> chegamJuntos(outro, aviso, resolucoes))) {
+          junto.addAll(grupo);
+          grupos.remove(grupo);
+        }
+      junto.add(aviso);
+      grupos.add(junto);
+    }
+    return grupos.stream()
+        .map(grupo -> grupo.size() == 1 ? grupo.get(0) : Aviso.juntar(grupo))
         .sorted(Comparator.comparing(Aviso::quando))
         .collect(Collectors.toList());
+  }
+
+  private static boolean chegamJuntos(Aviso um, Aviso outro, List<Resolucao> resolucoes) {
+    return um.item().isPresent()
+        && outro.item().isPresent()
+        && um.quando().truncatedTo(ChronoUnit.MINUTES)
+            .equals(outro.quando().truncatedTo(ChronoUnit.MINUTES))
+        && resolucoes.stream()
+            .anyMatch(resolucao -> resolucao.junta(um.item().get(), outro.item().get()));
   }
 
   /**

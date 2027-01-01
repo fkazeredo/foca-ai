@@ -170,6 +170,23 @@ public class ItemTest {
   }
 
   @Test
+  public void academiaAvisaQuandoSeArrumarESairESoPerguntaNoFim() {
+    var academia =
+        Item.novo(
+            plano(TipoDeItem.ACADEMIA, "Academia")
+                .quando(segunda(18, 0))
+                .avisando(Antecedencia.nenhuma())
+                .com(Detalhes.nenhum().durando(60).saindo(20, 10)));
+    var chamadas = academia.chamadas(SEGUNDA, Ritmo.padrao());
+    assertEquals(
+        List.of(Passo.PREPARAR, Passo.SAIR, Passo.ABERTURA, Passo.PERGUNTA),
+        chamadas.stream().map(Chamada::passo).limit(4).collect(Collectors.toList()));
+    assertEquals(SEGUNDA.atTime(17, 30), chamadas.get(0).quando());
+    assertEquals(SEGUNDA.atTime(17, 50), chamadas.get(1).quando());
+    assertEquals(SEGUNDA.atTime(19, 10), chamadas.get(3).quando());
+  }
+
+  @Test
   public void oQueELeveNaoInsiste() {
     assertEquals(
         List.of(Passo.NOTIFICACAO_ANTES, Passo.ALARME_ANTES, Passo.ABERTURA, Passo.PERGUNTA),

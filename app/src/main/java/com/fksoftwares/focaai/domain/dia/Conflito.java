@@ -38,6 +38,11 @@ public final class Conflito {
     return pares;
   }
 
+  /** Só há a mesma coisa duas vezes: o que falta é escolher qual fica. */
+  public boolean repetido() {
+    return pares.stream().allMatch(Sobreposicao::repetido);
+  }
+
   public LocalDate dia() {
     return pares.get(0).dia();
   }

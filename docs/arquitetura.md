@@ -37,7 +37,7 @@ com.fksoftwares.focaai
 ## Domínio
 
 - Os agregados são `Item`, `Rotina`, `SessaoDeFoco`, `Saida`, `Decisao` e `Regra`. O estado só muda por métodos com nome de negócio, como `concluir`, `adiar` e `liberarApos`.
-- `Item` é um agregado só para todos os tipos. `TipoDeItem` diz quais campos e comportamentos cada um tem, e `Andamento` guarda o que aconteceu em cada dia.
+- `Item` é um agregado só para todos os tipos. `TipoDeItem` diz quais campos e comportamentos cada um tem. Os que se fazem de novo e de novo, como hábito, academia e refeição, são uma `atividade`: têm nome, ícone e campos próprios, e o app chama e pergunta do mesmo jeito. `Andamento` guarda o que aconteceu em cada dia.
 - `Rotina` é um conjunto com nome e dias. O item aponta para ela; a rotina não conhece os itens. `GerenciarRotinasPort.salvar` recebe a rotina com seus itens e grava tudo na mesma transação.
 - `Relevancia` diz por que uma tarefa vem antes de outra. A ordem da enumeração é a ordem na tela, e o motivo é mostrado para a pessoa.
 - `MetodoDeFoco` descreve foco, pausa e blocos. A tarefa pode ter o seu; sem ele, vale o das preferências.
@@ -50,7 +50,7 @@ com.fksoftwares.focaai
 - Editar e excluir o que se repete têm um `Alcance`. `Item.encerrar` e `Rotina.encerrar` guardam o último dia em vez de apagar, e é isso que mantém o passado na Agenda. `excluir` devolve um `Runnable` que desfaz.
 - `Item.avisosContamAte` diz de que hora os avisos antes são descontados: a de parar em um lazer, a de sair com trajeto ou a de começar.
 - O remédio que falta comprar é só um nome, em `RemedioEmFaltaRepositoryPort`. Não é um item: não tem dia nem hora, e dura até a pessoa dizer que comprou.
-- `SobreposicaoService` encontra os pares que batem, ficam perto ou são a mesma coisa em horas diferentes. `Conflito` junta os pares com itens em comum, e cada item aparece uma vez. `Sobreposicao.chave` junta os dois itens e as horas: dizer que está certo assim vale enquanto as horas não mudarem.
+- `SobreposicaoService` encontra os pares que batem, ficam perto ou são a mesma coisa em horas diferentes. `Conflito` junta os pares com itens em comum, e cada item aparece uma vez. `Resolucao` guarda o que a pessoa decidiu sobre um par: está certo assim ou avisos juntos. `Sobreposicao.chave` junta os dois itens e as horas: dizer que está certo assim vale enquanto as horas não mudarem.
 - `Hoje.dias` traz de ontem até três semanas à frente, e a tela só passa de um para o outro. `Hoje.naLinhaDoTempo` e `Hoje.horaDoRemedio` dizem o que aparece e onde; `Dia.livreAntesDe` calcula os intervalos.
 - `PlanoDeItem.estreando` diz o primeiro dia do que é novo. Nada nasce no passado, e editar não muda o começo.
 - `PersonalizarDiaPort` muda uma data só: rotinas ligadas, itens fora do dia, horas e mudanças de data, tudo em `EscolhasDoDia` e em uma transação. Ele devolve as escolhas anteriores, e é com elas que a tela desfaz. Reorganizar e Feriado usam a mesma porta. Um `Feriado` é um dia marcado com um nome.
@@ -72,6 +72,8 @@ com.fksoftwares.focaai
 `Chamadas` define quando procurar a pessoa e `ConversaService` define o que dizer e quais respostas oferecer em cada `Passo`. A notificação, o alarme e o cartão mostram a mesma conversa e devolvem a resposta para `ResponderAvisosPort`.
 
 O remédio que falta comprar gera um alarme de manhã, às 14:00 e à noite, todos os dias, com todos os nomes juntos. A manhã e a noite são as do `Ritmo`.
+
+Depois de montar a lista, o serviço junta em um `Aviso` só os que a pessoa pediu para avisar junto e que caem no mesmo minuto. Ele fica com a intensidade do mais forte e leva os outros em `Aviso.juntos`. `Conversa.deVarios` só oferece responder por todos quando a resposta serve para cada item.
 
 Cada som de alarme tem um canal próprio, porque o Android não deixa mudar o som de um canal que já existe.
 

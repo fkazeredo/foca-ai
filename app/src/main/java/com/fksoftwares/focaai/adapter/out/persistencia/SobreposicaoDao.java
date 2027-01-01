@@ -8,9 +8,12 @@ import java.util.List;
 
 @Dao
 interface SobreposicaoDao {
-  @Query("SELECT chave FROM sobreposicao")
-  List<String> todas();
+  @Query("SELECT * FROM sobreposicao")
+  List<Tabelas.SobreposicaoLinha> todas();
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   void gravar(Tabelas.SobreposicaoLinha linha);
+
+  @Query("DELETE FROM sobreposicao WHERE chave = :chave")
+  void excluir(String chave);
 }

@@ -67,10 +67,14 @@ final class Tabelas {
     @PrimaryKey @NonNull public String nome = "";
   }
 
-  /** Um par que a pessoa disse que está certo assim. */
+  /** O que a pessoa decidiu sobre um par de itens que batem. */
   @Entity(tableName = "sobreposicao")
   static class SobreposicaoLinha {
     @PrimaryKey @NonNull public String chave = "";
+
+    /** Na mesma hora, os dois chegam em um aviso só. */
+    @ColumnInfo(defaultValue = "0")
+    public boolean juntos;
   }
 
   /** O que aconteceu com um item em um dia. */

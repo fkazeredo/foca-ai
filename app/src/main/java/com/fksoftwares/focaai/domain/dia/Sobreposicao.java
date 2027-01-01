@@ -1,11 +1,16 @@
 package com.fksoftwares.focaai.domain.dia;
 
+import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Set;
 
 /** Dois itens do mesmo dia que disputam a hora, ficam perto demais ou são a mesma coisa. */
 public final class Sobreposicao {
+  /** Item, começo e fim de cada um dos dois. */
+  private static final int TAMANHO_DA_CHAVE = 6;
+
   private final ItemDoDia primeiro;
   private final ItemDoDia segundo;
 
@@ -76,6 +81,14 @@ public final class Sobreposicao {
   /** Vale para os dois nestas horas, em qualquer dia. Mudar a hora de um pede outra resposta. */
   public String chave() {
     return trecho(primeiro) + "|" + trecho(segundo);
+  }
+
+  /** Os dois itens de que uma chave fala. */
+  static Set<Id> itensDa(String chave) {
+    var partes = chave.split("\\|");
+    return partes.length < TAMANHO_DA_CHAVE
+        ? Set.of()
+        : Set.of(Id.de(partes[0]), Id.de(partes[TAMANHO_DA_CHAVE / 2]));
   }
 
   private static String trecho(ItemDoDia item) {

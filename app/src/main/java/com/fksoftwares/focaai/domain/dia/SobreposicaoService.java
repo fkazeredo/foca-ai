@@ -22,6 +22,8 @@ public final class SobreposicaoService {
       EnumSet.of(
           TipoDeItem.REMEDIO,
           TipoDeItem.CUIDADO,
+          TipoDeItem.HIGIENE,
+          TipoDeItem.PET,
           TipoDeItem.CONTA,
           TipoDeItem.DATA_ESPECIAL,
           TipoDeItem.ESPERANDO,
@@ -29,7 +31,7 @@ public final class SobreposicaoService {
 
   /** Feitos no meio do expediente, não disputam a hora com ele. */
   private static final Set<TipoDeItem> CABEM_EM_UM_MARCO =
-      EnumSet.of(TipoDeItem.TAREFA, TipoDeItem.LEMBRETE);
+      EnumSet.of(TipoDeItem.TAREFA, TipoDeItem.LEMBRETE, TipoDeItem.REFEICAO);
 
   /** @param aceitas as chaves do que a pessoa já disse que está certo assim */
   public List<Sobreposicao> encontrar(Collection<ItemDoDia> itens, Set<String> aceitas) {

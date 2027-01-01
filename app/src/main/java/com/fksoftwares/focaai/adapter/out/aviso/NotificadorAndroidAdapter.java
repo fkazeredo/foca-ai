@@ -232,6 +232,7 @@ public final class NotificadorAndroidAdapter implements NotificadorPort {
   }
 
   private String destino(Aviso aviso) {
+    if (!aviso.juntos().isEmpty()) return "hoje";
     switch (aviso.tipo()) {
       case ITEM:
         return "item/" + aviso.item().orElseThrow() + "/" + aviso.dia().orElseThrow();

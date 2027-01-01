@@ -69,9 +69,10 @@ public final class ComprarRemedioUseCase implements ComprarRemedioPort {
   }
 
   @Override
-  public void desmarcar(String nome) {
+  public Runnable desmarcar(String nome) {
     faltas.tirar(nome);
     avisos.programar();
+    return () -> marcar(new Titulo(nome));
   }
 
   @Override

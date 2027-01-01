@@ -36,7 +36,14 @@ private val FIM_DA_NOITE = LocalTime.of(4, 0)
 private fun cedo(hora: LocalTime?) = hora != null && hora < MANHA_CEDO
 
 /** Sem um fim, um compromisso não ocupa a agenda e um lazer não avisa a hora de parar. */
-private val COM_DURACAO_INICIAL = setOf(TipoDeItem.COMPROMISSO, TipoDeItem.LAZER)
+private val DURACAO_INICIAL =
+    mapOf(
+        TipoDeItem.COMPROMISSO to 60,
+        TipoDeItem.LAZER to 60,
+        TipoDeItem.ACADEMIA to 60,
+        TipoDeItem.ESTUDO to 60,
+        TipoDeItem.REFEICAO to 30,
+    )
 
 /** Cada horário sabe se é a madrugada que fecha o dia. */
 data class Horario(val hora: LocalTime, val madrugada: Boolean)
@@ -135,12 +142,17 @@ class Rascunho(private val vocabulario: Vocabulario) {
     fun minutosAtuais() =
         minutos?.takeIf { it > 0 || !tipoAtual().temHoraDeParar() }
             ?: entendido().minutos().takeIf { it > 0 }
-            ?: if (tipoAtual() in COM_DURACAO_INICIAL) 60 else 0
+            ?: DURACAO_INICIAL.getOrDefault(tipoAtual(), 0)
 
     fun repeticaoAtual() =
         repeticao
             ?: when (tipoAtual()) {
                 TipoDeItem.HABITO,
+                TipoDeItem.ESTUDO,
+                TipoDeItem.ACADEMIA,
+                TipoDeItem.PET,
+                TipoDeItem.REFEICAO,
+                TipoDeItem.HIGIENE,
                 TipoDeItem.REMEDIO,
                 TipoDeItem.CUIDADO,
                 TipoDeItem.ACORDAR,
@@ -166,7 +178,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
     fun temHora(cadastro: Cadastro): Boolean {
         val tipo = tipoAtual()
         val flexivel = tipo == TipoDeItem.TAREFA || tipo == TipoDeItem.LEMBRETE
-        if (!flexivel && tipo != TipoDeItem.HABITO) return true
+        if (!flexivel && (!tipo.atividade() || tipo.exigeHora())) return true
         if (rotina != null || !flexivel) return horaAtual() != null
         val escolha = quandoAtual(cadastro)
         return escolha.startsWith(DEPOIS_DE) || (escolha == ESCOLHER && horaAtual() != null)
@@ -208,7 +220,14 @@ class Rascunho(private val vocabulario: Vocabulario) {
                     .custando(Dinheiro.centavos(centavos))
                     .ate(if (repeticaoAtual() != NAO_REPETE) null else diaAtual())
             TipoDeItem.DESEJO -> nenhum.custando(Dinheiro.centavos(centavos))
-            TipoDeItem.HABITO -> nenhum.durando(minutosAtuais()).anotando(nota)
+            TipoDeItem.HABITO,
+            TipoDeItem.ESTUDO -> nenhum.durando(minutosAtuais()).anotando(nota)
+            TipoDeItem.ACADEMIA ->
+                nenhum.durando(minutosAtuais()).saindo(preparo, trajeto).anotando(nota)
+            TipoDeItem.CASA,
+            TipoDeItem.PET,
+            TipoDeItem.REFEICAO,
+            TipoDeItem.HIGIENE -> nenhum.durando(minutosAtuais())
             TipoDeItem.ESPERANDO -> nenhum.anotando(nota)
             else -> nenhum
         }
@@ -404,5 +423,14 @@ class Rascunho(private val vocabulario: Vocabulario) {
     }
 }
 
-/** Remédio e cuidados costumam ter mais de um horário no mesmo dia. */
-fun TipoDeItem.variosHorarios() = this == TipoDeItem.REMEDIO || this == TipoDeItem.CUIDADO
+private val COM_VARIOS_HORARIOS =
+    setOf(
+        TipoDeItem.REMEDIO,
+        TipoDeItem.CUIDADO,
+        TipoDeItem.PET,
+        TipoDeItem.REFEICAO,
+        TipoDeItem.HIGIENE,
+    )
+
+/** Estes costumam ter mais de um horário no mesmo dia. */
+fun TipoDeItem.variosHorarios() = this in COM_VARIOS_HORARIOS

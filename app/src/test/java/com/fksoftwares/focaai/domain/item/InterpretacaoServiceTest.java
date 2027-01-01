@@ -75,8 +75,22 @@ public class InterpretacaoServiceTest {
     confere("Academia 18h", "Academia", LocalTime.of(18, 0), 60);
     confere("Horário de almoço 12h", "Horário de almoço", LocalTime.of(12, 0), 60);
     confere("Café da manhã às 8h", "Café da manhã", LocalTime.of(8, 0), 30);
-    assertEquals(TipoDeItem.HABITO, de("Ir pra academia 18h").tipo());
-    assertEquals(TipoDeItem.MARCO, de("Horário de almoço 12h").tipo());
+    assertEquals(TipoDeItem.ACADEMIA, de("Ir pra academia 18h").tipo());
+    assertEquals(TipoDeItem.REFEICAO, de("Horário de almoço 12h").tipo());
+  }
+
+  @Test
+  public void reconheceOQueSeFazTodoDia() {
+    assertEquals(TipoDeItem.ESTUDO, de("Estudar inglês 19h").tipo());
+    assertEquals(TipoDeItem.CASA, de("Lavar a louça").tipo());
+    assertEquals(TipoDeItem.CASA, de("Tirar o lixo 20h").tipo());
+    assertEquals(TipoDeItem.HIGIENE, de("Tomar banho 7h").tipo());
+    assertEquals(TipoDeItem.HIGIENE, de("Lavar o cabelo").tipo());
+    assertEquals(TipoDeItem.PET, de("Passear com o cachorro 18h").tipo());
+    assertEquals(TipoDeItem.PET, de("Dar comida pro gato").tipo());
+    assertEquals(TipoDeItem.CUIDADO, de("Tomar água").tipo());
+    assertEquals(TipoDeItem.HABITO, de("Ler antes de dormir").tipo());
+    assertEquals(TipoDeItem.COMPROMISSO, de("Aula de canto 18h").tipo());
   }
 
   @Test

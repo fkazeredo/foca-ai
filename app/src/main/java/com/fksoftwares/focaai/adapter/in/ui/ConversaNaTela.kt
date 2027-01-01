@@ -4,6 +4,7 @@ import android.content.Context
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent
 import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.aviso.Aviso
+import com.fksoftwares.focaai.domain.aviso.Intensidade
 import com.fksoftwares.focaai.domain.aviso.Mensagem
 import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.Resposta
@@ -28,6 +29,10 @@ class ConversaNaTela(private val contexto: Context) {
         else app.executar({ app.casos().responderAvisos.responder(aviso, resposta) }) {}
         return null
     }
+
+    /** Cada item do aviso, sem som, para responder um de cada vez. */
+    fun separados(aviso: Aviso): List<Aviso> =
+        aviso.separados().map { it.em(it.passo().get(), it.quando(), Intensidade.CONVERSA) }
 
     private fun abrir(destino: String) =
         contexto.startActivity(AvisoIntent.abrir(contexto, destino))

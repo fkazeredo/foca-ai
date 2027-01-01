@@ -14,6 +14,8 @@ import com.fksoftwares.focaai.domain.item.Resposta;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 
 /** Como um aviso viaja entre o sistema e o aplicativo. */
 public final class AvisoIntent {
@@ -111,14 +113,44 @@ public final class AvisoIntent {
         .putExtra("passo", aviso.passo().map(Passo::name).orElse(null))
         .putExtra("titulo", aviso.titulo())
         .putExtra("quando", aviso.quando().toString())
-        .putExtra("intensidade", aviso.intensidade().name());
+        .putExtra("intensidade", aviso.intensidade().name())
+        .putStringArrayListExtra(
+            "juntos",
+            aviso.juntos().stream()
+                .map(AvisoIntent::resumir)
+                .collect(Collectors.toCollection(ArrayList::new)));
+  }
+
+  /** Os outros itens do mesmo aviso chegam na mesma hora: o título fica por último. */
+  private static String resumir(Aviso junto) {
+    return String.join(
+        "|",
+        junto.item().orElseThrow().valor(),
+        junto.dia().orElseThrow().toString(),
+        junto.passo().orElseThrow().name(),
+        junto.intensidade().name(),
+        junto.quando().toString(),
+        junto.titulo());
+  }
+
+  private static Aviso recompor(String resumo) {
+    var partes = resumo.split("\\|", 6);
+    return new Aviso(
+        TipoDeAviso.ITEM,
+        Id.de(partes[0]),
+        LocalDate.parse(partes[1]),
+        Passo.valueOf(partes[2]),
+        partes[5],
+        LocalDateTime.parse(partes[4]),
+        Intensidade.valueOf(partes[3]));
   }
 
   public static Aviso ler(Intent intent) {
     var item = intent.getStringExtra("item");
     var dia = intent.getStringExtra("dia");
     var passo = intent.getStringExtra("passo");
-    return new Aviso(
+    var juntos = intent.getStringArrayListExtra("juntos");
+    var aviso = new Aviso(
         TipoDeAviso.valueOf(intent.getStringExtra("tipo")),
         item == null ? null : Id.de(item),
         dia == null ? null : LocalDate.parse(dia),
@@ -126,6 +158,10 @@ public final class AvisoIntent {
         intent.getStringExtra("titulo"),
         LocalDateTime.parse(intent.getStringExtra("quando")),
         Intensidade.valueOf(intent.getStringExtra("intensidade")));
+    return juntos == null
+        ? aviso
+        : aviso.com(
+            juntos.stream().map(AvisoIntent::recompor).collect(Collectors.toList()));
   }
 
   public static Resposta lerResposta(Intent intent) {

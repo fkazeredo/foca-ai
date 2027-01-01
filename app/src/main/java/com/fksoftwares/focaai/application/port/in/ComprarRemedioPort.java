@@ -10,8 +10,8 @@ public interface ComprarRemedioPort {
 
   void marcar(Titulo nome);
 
-  /** Foi engano: não conta como comprado. */
-  void desmarcar(String nome);
+  /** Não precisa mais: não conta como comprado. Devolve como desfazer. */
+  Runnable desmarcar(String nome);
 
   /** Devolve como desfazer. */
   Runnable comprei(String nome);

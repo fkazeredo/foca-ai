@@ -56,6 +56,19 @@ public final class ApoioViewModel {
         this::carregarRemedios);
   }
 
+  public void excluirRemedio(String nome) {
+    var desfazer = new AtomicReference<Runnable>();
+    ambiente.fazer(
+        () -> desfazer.set(casos.remedios.desmarcar(nome)),
+        () -> {
+          carregarRemedios();
+          ambiente.avisar(
+              () -> ambiente.fazer(desfazer.get(), this::carregarRemedios),
+              R.string.x_saiu_das_compras,
+              nome);
+        });
+  }
+
   public void compreiRemedio(String nome) {
     var desfazer = new AtomicReference<Runnable>();
     ambiente.fazer(

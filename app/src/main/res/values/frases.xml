@@ -46,6 +46,10 @@
     <string name="frase_ja_deu_o_primeiro_passo">Já deu o primeiro passo?</string>
     <string name="frase_fica_aqui_ate_responder">Fica aqui até você responder.</string>
     <string name="frase_ja_fiz">Já fiz</string>
+    <string name="frase_ja_fiz_tudo">Já fiz tudo</string>
+    <string name="frase_uma_de_cada_vez">Uma de cada vez</string>
+    <string name="frase_x_e_x">%1$s e %2$s</string>
+    <string name="frase_x_itens_agora">%1$s itens agora</string>
     <string name="frase_deu_certo">Conseguiu fazer?</string>
     <string name="frase_ainda_nao">Ainda não</string>
     <string name="frase_bom_momento">Este é um bom momento.</string>
@@ -536,6 +540,12 @@
     <string name="frase_registro_feriado">Feriado</string>
     <string name="frase_tipo_tarefa">Tarefa</string>
     <string name="frase_tipo_habito">Hábito</string>
+    <string name="frase_tipo_estudo">Estudo</string>
+    <string name="frase_tipo_casa">Rotinas de casa</string>
+    <string name="frase_tipo_pet">Animal de estimação</string>
+    <string name="frase_tipo_academia">Academia</string>
+    <string name="frase_tipo_refeicao">Refeição</string>
+    <string name="frase_tipo_higiene">Banho e higiene</string>
     <string name="frase_tipo_compromisso">Compromisso</string>
     <string name="frase_tipo_marco">Marco do dia</string>
     <string name="frase_tipo_data_especial">Data especial</string>

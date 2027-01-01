@@ -457,7 +457,7 @@ private fun Acoes(
                 ambiente.hoje.concluir(item)
             }
     }
-    if (item.tipo().aceitaAjuda())
+    if (item.tipo().aceitaAjuda() && !item.tipo().atividade())
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ContornoDoCartao(item.tipo().verbo(), Modifier.weight(1f)) {
                 ambiente.hoje.concluir(item)

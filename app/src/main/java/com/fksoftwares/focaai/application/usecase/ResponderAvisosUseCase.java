@@ -19,6 +19,7 @@ import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.Passo;
 import com.fksoftwares.focaai.domain.item.Resposta;
 import com.fksoftwares.focaai.domain.item.Vocabulario;
+import com.fksoftwares.focaai.domain.item.Conversa;
 import com.fksoftwares.focaai.domain.item.Conversa.Porta;
 import com.fksoftwares.focaai.domain.regra.Freada;
 import com.fksoftwares.focaai.domain.regra.Impulso;
@@ -106,6 +107,11 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
   public Optional<Mensagem> conversar(Aviso aviso) {
     boolean mostrarTitulos = preferencias.ler().titulosNosAvisos();
     if (aviso.item().isEmpty()) return Optional.of(Mensagem.de(aviso, mostrarTitulos));
+    return (aviso.juntos().isEmpty() ? conversa(aviso) : conversaDeVarios(aviso))
+        .map(conversa -> Mensagem.de(conversa, mostrarTitulos));
+  }
+
+  private Optional<Conversa> conversa(Aviso aviso) {
     return aberto(aviso)
         .map(
             item ->
@@ -116,8 +122,24 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
                         aviso.passo().orElse(Passo.ABERTURA),
                         relogio.agora(),
                         preferencias.ler().ritmo())
-                    .sob(resposta -> porta(item, aviso.dia().orElseThrow(), resposta.acao())))
-        .map(conversa -> Mensagem.de(conversa, mostrarTitulos));
+                    .sob(resposta -> porta(item, aviso.dia().orElseThrow(), resposta.acao())));
+  }
+
+  /** Só os que ainda esperam resposta. */
+  private Optional<Conversa> conversaDeVarios(Aviso aviso) {
+    var abertos = abertos(aviso);
+    if (abertos.isEmpty()) return Optional.empty();
+    return Optional.of(
+        conversas.sobreVarios(
+            abertos.stream().map(este -> aberto(este).orElseThrow()).collect(Collectors.toList()),
+            aviso.dia().orElseThrow(),
+            abertos.stream().flatMap(este -> conversa(este).stream()).collect(Collectors.toList())));
+  }
+
+  private List<Aviso> abertos(Aviso aviso) {
+    return aviso.separados().stream()
+        .filter(este -> aberto(este).isPresent())
+        .collect(Collectors.toList());
   }
 
   /** Com regra, o botão abre o app. Sem exceção, pedir mais tempo deixa de existir. */
@@ -146,6 +168,10 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
 
   @Override
   public void responder(Aviso aviso, Resposta resposta) {
+    if (!aviso.juntos().isEmpty()) {
+      responderPorTodos(aviso, resposta.acao());
+      return;
+    }
     if (aberto(aviso).isEmpty()) {
       aviso.item().ifPresent(notificador::retirar);
       return;
@@ -168,6 +194,14 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
           aviso.item().orElseThrow(), aviso.dia().orElseThrow(), resposta.acao());
   }
 
+  private void responderPorTodos(Aviso aviso, Acao acao) {
+    notificador.retirar(aviso.item().orElseThrow());
+    for (var este : abertos(aviso))
+      if (acao == Acao.UMA_POR_VEZ)
+        mostrar(este.em(este.passo().orElse(Passo.ABERTURA), agora(), Intensidade.CONVERSA));
+      else itens.responder(este.item().orElseThrow(), este.dia().orElseThrow(), acao);
+  }
+
   /** Parar o som não é responder: a notificação fica na barra. */
   @Override
   public void pararSom(Aviso aviso) {
@@ -176,12 +210,8 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
       return;
     }
     notificador.retirar(aviso.item().get());
-    aberto(aviso)
-        .ifPresent(
-            item ->
-                mostrar(
-                    aviso.em(
-                        aviso.passo().orElse(Passo.ABERTURA), agora(), Intensidade.DISCRETO)));
+    if (!abertos(aviso).isEmpty())
+      mostrar(aviso.em(aviso.passo().orElse(Passo.ABERTURA), agora(), Intensidade.DISCRETO));
   }
 
   private LocalDateTime agora() {

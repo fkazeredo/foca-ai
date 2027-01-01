@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,13 +42,19 @@ fun ComprarRemedioTela(ambiente: Ambiente, navegador: Navegador) {
         Text(t(R.string.qual_esta_faltando), style = MaterialTheme.typography.headlineSmall)
         if (remedios.isNotEmpty())
             GrupoDeLinhas(remedios) { remedio ->
-                Interruptor(
+                fun marcar(falta: Boolean) = ambiente.apoio.marcarRemedio(remedio.nome(), falta)
+                Linha(
                     remedio.nome(),
-                    if (remedio.falta()) t(R.string.falta_comprar) else null,
-                    remedio.falta(),
-                ) {
-                    ambiente.apoio.marcarRemedio(remedio.nome(), it)
-                }
+                    detalhe = if (remedio.falta()) t(R.string.falta_comprar) else null,
+                    aoTocar = { marcar(!remedio.falta()) },
+                    fim = {
+                        if (remedio.falta())
+                            IconButton({ ambiente.apoio.excluirRemedio(remedio.nome()) }) {
+                                Icon(Icons.Rounded.Delete, t(R.string.excluir_x, remedio.nome()))
+                            }
+                        Switch(remedio.falta(), ::marcar)
+                    },
+                )
             }
         CampoDeTexto(
             outro,
