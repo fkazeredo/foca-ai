@@ -51,6 +51,10 @@ public final class ProgramacaoDeAvisosService {
     fontes.saida.ifPresent(saida -> daSaida(saida, agora, avisos));
     for (var decisao : fontes.decisoes) daDecisao(decisao, avisos);
     if (!fontes.remediosEmFalta.isEmpty()) doQueFaltaComprar(fontes, agora.toLocalDate(), avisos);
+    fontes.fimDoSilencio.ifPresent(
+        fim ->
+            avisos.add(
+                Aviso.geral(TipoDeAviso.FIM_DO_SILENCIO, "", fim, Intensidade.LEMBRETE)));
     var futuros =
         avisos.stream()
             .filter(aviso -> aviso.quando().isAfter(agora))

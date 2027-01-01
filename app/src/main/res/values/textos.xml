@@ -976,4 +976,23 @@
     <string name="x_de_x_em_espera_o">%1$s de %2$s em espera. O app pergunta de novo na data de cada um.</string>
     <string name="e_tambem_as_tarefas_sem_data_2">E também as tarefas sem data e o que você pensa em comprar. O número diz quantos há em cada um.</string>
     <string name="guardado_em_desejos">Guardado em Desejos</string>
+    <string name="nao_perturbe">Não perturbe</string>
+    <string name="desligado">Desligado</string>
+    <string name="os_avisos_chegam_sem_som">Os avisos chegam sem som.</string>
+    <string name="desligar">Desligar</string>
+    <string name="nao_perturbe_ligado">Não perturbe ligado</string>
+    <string name="nao_perturbe_ate_x">Não perturbe até %1$s</string>
+    <string name="nao_perturbe_ate_x_x">Não perturbe até %1$s, %2$s</string>
+    <string name="ligar">Ligar</string>
+    <string name="nenhum_som_e_nenhuma_vibracao_deste">Nenhum som e nenhuma vibração deste app. Os avisos continuam chegando, em silêncio.</string>
+    <string name="fica_ligado_ate_voce_desligar_acordar">Fica ligado até você desligar. Acordar e remédio também ficam sem som.</string>
+    <string name="no_fim_o_app_diz_o">No fim, o app diz o que passou da hora. Acordar e remédio também ficam sem som.</string>
+    <string name="ate_que_horas">Até que horas?</string>
+    <string name="ate_outra_hora">Até outra hora</string>
+    <string name="ate_eu_desligar">Até eu desligar</string>
+    <string name="vao_chegar_em_silencio">Vão chegar em silêncio</string>
+    <string name="nenhum_alarme_marcado_para_esse_tempo">Nenhum alarme marcado para esse tempo.</string>
+    <string name="nao_perturbe_desligado">Não perturbe desligado</string>
+    <string name="silencio_quando_voce_precisar">Silêncio quando você precisar</string>
+    <string name="o_sino_liga_o_nao_perturbe">O sino liga o Não perturbe. Nada faz som nem vibra, e os avisos continuam chegando.</string>
 </resources>

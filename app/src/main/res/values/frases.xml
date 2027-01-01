@@ -149,6 +149,9 @@
     <string name="frase_comprar_x">Comprar %1$s</string>
     <string name="frase_tem_algo_para_comprar">Você tem algo para comprar</string>
     <string name="frase_toque_em_comprei_mais">Já comprou? Toque em Comprei mais, em Hoje, para este aviso parar.</string>
+    <string name="frase_silencio_terminou">O Não perturbe terminou</string>
+    <string name="frase_passaram_em_silencio">Passou da hora em silêncio: %1$s.</string>
+    <string name="frase_algo_passou_em_silencio">Algo passou da hora em silêncio. Abra quando puder.</string>
     <string name="frase_erro_lazer_sem_duracao">Diga quanto tempo dura</string>
     <string name="frase_erro_nome_do_feriado">Diga qual é o feriado ou a folga</string>
     <string name="frase_erro_valor_negativo">Use um valor positivo</string>

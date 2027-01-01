@@ -52,6 +52,13 @@ public final class Mensagem {
                 : Texto.de(Frase.TEM_ALGO_PARA_COMPRAR),
             Texto.de(Frase.TOQUE_EM_COMPREI_MAIS),
             List.of());
+      case FIM_DO_SILENCIO:
+        return new Mensagem(
+            Texto.de(Frase.SILENCIO_TERMINOU),
+            mostrarTitulos
+                ? Texto.de(Frase.PASSARAM_EM_SILENCIO, aviso.titulo())
+                : Texto.de(Frase.ALGO_PASSOU_EM_SILENCIO),
+            List.of());
       case VALEU_A_PENA:
         return simples(Frase.UMA_PERGUNTA_RAPIDA, Frase.RESPONDA_COM_UM_TOQUE);
       default:

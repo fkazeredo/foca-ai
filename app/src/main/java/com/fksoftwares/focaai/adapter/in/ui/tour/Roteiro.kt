@@ -184,6 +184,12 @@ val Passos =
             Hoje,
         ),
         Passo(
+            R.string.silencio_quando_voce_precisar,
+            R.string.o_sino_liga_o_nao_perturbe,
+            "silencio",
+            Hoje,
+        ),
+        Passo(
             R.string.ajustes_fica_no_topo,
             R.string.em_todas_as_abas_no_mesmo,
             "ajustes",

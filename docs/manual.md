@@ -10,7 +10,7 @@ Para ler aqui no app, toque na engrenagem, no alto de qualquer aba, depois em **
 
 | Aba | O que mostra |
 | --- | --- |
-| Hoje | O que fazer agora, o que vem depois, o que falta confirmar, o remédio para comprar, os itens na mesma hora e a decisão que espera por você. Os botões **Listas**, **Ideias**, **Sem data** e **Desejos** abrem o que não é de um dia |
+| Hoje | O que fazer agora, o que vem depois, o que falta confirmar, o remédio para comprar, os itens na mesma hora e a decisão que espera por você. Os botões **Listas**, **Ideias**, **Sem data** e **Desejos** abrem o que não é de um dia, e o sino liga o **Não perturbe** |
 | Agenda | **Próximos**, com dia, semana e mês, e **Histórico**, com o que já aconteceu. A lupa acha qualquer item pelo nome |
 | Rotinas | O que se repete, com os dias em que vale e os itens de cada rotina |
 | Apoio | **O que você precisa agora?**, **Decidir com calma**, **Modo Rua**, suas regras e decisões anteriores |
@@ -219,10 +219,28 @@ A janela precisa da permissão **Aparecer sobre outros apps**. Sem ela, ou com o
 - Voltar depois de dias não traz uma fila de avisos antigos.
 - Em **Ajustes**, em **Privacidade e backup**, desligue **Mostrar o nome nos avisos** para a notificação não dizer do que se trata.
 
+### Não perturbe
+
+Para um lugar que pede silêncio ou para quando qualquer barulho atrapalha. Enquanto está ligado, nada do app faz som nem vibra: alarmes, notificações, perguntas, foco, Modo Rua e remédio para comprar.
+
+1. Toque no sino, no alto de **Hoje**. Ele também está em **Ajustes**, em **Avisos e alarmes**.
+2. Escolha **30 minutos**, **1 hora**, **2 horas**, **4 horas**, **Até outra hora** ou **Até eu desligar**.
+3. Confira a lista **Vão chegar em silêncio**, com os alarmes desse tempo, e toque em **Ligar**.
+
+- O que estiver tocando para na hora, e a notificação continua na barra.
+- Os avisos continuam chegando, só na barra, sem tela cheia e sem janela. Dá para responder normalmente.
+- **Acordar** e **Remédio** também ficam sem som. Se um deles não pode passar, escolha um tempo que termine antes.
+- **Hoje** mostra até quando vai, com o botão **Desligar**.
+- No fim, o som volta sozinho. Se algo passou da hora sem resposta, o app diz o quê, em uma notificação só. Sem nada pendente, ele não avisa.
+- Com **Até eu desligar**, o som só volta quando você desligar.
+
+Ele vale só para este app. O resto do celular continua como está.
+
 ### O que pode impedir um aviso
 
 - **Permissão desligada:** **Avisos e alarmes**, em Ajustes, mostra o que falta e o botão para permitir.
-- **Não Perturbe:** a notificação fica em silêncio. O alarme costuma passar, a menos que esteja bloqueado no aparelho.
+- **Não perturbe do app:** ligado, tudo chega sem som.
+- **Não Perturbe do celular:** a notificação fica em silêncio. O alarme costuma passar, a menos que esteja bloqueado no aparelho.
 - **Celular desligado:** nada toca. Ao ligar, o app refaz os avisos que ainda estão por vir.
 
 Nenhum aplicativo garante um aviso em qualquer condição. Para o que é crítico, tenha um segundo lembrete fora do celular.
@@ -649,7 +667,7 @@ Remédios, sono, humor, energia e observações só entram se estiverem marcados
 
 Abrem pela engrenagem, no alto de todas as abas. Cada assunto mostra o valor de agora.
 
-- **Avisos e alarmes:** permissões, som, antecedência dos próximos itens, intervalo e quantidade de perguntas e **Testar um aviso**.
+- **Avisos e alarmes:** **Não perturbe**, permissões, som, antecedência dos próximos itens, intervalo e quantidade de perguntas e **Testar um aviso**.
 - **Meu dia:** a hora em que começam a sua manhã e a sua noite.
 - **Foco:** a técnica padrão.
 - **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
@@ -672,7 +690,7 @@ O widget mostra o próximo objetivo, com botões para anotar e para Decidir com 
 
 Da 1.6.0 em diante, instale por cima: os seus dados continuam no app.
 
-Na 2.3.1, os botões de **Hoje** ficam sempre à vista, mesmo vazios, e **Desejos** passa a ter o seu.
+Na 2.3.1, os botões de **Hoje** ficam sempre à vista, mesmo vazios, e **Desejos** passa a ter o seu. O sino, no alto, liga o **Não perturbe**.
 
 Ao atualizar para a 2.3.0:
 

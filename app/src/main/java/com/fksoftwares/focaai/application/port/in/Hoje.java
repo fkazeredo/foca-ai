@@ -7,6 +7,7 @@ import com.fksoftwares.focaai.domain.dia.Sobreposicao;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
+import com.fksoftwares.focaai.domain.preferencia.Silencio;
 import com.fksoftwares.focaai.domain.regra.Sugestao;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
 import java.time.LocalDateTime;
@@ -29,6 +30,7 @@ public final class Hoje {
   private final List<Rotina> desligadas;
   private final List<String> remediosEmFalta;
   private final List<Sobreposicao> sobreposicoes;
+  private final Optional<Silencio> silencio;
 
   public Hoje(
       LocalDateTime agora,
@@ -43,7 +45,8 @@ public final class Hoje {
       List<Item> deAntes,
       List<Rotina> desligadas,
       List<String> remediosEmFalta,
-      List<Sobreposicao> sobreposicoes) {
+      List<Sobreposicao> sobreposicoes,
+      Optional<Silencio> silencio) {
     this.agora = agora;
     this.dia = dia;
     this.dias = dias;
@@ -57,6 +60,7 @@ public final class Hoje {
     this.desligadas = desligadas;
     this.remediosEmFalta = remediosEmFalta;
     this.sobreposicoes = sobreposicoes;
+    this.silencio = silencio;
   }
 
   public LocalDateTime agora() {
@@ -174,5 +178,10 @@ public final class Hoje {
   /** O que bate na mesma hora hoje e nos próximos dias. */
   public List<Sobreposicao> sobreposicoes() {
     return sobreposicoes;
+  }
+
+  /** O Não perturbe, enquanto está valendo. */
+  public Optional<Silencio> silencio() {
+    return silencio;
   }
 }

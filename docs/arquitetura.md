@@ -77,6 +77,8 @@ O remédio que falta comprar gera um alarme de manhã, às 14:00 e à noite, tod
 
 Depois de montar a lista, o serviço junta em um `Aviso` só os que a pessoa pediu para avisar junto e que caem no mesmo minuto. Ele fica com a intensidade do mais forte e leva os outros em `Aviso.juntos`. `Conversa.deVarios` só oferece responder por todos quando a resposta serve para cada item.
 
+`Silencio` é o Não perturbe. `ResponderAvisosUseCase.mostrar` é por onde todo aviso passa, e é o único lugar que o consulta: enquanto vale, o aviso sai `calado`. A programação não muda. `SilenciarAvisosPort` liga, desliga e diz o que ficará sem som, e `NotificadorPort.calar` para o que já toca. Com hora para terminar, `FIM_DO_SILENCIO` conta o que passou sem resposta.
+
 Cada som de alarme tem um canal próprio, porque o Android não deixa mudar o som de um canal que já existe.
 
 ## Dados

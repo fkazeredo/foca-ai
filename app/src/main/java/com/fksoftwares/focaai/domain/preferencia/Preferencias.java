@@ -4,6 +4,7 @@ import com.fksoftwares.focaai.domain.item.Antecedencia;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Ritmo;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 /** Escolhas de uso. Por fora é imutável: cada mudança gera uma nova versão. */
@@ -25,6 +26,7 @@ public final class Preferencias {
   private Antecedencia antecedencia = Antecedencia.padrao();
   private Ritmo ritmo = Ritmo.padrao();
   private LocalDate ultimoBackup;
+  private Silencio silencio;
 
   private Preferencias() {}
 
@@ -40,6 +42,7 @@ public final class Preferencias {
     antecedencia = outras.antecedencia;
     ritmo = outras.ritmo;
     ultimoBackup = outras.ultimoBackup;
+    silencio = outras.silencio;
   }
 
   public static Preferencias iniciais() {
@@ -113,6 +116,13 @@ public final class Preferencias {
     return novas;
   }
 
+  /** Nulo desliga. */
+  public Preferencias comSilencio(Silencio novo) {
+    var novas = new Preferencias(this);
+    novas.silencio = novo;
+    return novas;
+  }
+
   public Tema tema() {
     return tema;
   }
@@ -163,5 +173,15 @@ public final class Preferencias {
 
   public Optional<LocalDate> ultimoBackup() {
     return Optional.ofNullable(ultimoBackup);
+  }
+
+  /** O último Não perturbe, mesmo que já tenha terminado. */
+  public Optional<Silencio> silencio() {
+    return Optional.ofNullable(silencio);
+  }
+
+  /** O que vale agora. Com hora marcada, ele se desliga sozinho. */
+  public Optional<Silencio> silencio(LocalDateTime agora) {
+    return silencio().filter(este -> este.vale(agora));
   }
 }

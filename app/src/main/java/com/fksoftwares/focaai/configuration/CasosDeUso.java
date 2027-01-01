@@ -28,6 +28,7 @@ public final class CasosDeUso {
   public final AjustarPreferenciasPort preferencias;
   public final GuardarCopiaPort copia;
   public final ProgramarAvisosPort programarAvisos;
+  public final SilenciarAvisosPort silencio;
   public final ResponderAvisosPort responderAvisos;
 
   /** O que o app reconhece enquanto a pessoa escreve. */
@@ -133,6 +134,7 @@ public final class CasosDeUso {
     diario = new RegistrarDiarioUseCase(p.diario, p.arquivo, p.relogio, p.textos);
     preferencias = new AjustarPreferenciasUseCase(p.preferencias, programacao);
     copia = new GuardarCopiaUseCase(p.arquivo, programacao, p.preferencias, p.relogio);
+    silencio = new SilenciarAvisosUseCase(p.preferencias, programacao, p.notificador, p.relogio);
     responderAvisos =
         new ResponderAvisosUseCase(
             programacao, itens, antesDeAgir, p.rotinas, p.preferencias, p.notificador, p.relogio, p.vocabulario);

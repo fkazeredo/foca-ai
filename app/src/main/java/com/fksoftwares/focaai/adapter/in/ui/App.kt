@@ -219,6 +219,7 @@ private fun Tela(
         "diario" -> DiarioTela(ambiente, navegador)
         "ajustes" -> AjustesTela(ambiente, navegador, id)
         "manual" -> ManualTela(navegador, id?.toInt())
+        "silencio" -> SilencioTela(ambiente, navegador)
         "copia" -> CopiaTela(ambiente, navegador)
         else -> HojeTela(ambiente, navegador)
     }

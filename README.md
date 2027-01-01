@@ -19,6 +19,7 @@ Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lemb
 - **Minhas regras** põe um combinado seu na frente do impulso, com no máximo duas exceções por semana.
 - **Foco** deixa escolher a técnica antes de começar, como Pomodoro ou Flowtime, e anota o que surgir no meio.
 - Tudo o que tem hora avisa antes, com antecedência editável, e toca na hora. As respostas ficam na própria notificação.
+- **Não perturbe** cala tudo pelo tempo que você escolher. Os avisos continuam chegando, sem som e sem vibração.
 
 A agenda e os alarmes são do próprio app. Ele não lê o calendário nem o relógio do aparelho.
 

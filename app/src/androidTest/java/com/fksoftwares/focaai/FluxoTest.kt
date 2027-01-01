@@ -142,6 +142,7 @@ class FluxoTest {
         casos().itens.listar().forEach { casos().itens.excluir(it.id()) }
         casos().decisoes.decisoes().forEach { casos().decisoes.excluir(it.decisao().id()) }
         casos().foco.distracoes().forEach { casos().foco.descartarDistracao(it.id()) }
+        casos().silencio.desligar()
     }
 
     private fun casos() = FocaAiApplication.de(app.activity).casos()
@@ -1191,6 +1192,44 @@ class FluxoTest {
         app.waitUntil(20_000) {
             casos().itens.listar().any { it.titulo() == "Teste de aviso" && !it.aberto(diaDe(it)) }
         }
+    }
+
+    /** O canal de uma notificação é o que decide se ela toca. */
+    private fun canais(titulo: String) =
+        app.activity
+            .getSystemService(NotificationManager::class.java)
+            .activeNotifications
+            .map { it.notification }
+            .filter { it.extras.getString(Notification.EXTRA_TITLE) == titulo }
+            .map { it.channelId }
+
+    @Test
+    fun oNaoPerturbeCalaOQueTocaEOQueAindaVaiTocar() {
+        comecar()
+        val tocando = lembrete(Passo.ABERTURA, Intensidade.ALARME)
+        mostrar(tocando)
+        app.waitUntil(20_000) { canais("Regar as plantas") == listOf("alarmes") }
+        app.onNodeWithContentDescription("Não perturbe").performClick()
+        esperar("Até eu desligar")
+        semDefeitos()
+        fotografar("fluxo-nao-perturbe")
+        tocar("Até eu desligar")
+        app.onNodeWithText("Ligar").performClick()
+        esperar("Os avisos chegam sem som.")
+        app.waitUntil(20_000) { canais("Regar as plantas") == listOf("discretos") }
+        semDefeitos()
+        fotografar("fluxo-nao-perturbe-em-hoje")
+        val hora = LocalTime.now().plusMinutes(1).withSecond(0).withNano(0)
+        val proximo =
+            PlanoDeItem.de(TipoDeItem.REMEDIO, Titulo("Vitamina"))
+                .quando(Quando.em(LocalDateTime.now().plusMinutes(1).toLocalDate(), hora))
+                .avisando(Antecedencia.nenhuma())
+        casos().itens.salvar(null, proximo)
+        app.waitUntil(100_000) { canais("Vitamina").isNotEmpty() }
+        assertEquals(listOf("discretos"), canais("Vitamina"))
+        app.onNodeWithText("Desligar").performClick()
+        esperar("Não perturbe desligado")
+        assertTrue(casos().silencio.atual().isEmpty)
     }
 
     @Test

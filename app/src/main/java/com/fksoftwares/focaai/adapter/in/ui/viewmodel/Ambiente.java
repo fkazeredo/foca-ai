@@ -40,6 +40,7 @@ public final class Ambiente extends ViewModel {
   public final ApoioViewModel apoio;
   public final HistoricoViewModel historico;
   public final AjustesViewModel ajustes;
+  public final SilencioViewModel silencio;
 
   public Ambiente(CasosDeUso casos, Executor segundoPlano, Executor telaPrincipal) {
     this.segundoPlano = segundoPlano;
@@ -61,6 +62,7 @@ public final class Ambiente extends ViewModel {
     apoio = new ApoioViewModel(this, casos);
     historico = new HistoricoViewModel(this, casos);
     ajustes = new AjustesViewModel(this, casos);
+    silencio = new SilencioViewModel(this, casos);
   }
 
   public LiveData<Recado> recado() {

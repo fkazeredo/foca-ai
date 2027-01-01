@@ -18,6 +18,7 @@ final class Cenario implements RelogioPort, AgendadorDeAvisosPort, NotificadorPo
   final List<Aviso> programados = new ArrayList<>();
   final List<Mensagem> mostrados = new ArrayList<>();
   final List<Aviso> naTela = new ArrayList<>();
+  boolean calou;
   final CasosDeUso app = new CasosDeUso(portas());
 
   private Portas portas() {
@@ -98,6 +99,11 @@ final class Cenario implements RelogioPort, AgendadorDeAvisosPort, NotificadorPo
   public void mostrar(Aviso aviso, Mensagem mensagem) {
     mostrados.add(mensagem);
     naTela.add(aviso);
+  }
+
+  @Override
+  public void calar() {
+    calou = true;
   }
 
   @Override

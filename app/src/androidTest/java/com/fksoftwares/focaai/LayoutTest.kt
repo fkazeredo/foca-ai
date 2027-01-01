@@ -193,6 +193,7 @@ class LayoutTest {
                 "diario" to "diario",
                 "ajustes" to "ajustes",
                 "copia" to "copia",
+                "silencio" to "silencio",
                 "manual" to "manual",
             )
         Assunto.entries.forEach { telas["ajustes-$it"] = "ajustes/$it" }
