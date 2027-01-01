@@ -219,29 +219,34 @@ Nenhum aplicativo garante um aviso em qualquer condição. Para o que é crític
 
 ## Hoje
 
-O cartão azul mostra uma coisa só, nesta ordem:
+O dia aparece em uma linha do tempo: o que já passou, o que fazer agora e o que vem depois. A parte mais forte da linha é o que passou.
+
+Deslize para o lado para mudar de dia. O título diz qual é: **Ontem**, **Hoje**, **Amanhã** e, depois, o dia da semana. Dá para ver até três semanas à frente. Tocar na aba **Hoje** volta para hoje.
+
+No meio da linha, o cartão azul mostra uma coisa só, nesta ordem:
 
 1. o foco que está correndo;
 2. o que chegou na hora;
 3. uma tarefa que cabe até o próximo horário, na ordem de **O que vem primeiro**;
 4. o tempo livre, com o botão **Anotar**.
 
-Abaixo dele:
+Na linha:
 
+- **Círculo verde:** feito. Ele continua no lugar, na hora dele.
 - **Falta confirmar:** passou há mais de 30 minutos e ficou sem resposta.
-- **Mais tarde:** o que ainda tem hora hoje.
-- **Sem hora:** o que é de hoje, sem horário.
-- **Amanhã:** tudo o que está marcado para o dia seguinte, das rotinas e de fora delas.
-- **Reorganizar o dia:** deixa você escolher o que vale no dia e a que horas. Diz também quantos itens ficaram de outros dias.
+- **Livre por:** um intervalo de uma hora ou mais até o próximo item.
+- **Falta comprar:** o remédio que você marcou em **Apoio**, no próximo horário dele, com o botão **Comprei mais**. Sem outro horário no dia, ele fica acima do cartão azul.
 
-Quando é o caso, aparece logo abaixo do cartão azul:
+Depois da linha:
 
-- **Comprar remédio:** o que você marcou em **Apoio**, com o botão **Comprei mais**.
-- **Itens na mesma hora** ou **Itens muito perto:** veja **Itens na mesma hora**.
+- **Sem hora:** o que é do dia, sem horário.
+- **Reorganizar o dia:** deixa você escolher o que vale no dia e a que horas. Em hoje, diz também quantos itens ficaram de outros dias.
 
-Ali também pode aparecer uma decisão, uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. A resposta é dada ali mesmo. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**. Quando não há decisão, pode aparecer ali uma sugestão de regra.
+Acima da linha, só quando é o caso, ficam os avisos: o feriado, **Itens na mesma hora** e **Itens muito perto**, uma decisão ou uma sugestão de regra, a rotina desligada hoje e o **Modo Rua**. Sem nenhum aviso, a tela já abre perto do cartão azul.
 
-Toque no círculo à esquerda para concluir. Toque no nome para abrir.
+A decisão vem uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. Responda ali mesmo ou toque nela para ver os seus motivos. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**. Quando não há decisão, pode aparecer ali uma sugestão de regra.
+
+Toque no círculo para concluir. Toque de novo para reabrir. Toque no nome para abrir.
 
 Hoje se atualiza sozinha: quando você muda alguma coisa e a cada minuto, enquanto está aberta. Se algo parecer parado, puxe a tela para baixo. O app refaz os avisos e lê tudo de novo.
 

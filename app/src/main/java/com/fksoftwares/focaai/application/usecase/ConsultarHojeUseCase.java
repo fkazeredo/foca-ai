@@ -18,10 +18,17 @@ import com.fksoftwares.focaai.application.port.out.SessaoDeFocoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ProximaAcaoService;
+import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class ConsultarHojeUseCase implements ConsultarHojePort {
+  /** Três semanas, além de hoje e de ontem. */
+  private static final int DIAS_A_FRENTE = 21;
+
   private final ItemRepositoryPort itens;
   private final RotinaRepositoryPort rotinas;
   private final FeriadoRepositoryPort feriados;
@@ -64,6 +71,14 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
     this.relogio = relogio;
   }
 
+  private List<Dia> dias(LocalDate hoje, List<Item> todos, Rotinas todas) {
+    var marcados = feriados.todos();
+    return Stream.iterate(hoje.minusDays(1), dia -> dia.plusDays(1))
+        .limit(DIAS_A_FRENTE + 2)
+        .map(dia -> new Dia(dia, todos, todas).com(marcados))
+        .collect(Collectors.toList());
+  }
+
   @Override
   public Hoje consultar() {
     var agora = relogio.agora();
@@ -77,7 +92,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
     return new Hoje(
         agora,
         dia,
-        new Dia(data.plusDays(1), todos, todas),
+        dias(data, todos, todas),
         proximaAcao.escolher(dia, agora),
         sessoes.aberta(),
         saidas.aberta().isPresent(),

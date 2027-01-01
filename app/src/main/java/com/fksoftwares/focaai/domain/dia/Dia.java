@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.domain.dia;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.shared.Feriado;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -86,6 +87,25 @@ public final class Dia {
 
   public List<ItemDoDia> itens() {
     return itens;
+  }
+
+  /** Com hora, feitos ou não, na ordem do dia. */
+  public List<ItemDoDia> comHora() {
+    return filtrar(item -> item.comeca().isPresent());
+  }
+
+  public List<ItemDoDia> semHora() {
+    return filtrar(item -> item.comeca().isEmpty());
+  }
+
+  /** Minutos livres entre o fim de tudo o que vem antes e a hora de parar por causa deste item. */
+  public long livreAntesDe(ItemDoDia item) {
+    LocalDateTime fim = null;
+    for (var anterior : comHora()) {
+      if (anterior == item) break;
+      if (fim == null || anterior.ocupaAte().isAfter(fim)) fim = anterior.ocupaAte();
+    }
+    return fim == null ? 0 : Math.max(0, Duration.between(fim, item.inicio()).toMinutes());
   }
 
   public boolean tem(Item item) {

@@ -94,6 +94,7 @@ data class CoresDoFoca(
     val agora: Par,
     val agoraSuave: Color,
     val barraPassada: Color,
+    val feito: Par,
 )
 
 private val ExtrasClaras =
@@ -107,6 +108,7 @@ private val ExtrasClaras =
         agora = Par(Azul, Color.White),
         agoraSuave = Color(0xFFDCE6FF),
         barraPassada = Color(0xFF9DB8F5),
+        feito = Par(Color(0xFF17803F), Color.White),
     )
 
 private val ExtrasEscuras =
@@ -120,6 +122,7 @@ private val ExtrasEscuras =
         agora = Par(Color(0xFF2A56D0), Color.White),
         agoraSuave = Color(0xFFDCE6FF),
         barraPassada = Color(0xFF4B62A3),
+        feito = Par(Color(0xFF5BD88A), Tinta),
     )
 
 private val LocalCores = staticCompositionLocalOf { ExtrasClaras }

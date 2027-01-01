@@ -334,7 +334,7 @@ class FluxoTest {
                 PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Separar as notas"))
                     .quando(Quando.noDia(LocalDate.now())),
             )
-        app.onNode(hasScrollToNodeAction()).performTouchInput { swipeDown() }
+        app.onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput { swipeDown() }
         esperar("Separar as notas")
     }
 
@@ -435,10 +435,11 @@ class FluxoTest {
         }
         semDefeitos()
         fotografar("fluxo-comprar-remedio-em-hoje")
+        // A pomada não tem horário: fica acima do que fazer agora. A vitamina, na hora dela.
         app.onAllNodesWithText("Comprei mais").onFirst().performClick()
-        esperar("Comprado: Vitamina")
-        assertEquals(listOf("Pomada"), casos().hoje.consultar().remediosEmFalta())
-        casos().remedios.desmarcar("Pomada")
+        esperar("Comprado: Pomada")
+        assertEquals(listOf("Vitamina"), casos().hoje.consultar().remediosEmFalta())
+        casos().remedios.desmarcar("Vitamina")
     }
 
     @Test
@@ -463,6 +464,44 @@ class FluxoTest {
         tocar("Está certo assim")
         esperar("Tudo certo")
         assertTrue(casos().sobreposicoes.proximas().isEmpty())
+    }
+
+    @Test
+    fun hojeDeslizaParaOntemEParaOsProximosDias() {
+        comecar()
+        val hoje = LocalDate.now()
+        fun anotar(titulo: String, dia: LocalDate) =
+            casos()
+                .itens
+                .salvar(
+                    null,
+                    PlanoDeItem.de(TipoDeItem.COMPROMISSO, Titulo(titulo))
+                        .quando(Quando.em(dia, LocalTime.of(12, 0)))
+                        .com(Detalhes.nenhum().durando(60)),
+                )
+        val reuniao = anotar("Reunião", hoje.minusDays(1))
+        anotar("Ensaio", hoje.plusDays(1))
+        fun deslizar(movimento: TouchInjectionScope.() -> Unit) =
+            app.onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput(movimento)
+        abrirPorFora("hoje")
+        esperarHoje()
+        deslizar { swipeLeft() }
+        esperar("Amanhã")
+        esperar("Ensaio")
+        semDefeitos()
+        fotografar("fluxo-hoje-amanha")
+        deslizar { swipeRight() }
+        esperarHoje()
+        deslizar { swipeRight() }
+        esperar("Ontem")
+        app.onNodeWithContentDescription("Concluir Reunião").performClick()
+        app.waitUntil(20_000) {
+            casos().itens.buscar(reuniao).get().feito(hoje.minusDays(1))
+        }
+        semDefeitos()
+        fotografar("fluxo-hoje-ontem")
+        abrirAba("Hoje")
+        esperarHoje()
     }
 
     /** Abre o campo Rotinas de um dia e marca ou desmarca uma delas. */

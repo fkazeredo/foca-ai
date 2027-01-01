@@ -6,6 +6,7 @@ import com.fksoftwares.focaai.domain.dia.ProximaAcao;
 import com.fksoftwares.focaai.domain.dia.Sobreposicao;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
 import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.regra.Sugestao;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
 import java.time.LocalDateTime;
@@ -17,7 +18,7 @@ import java.util.stream.Collectors;
 public final class Hoje {
   private final LocalDateTime agora;
   private final Dia dia;
-  private final Dia amanha;
+  private final List<Dia> dias;
   private final Optional<ProximaAcao> proximaAcao;
   private final Optional<SessaoDeFoco> sessao;
   private final boolean naRua;
@@ -32,7 +33,7 @@ public final class Hoje {
   public Hoje(
       LocalDateTime agora,
       Dia dia,
-      Dia amanha,
+      List<Dia> dias,
       Optional<ProximaAcao> proximaAcao,
       Optional<SessaoDeFoco> sessao,
       boolean naRua,
@@ -45,7 +46,7 @@ public final class Hoje {
       List<Sobreposicao> sobreposicoes) {
     this.agora = agora;
     this.dia = dia;
-    this.amanha = amanha;
+    this.dias = dias;
     this.proximaAcao = proximaAcao;
     this.sessao = sessao;
     this.naRua = naRua;
@@ -66,11 +67,53 @@ public final class Hoje {
     return dia;
   }
 
+  /** De ontem até as próximas semanas, para passar de um dia ao outro. O de hoje é {@link #dia()}. */
+  public List<Dia> dias() {
+    return dias;
+  }
+
   /** Tudo o que está em aberto amanhã, das rotinas e de fora delas. */
   public List<ItemDoDia> amanha() {
-    return amanha.itens().stream()
+    return dias.stream()
+        .filter(outro -> outro.data().equals(dia.data().plusDays(1)))
+        .flatMap(outro -> outro.itens().stream())
         .filter(ItemDoDia::aberto)
         .collect(Collectors.toList());
+  }
+
+  /**
+   * O que tem hora hoje, feito ou não. Fica de fora o que já está no cartão do alto e, da noite
+   * anterior, o que ainda não pede resposta.
+   */
+  public List<ItemDoDia> naLinhaDoTempo() {
+    var semResposta = faltaConfirmar();
+    return dia.comHora().stream()
+        .filter(item -> !noCartao(item))
+        .filter(
+            item ->
+                item.dia().equals(dia.data()) || !item.aberto() || semResposta.contains(item))
+        .filter(item -> item.aberto() || !poucaEnergia)
+        .collect(Collectors.toList());
+  }
+
+  /** Com pouca energia, só o que importa. */
+  public List<ItemDoDia> semHora() {
+    return dia.semHora().stream()
+        .filter(item -> !noCartao(item))
+        .filter(item -> !poucaEnergia || (item.aberto() && item.relevancia().importa()))
+        .collect(Collectors.toList());
+  }
+
+  private boolean noCartao(ItemDoDia item) {
+    return sessao.isEmpty() && proximaAcao.filter(acao -> acao.item() == item).isPresent();
+  }
+
+  /** O próximo horário de um remédio que falta comprar. Vazio quando hoje ele não tem outro. */
+  public Optional<ItemDoDia> horaDoRemedio(String nome) {
+    return naLinhaDoTempo().stream()
+        .filter(item -> item.aberto() && item.tipo() == TipoDeItem.REMEDIO)
+        .filter(item -> item.titulo().equalsIgnoreCase(nome))
+        .findFirst();
   }
 
   public List<ItemDoDia> faltaConfirmar() {

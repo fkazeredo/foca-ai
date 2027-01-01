@@ -1,11 +1,11 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
@@ -15,31 +15,32 @@ import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.dia.Sobreposicao
 import java.time.LocalDate
 
-/** O caminho para resolver, em Hoje e na Agenda. */
+/** O caminho para resolver, na Agenda. */
 @Composable
-fun LinhaDasSobreposicoes(
-    pares: List<Sobreposicao>,
-    rota: String,
-    navegador: Navegador,
-    modifier: Modifier = Modifier,
-) {
-    val primeiro = pares.firstOrNull { it.juntos() } ?: pares.first()
-    val nomes = t(R.string.x_e_x, primeiro.primeiro().titulo(), primeiro.segundo().titulo())
-    GrupoDeLinhas(listOf(primeiro), modifier) { par ->
-        Linha(
-            if (par.juntos()) t(R.string.itens_na_mesma_hora) else t(R.string.itens_muito_perto),
-            detalhe =
-                listOfNotNull(
-                        nomes,
-                        par.dia().curto().noMeioDaFrase(),
-                        contar(R.plurals.e_mais_pares, pares.size - 1).takeIf { pares.size > 1 },
-                    )
-                    .joinToString(", "),
-            aoTocar = { navegador.ir(rota) },
-            inicio = { Selo(Icons.Rounded.Layers, cores.destaque) },
-            fim = { Seta() },
-        )
-    }
+fun LinhaDasSobreposicoes(pares: List<Sobreposicao>, rota: String, navegador: Navegador) =
+    GrupoDeLinhas(porTipo(pares)) { AvisoDeSobreposicao(it, rota, navegador) }
+
+/** O que bate e o que só está perto são avisos diferentes. */
+fun porTipo(pares: List<Sobreposicao>): List<List<Sobreposicao>> =
+    pares.partition { it.juntos() }.toList().filter { it.isNotEmpty() }
+
+/** @param pares todos do mesmo tipo; o primeiro aparece por inteiro */
+@Composable
+fun AvisoDeSobreposicao(pares: List<Sobreposicao>, rota: String, navegador: Navegador) {
+    val par = pares.first()
+    val nomes = t(R.string.x_e_x, par.primeiro().titulo(), par.segundo().titulo())
+    val mais = contar(R.plurals.e_mais_pares, pares.size - 1).takeIf { pares.size > 1 }
+    LinhaDeAviso(
+        if (par.juntos()) Icons.Rounded.Layers else Icons.Rounded.Compress,
+        if (par.juntos()) cores.compromisso else cores.alarme,
+        if (par.juntos()) t(R.string.itens_na_mesma_hora) else t(R.string.itens_muito_perto),
+        listOfNotNull(
+                "$nomes, ${par.dia().curto().noMeioDaFrase()}. ${par.explicacao()}",
+                mais?.replaceFirstChar { it.uppercase() }?.plus("."),
+            )
+            .joinToString(" "),
+        { navegador.ir(rota) },
+    )
 }
 
 /** @param dia nulo para os próximos dias */

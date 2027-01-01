@@ -57,8 +57,8 @@ val Passos =
             Escrito,
         ),
         Passo(
-            R.string.ja_esta_no_seu_dia,
-            R.string.quando_terminar_toque_no_circulo_ao,
+            R.string.seu_dia_em_uma_linha_do,
+            R.string.o_que_voce_anotou_ja_esta,
             "daqui",
             Hoje,
         ),

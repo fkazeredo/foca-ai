@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,46 +27,38 @@ import com.fksoftwares.focaai.domain.decisao.Fase
 import com.fksoftwares.focaai.domain.shared.Id
 import java.time.LocalDateTime
 
-private const val MOTIVOS_NO_CARTAO = 3
-
 /** A única decisão que aparece em Hoje. Responder não exige abrir outra tela. */
 @Composable
-fun CartaoDaDecisao(
+fun AvisoDeDecisao(
     pauta: DecisaoEmPauta,
     ambiente: Ambiente,
     navegador: Navegador,
     aoResponder: () -> Unit,
 ) {
     val decisao = pauta.decisao()
-    val reflexao = decisao.reflexao()
-    val par = if (pauta.fase() == Fase.EM_ESPERA) null else cores.compra
-    Cartao(
-        cor = par?.fundo ?: MaterialTheme.colorScheme.surfaceContainerLowest,
-        corDoTexto = par?.texto ?: MaterialTheme.colorScheme.onSurface,
-        aoTocar = { navegador.ir("decisao/${decisao.id()}") },
-    ) {
-        Text(pauta.situacao(), style = MaterialTheme.typography.labelMedium)
-        Text(reflexao.dilema().resumo(), style = MaterialTheme.typography.titleLarge)
+    val resumo = decisao.reflexao().dilema().resumo()
+    fun avaliar(avaliacao: Avaliacao) =
+        ambiente.calma.responder(decisao.id(), avaliacao, aoResponder)
+    LinhaDeAviso(
+        Icons.Rounded.Balance,
+        cores.compra,
+        pauta.situacao(),
+        if (pauta.fase() == Fase.FIM_DA_ESPERA) "$resumo. ${t(R.string.ainda_quer)}" else resumo,
+        { navegador.ir("decisao/${decisao.id()}") },
         when (pauta.fase()) {
-            Fase.FIM_DA_ESPERA -> {
-                reflexao.contra().take(MOTIVOS_NO_CARTAO).forEach { Text(it.ler()) }
-                Text(t(R.string.ainda_quer), style = MaterialTheme.typography.titleMedium)
-                DuasRespostas(
+            Fase.FIM_DA_ESPERA ->
+                listOf(
                     t(R.string.desisti) to { ambiente.calma.desistir(decisao.id(), aoResponder) },
                     t(R.string.decidir_de_novo) to { navegador.ir("calma/${decisao.id()}") },
                 )
-            }
-            Fase.VALEU_A_PENA -> Avaliar(decisao, ambiente, aoResponder)
-            else -> {
-                pauta.regra().orElse(null)?.let {
-                    Text(t(R.string.sua_regra_x, it.texto().ler().noMeioDaFrase()))
-                }
-                decisao.plano().orElse(null)?.let {
-                    Text(t(R.string.se_a_vontade_voltar_x, it.nome().noMeioDaFrase()))
-                }
-            }
-        }
-    }
+            Fase.VALEU_A_PENA ->
+                listOf(
+                    t(R.string.nao_valeu) to { avaliar(Avaliacao.NAO_VALEU) },
+                    t(R.string.valeu) to { avaliar(Avaliacao.VALEU) },
+                )
+            else -> emptyList()
+        },
+    )
 }
 
 @Composable

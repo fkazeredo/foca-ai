@@ -1,7 +1,8 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.componente
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -38,13 +39,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -197,33 +198,80 @@ fun Selo(icone: ImageVector, par: Par, modifier: Modifier = Modifier) {
     }
 }
 
-/** O círculo de concluir. A área de toque é maior que o desenho. */
+/**
+ * O círculo de concluir, com uma borda fina em volta. Feito, fica verde por inteiro.
+ *
+ * @param cor a de antes de marcar
+ * @param marcado a de depois
+ * @param fundo esconde o que passa por trás
+ */
 @Composable
-fun CirculoDeConcluir(feito: Boolean, nome: String, aoTocar: () -> Unit) {
+fun CirculoDeConcluir(
+    feito: Boolean,
+    nome: String,
+    cor: Color = MaterialTheme.colorScheme.primary,
+    marcado: Par = cores.feito,
+    fundo: Color = Color.Transparent,
+    aoTocar: () -> Unit,
+) {
     val descricao = if (feito) t(R.string.reabrir_x, nome) else t(R.string.concluir_x, nome)
+    val contorno = if (feito) marcado.fundo else cor
     Box(
-        Modifier.size(48.dp)
+        Modifier.size(TAMANHO_DO_CIRCULO)
             .clip(CircleShape)
             .clickable(role = Role.Checkbox, onClick = aoTocar)
             .semantics { contentDescription = descricao },
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            Modifier.size(26.dp),
-            shape = CircleShape,
-            color = if (feito) MaterialTheme.colorScheme.primary else Color.Transparent,
-            border = BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary),
+        Box(
+            Modifier.size(38.dp)
+                .background(fundo, CircleShape)
+                .border(1.dp, contorno.copy(alpha = 0.55f), CircleShape)
+                .padding(4.dp)
+                .background(if (feito) marcado.fundo else Color.Transparent, CircleShape)
+                .border(3.dp, contorno, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            if (feito)
-                Icon(
-                    Icons.Rounded.Check,
-                    null,
-                    Modifier.padding(3.dp),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                )
+            if (feito) Icon(Icons.Rounded.Check, null, Modifier.size(22.dp), marcado.texto)
         }
     }
 }
+
+/** Toda a área de toque. O desenho é um pouco menor. */
+val TAMANHO_DO_CIRCULO = 48.dp
+
+/**
+ * Uma linha que pede atenção.
+ *
+ * @param respostas ficam embaixo, lado a lado; sem nenhuma, a linha toda leva a outra tela
+ */
+@Composable
+fun LinhaDeAviso(
+    icone: ImageVector,
+    par: Par,
+    titulo: String,
+    detalhe: String,
+    aoTocar: () -> Unit,
+    respostas: List<Pair<String, () -> Unit>> = emptyList(),
+) =
+    Column {
+        Linha(
+            titulo,
+            detalhe = detalhe,
+            aoTocar = aoTocar,
+            inicio = { Selo(icone, par) },
+            fim = { Seta() },
+        )
+        if (respostas.isNotEmpty())
+            Row(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                respostas.forEach { (nome, responder) ->
+                    BotaoSuave(nome, Modifier.weight(1f), aoTocar = responder)
+                }
+            }
+    }
 
 @Composable
 fun Secao(texto: String, modifier: Modifier = Modifier) =

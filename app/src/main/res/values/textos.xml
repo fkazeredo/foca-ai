@@ -17,6 +17,8 @@
     <string name="formato_data">d \'de\' MMMM</string>
     <string name="formato_dia_curto">EEE, d \'de\' MMM</string>
     <string name="formato_dia_longo">EEEE, d \'de\' MMMM</string>
+    <string name="formato_dia_e_mes">d \'de\' MMMM</string>
+    <string name="formato_dia_da_semana">EEEE</string>
     <string name="formato_mes_e_ano">MMMM \'de\' yyyy</string>
     <plurals name="e_mais_pares">
         <item quantity="one">e mais %d caso</item>
@@ -32,11 +34,6 @@
         <item quantity="one">%d vez nesta semana</item>
         <item quantity="many">%d vezes nesta semana</item>
         <item quantity="other">%d vezes nesta semana</item>
-    </plurals>
-    <plurals name="resolvidos_hoje">
-        <item quantity="one">%d item resolvido hoje</item>
-        <item quantity="many">%d itens resolvidos hoje</item>
-        <item quantity="other">%d itens resolvidos hoje</item>
     </plurals>
     <plurals name="seguiu_na_semana">
         <item quantity="one">Você seguiu esta regra %d vez nesta semana.</item>
@@ -313,7 +310,6 @@
     <string name="agora_nao">Agora não</string>
     <string name="ver_todas">Ver todas</string>
     <string name="esconder">Esconder</string>
-    <string name="ver">Ver</string>
     <string name="pulado_as_x">Pulado às %1$s</string>
     <string name="em_10_minutos">Em 10 minutos</string>
     <string name="em_30_minutos">Em 30 minutos</string>
@@ -386,7 +382,6 @@
     <string name="tudo_comeca_neste_botao">Tudo começa neste botão</string>
     <string name="pronto_para_salvar">Pronto para salvar</string>
     <string name="dia_e_hora_voce_escolhe_tocando">Dia e hora você escolhe tocando, sem digitar.</string>
-    <string name="ja_esta_no_seu_dia">Já está no seu dia</string>
     <string name="o_cartao_azul_mostra_o_que">O cartão azul mostra o que fazer</string>
     <string name="ele_mostra_uma_coisa_por_vez">Ele mostra uma coisa por vez e diz por que ela veio primeiro.</string>
     <string name="um_toque_para_comecar">Um toque para começar</string>
@@ -425,7 +420,6 @@
     <string name="a_demonstracao_e_o_manual_ficam">A demonstração e o manual ficam em Ajustes, para quando você quiser.</string>
     <string name="ele_esta_em_todas_as_abas">Ele está em todas as abas e serve para anotar qualquer coisa.</string>
     <string name="se_preferir_toque_no_microfone_e">Se preferir, toque no microfone e fale.</string>
-    <string name="quando_terminar_toque_no_circulo_ao">Quando terminar, toque no círculo ao lado do nome.</string>
     <string name="o_tempo_do_foco_fica_aqui">O tempo do foco fica aqui</string>
     <string name="a_agenda_tem_o_dia_inteiro">A Agenda tem o dia inteiro</string>
     <string name="trabalho_casa_treino_cada_conjunto_vira">Trabalho, casa, treino: cada conjunto vira uma rotina.</string>
@@ -610,7 +604,6 @@
     <string name="desisti">Desisti</string>
     <string name="decidir_de_novo">Decidir de novo</string>
     <string name="sua_regra_x">Sua regra: %1$s</string>
-    <string name="se_a_vontade_voltar_x">Se a vontade voltar: %1$s</string>
     <string name="seu_motivo_foi_x">Seu motivo foi: %1$s</string>
     <string name="nao_valeu">Não valeu</string>
     <string name="valeu">Valeu</string>
@@ -778,7 +771,6 @@
     <string name="suas_regras_entram_na_frente">Suas regras entram na frente</string>
     <string name="algumas_ja_vem_ligadas_voce_muda">Algumas já vêm ligadas. Você muda, desliga ou cria outras.</string>
     <string name="ajustes_fica_no_topo">Ajustes fica no topo</string>
-    <string name="mudar_antes">Mudar antes</string>
     <string name="esconder_a_senha">Esconder a senha</string>
     <string name="mostrar_a_senha">Mostrar a senha</string>
     <string name="x_copia">%1$s (cópia)</string>
@@ -912,4 +904,9 @@
     <string name="o_que_voce_marcar_aparece_em">O que você marcar aparece em Hoje e toca um alarme de manhã, à tarde e à noite, até você tocar em Comprei mais.</string>
     <string name="um_remedio_esta_faltando">Um remédio está faltando?</string>
     <string name="marque_aqui_ele_aparece_em_hoje">Marque aqui. Ele aparece em Hoje e toca um alarme até você comprar.</string>
+    <string name="livre_por_x">Livre por %1$s</string>
+    <string name="nada_marcado_neste_dia">Nada marcado neste dia.</string>
+    <string name="os_itens_dela_nao_tocam">Os itens dela não tocam.</string>
+    <string name="seu_dia_em_uma_linha_do">Seu dia em uma linha do tempo</string>
+    <string name="o_que_voce_anotou_ja_esta">O que você anotou já está aqui, na hora certa. Toque no círculo quando terminar. Deslize para o lado para ver ontem e os próximos dias.</string>
 </resources>

@@ -49,6 +49,7 @@ com.fksoftwares.focaai
 - `Item.avisosContamAte` diz de que hora os avisos antes são descontados: a de parar em um lazer, a de sair com trajeto ou a de começar.
 - O remédio que falta comprar é só um nome, em `RemedioEmFaltaRepositoryPort`. Não é um item: não tem dia nem hora, e dura até a pessoa dizer que comprou.
 - `SobreposicaoService` encontra os pares que batem ou ficam perto. `Sobreposicao.chave` junta os dois itens e as horas: dizer que está certo assim vale enquanto as horas não mudarem.
+- `Hoje.dias` traz de ontem até três semanas à frente, e a tela só passa de um para o outro. `Hoje.naLinhaDoTempo` e `Hoje.horaDoRemedio` dizem o que aparece e onde; `Dia.livreAntesDe` calcula os intervalos.
 - `PlanoDeItem.estreando` diz o primeiro dia do que é novo. Nada nasce no passado, e editar não muda o começo.
 - `PersonalizarDiaPort` muda uma data só: rotinas ligadas, itens fora do dia, horas e mudanças de data, tudo em `EscolhasDoDia` e em uma transação. Ele devolve as escolhas anteriores, e é com elas que a tela desfaz. Reorganizar e Feriado usam a mesma porta. Um `Feriado` é um dia marcado com um nome.
 - `Andamento` guarda o que vale para um dia. `FORA` tira o item dele sem contar como pulado.

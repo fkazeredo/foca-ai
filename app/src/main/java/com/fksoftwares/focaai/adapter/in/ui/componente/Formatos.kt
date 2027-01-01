@@ -58,6 +58,21 @@ fun LocalDate.curto(): String =
         else -> no(t(R.string.formato_dia_curto)).replace(".", "")
     }
 
+/** Hoje, Amanhã, Ontem ou o dia da semana inteiro. */
+@Composable
+fun LocalDate.titulo(): String =
+    when (this) {
+        LocalDate.now(),
+        LocalDate.now().plusDays(1),
+        LocalDate.now().minusDays(1) -> curto()
+        else -> no(t(R.string.formato_dia_da_semana))
+    }
+
+/** O que completa o título: nos dias mais longe, o dia da semana já foi dito. */
+@Composable
+fun LocalDate.abaixoDoTitulo(): String =
+    if (titulo() == curto()) longo() else no(t(R.string.formato_dia_e_mes))
+
 @Composable fun LocalDate.longo(): String = no(t(R.string.formato_dia_longo))
 
 @Composable
