@@ -448,7 +448,7 @@ class FluxoTest {
         esperar("Escreva em uma frase")
         app.onNodeWithText("Escreva em uma frase").performTextInput("Dentista amanhã às 15h")
         fecharTeclado()
-        tocar("Tempo até lá")
+        tocar("Tempo de trajeto")
         esperar("horas")
         app.onNodeWithText("horas").performClick()
         app.onNodeWithText("3").performClick()

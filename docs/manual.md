@@ -126,7 +126,7 @@ Tudo o que tem hora avisa três vezes:
 | Alarme antes | 5 minutos antes | Sim, de 1 minuto a 365 dias, em cada item e em Ajustes. Também dá para tirar |
 | Na hora | Na hora escolhida, com notificação e alarme | Não. Os dois sempre tocam |
 
-- Enquanto você escolhe, a tela mostra quando o aviso vai tocar. Abaixo, **Como o app vai chamar** traz todos os horários antes de você salvar.
+- Enquanto você escolhe, a tela mostra quando o aviso vai tocar. Abaixo, **Horários dos avisos** traz todos os horários antes de você salvar.
 - Ao mudar os avisos de um item, **Usar sempre assim** passa a valer para os próximos. Os que já existem ficam como estão.
 - **Acordar**, **Marco do dia** e **Água, comida e pausa** nascem sem aviso antes. Se quiser, ligue a notificação ou o alarme antes em cada item.
 - Se você responde **Combinado** à notificação de antes, o alarme de antes não toca. O da hora toca sempre.
@@ -143,17 +143,17 @@ O som do alarme é escolhido em **Ajustes**, em **Avisos e alarmes**, entre os s
 
 ### Escolher quanto tempo antes
 
-A mesma tela serve para a notificação, o alarme, a duração, o tempo para se arrumar e o tempo de deslocamento. Há um campo para **dias**, um para **horas** e um para **minutos**.
+A mesma tela serve para a notificação, o alarme, a duração, o tempo para se arrumar e o tempo de trajeto. Há um campo para **dias**, um para **horas** e um para **minutos**.
 
 1. Toque em um campo e escolha os números. Dá para usar mais de um, como 1 dia e 2 horas.
 2. Ou toque em um atalho, como **1h** ou **1 dia**. Os atalhos não são limites.
 3. Confira a frase abaixo dos campos e toque em **Pronto**.
 
-O campo de dias aparece só onde faz sentido. Uma duração vai até 24 horas; o tempo para se arrumar e o de deslocamento, até 7 dias cada um.
+O campo de dias aparece só onde faz sentido. Uma duração vai até 24 horas; o tempo para se arrumar e o de trajeto, até 7 dias cada um.
 
 ### Se arrumar, sair e começar
 
-Em um **Compromisso**, o app faz a conta de trás para a frente. Um dentista às 15:00, com 2 horas de deslocamento e 1 hora para se arrumar, fica assim:
+Em um **Compromisso**, o app faz a conta de trás para a frente. Um dentista às 15:00, com 2 horas de trajeto e 1 hora para se arrumar, fica assim:
 
 | Hora | O que acontece |
 | --- | --- |
@@ -163,7 +163,7 @@ Em um **Compromisso**, o app faz a conta de trás para a frente. Um dentista às
 | 13:00 | Alarme: hora de sair. Depois, o app pergunta se você já saiu |
 | 15:00 | Notificação e alarme, se você ainda não respondeu |
 
-Com deslocamento, **Notificação antes** e **Alarme antes** contam para a hora de **sair**. Sem deslocamento, contam para a hora de começar. Se a conta cair no dia anterior, os avisos chegam no dia anterior.
+Com trajeto, **Notificação antes** e **Alarme antes** contam para a hora de **sair**. Sem trajeto, contam para a hora de começar. Se a conta cair no dia anterior, os avisos chegam no dia anterior.
 
 ### As perguntas
 

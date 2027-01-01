@@ -7,10 +7,10 @@ import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.PlanejamentoService;
+import com.fksoftwares.focaai.domain.historico.Planejado;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public final class FecharDiasUseCase implements FecharDiasPort {
   private final ItemRepositoryPort itens;
@@ -41,11 +41,9 @@ public final class FecharDiasUseCase implements FecharDiasPort {
     if (!fechado.get().isBefore(ontem)) return;
     var todos = itens.todos();
     var todas = new Rotinas(rotinas.todas());
-    planejados.fechar(
-        ontem,
-        Stream.iterate(fechado.get().plusDays(1), dia -> dia.plusDays(1))
-            .takeWhile(dia -> !dia.isAfter(ontem))
-            .flatMap(dia -> planejamento.doDia(new Dia(dia, todos, todas), todas).stream())
-            .collect(Collectors.toList()));
+    var faltavam = new ArrayList<Planejado>();
+    for (var dia = fechado.get().plusDays(1); !dia.isAfter(ontem); dia = dia.plusDays(1))
+      faltavam.addAll(planejamento.doDia(new Dia(dia, todos, todas), todas));
+    planejados.fechar(ontem, faltavam);
   }
 }
