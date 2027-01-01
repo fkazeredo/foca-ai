@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.observar
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.t
@@ -65,15 +66,18 @@ fun Estrutura(ambiente: Ambiente, navegador: Navegador, textoDoTour: String? = n
         floatingActionButton = {
             if (Abas.any { it.rota == lugar.nome })
                 ExtendedFloatingActionButton(
-                    text = {
-                        Text(t(R.string.anotar), style = MaterialTheme.typography.titleSmall)
-                    },
-                    icon = { Icon(Icons.Rounded.Add, null) },
                     onClick = { navegador.ir("anotar") },
                     modifier = Modifier.alvo("anotar"),
                     containerColor = cores.destaque.fundo,
                     contentColor = cores.destaque.texto,
-                )
+                ) {
+                    Icon(Icons.Rounded.Add, null)
+                    Text(
+                        t(R.string.anotar),
+                        Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                }
         },
     ) { espaco ->
         val estados = rememberSaveableStateHolder()
