@@ -562,7 +562,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":9", "\"formato\":2")
+            .replace("\"formato\":10", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")
