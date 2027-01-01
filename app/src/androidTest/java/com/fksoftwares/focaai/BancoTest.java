@@ -9,6 +9,9 @@ import com.fksoftwares.focaai.domain.decisao.*;
 import com.fksoftwares.focaai.domain.foco.*;
 import com.fksoftwares.focaai.domain.historico.*;
 import com.fksoftwares.focaai.domain.item.*;
+import com.fksoftwares.focaai.domain.regra.Momento;
+import com.fksoftwares.focaai.domain.regra.Regra;
+import com.fksoftwares.focaai.domain.regra.Termos;
 import com.fksoftwares.focaai.domain.rotina.*;
 import com.fksoftwares.focaai.domain.saida.*;
 import com.fksoftwares.focaai.domain.shared.*;
@@ -157,14 +160,14 @@ public class BancoTest {
   }
 
   @Test
-  public void decisaoERegraVoltamInteiras() {
+  public void decisaoVoltaInteira() {
     var repositorio = new DecisaoRoomAdapter(banco);
     var reflexao =
         Reflexao.reconstituir(
             new Dilema(Caminho.COMPRAR, new Titulo("Fone"), Dinheiro.reais(850), ""),
             List.of(Alternativa.BEM, Alternativa.DESCOBRI_HOJE));
     var decisao = Decisao.sobre(reflexao, hoje.atTime(10, 0));
-    decisao.esperar(24, PlanoSeVoltar.SAIR_DE_PERTO, hoje.atTime(10, 0));
+    decisao.esperar(24 * 60, PlanoSeVoltar.SAIR_DE_PERTO, hoje.atTime(10, 0));
     repositorio.salvar(decisao);
     var lida = repositorio.buscar(decisao.id()).orElseThrow();
     assertEquals(reflexao.respostas(), lida.reflexao().respostas());
@@ -175,10 +178,41 @@ public class BancoTest {
     lida.avaliar(Avaliacao.VALEU, hoje.plusDays(3).atTime(19, 0));
     repositorio.salvar(lida);
     assertEquals(Avaliacao.VALEU, repositorio.todas().get(0).avaliacao().orElseThrow());
-    repositorio.salvar(Regra.nova(Dinheiro.reais(200), 3));
-    assertEquals(3, repositorio.regras().get(0).dias());
-    repositorio.excluirRegra(repositorio.regras().get(0).id());
-    assertTrue(repositorio.regras().isEmpty());
+  }
+
+  @Test
+  public void regraVoltaComAMudancaDeAmanha() {
+    var repositorio = new RegraRoomAdapter(banco);
+    var termos =
+        Termos.de(Momento.COMPRAR, "").acimaDe(Dinheiro.reais(200)).depoisDas(LocalTime.of(22, 0));
+    var regra = Regra.nova(termos);
+    regra.mudar(termos.ligada(false), hoje);
+    repositorio.salvar(regra);
+    var lida = repositorio.todas().get(0);
+    assertTrue(lida.termos(hoje).orElseThrow().ligada());
+    assertFalse(lida.termos(hoje.plusDays(1)).orElseThrow().ligada());
+    assertEquals(
+        termos.texto().toString(), lida.termos(hoje).orElseThrow().texto().toString());
+    repositorio.excluir(regra.id());
+    assertTrue(repositorio.todas().isEmpty());
+  }
+
+  @Test
+  public void aRegraDaVersaoAnteriorTomaOLugarDaDeFabrica() {
+    var repositorio = new RegraRoomAdapter(banco);
+    var retrato = new RetratoDoBanco(banco);
+    var antiga =
+        retrato
+            .tirar()
+            .replace("\"formato\":6", "\"formato\":5")
+            .replace("\"ocorrencia\":[],", "")
+            .replace(
+                "\"regra\":[]", "\"regra\":[{\"id\":\"antiga\",\"centavos\":5000,\"dias\":3}]");
+    retrato.recolocar(antiga);
+    var lida = repositorio.todas().get(0);
+    assertTrue(lida.deFabrica());
+    assertEquals(3 * 24 * 60, lida.termos(hoje).orElseThrow().espera());
+    assertEquals(Dinheiro.reais(50), lida.termos(hoje).orElseThrow().limite());
   }
 
   @Test
@@ -197,7 +231,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":5", "\"formato\":2")
+            .replace("\"formato\":6", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")

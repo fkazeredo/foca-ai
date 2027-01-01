@@ -42,7 +42,7 @@ public final class PlanoDeItem {
         titulo,
         Quando.semData(),
         null,
-        tipo.antecedenciaInicial(),
+        tipo.antecedenciaInicial(Antecedencia.padrao()),
         Detalhes.nenhum(),
         List.of());
   }

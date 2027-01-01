@@ -27,7 +27,7 @@ public class ItemTest {
   }
 
   private List<Passo> passos(Item item) {
-    return item.chamadas(SEGUNDA).stream().map(Chamada::passo).collect(Collectors.toList());
+    return item.chamadas(SEGUNDA, Ritmo.padrao()).stream().map(Chamada::passo).collect(Collectors.toList());
   }
 
   @Test
@@ -91,7 +91,7 @@ public class ItemTest {
         List.of(
             Passo.ABERTURA, Passo.PERGUNTA, Passo.INSISTENCIA, Passo.NA_BARRA, Passo.ULTIMA_CHANCE),
         passos(item));
-    assertEquals(SEGUNDA.atTime(17, 25), item.chamadas(SEGUNDA).get(2).quando());
+    assertEquals(SEGUNDA.atTime(17, 25), item.chamadas(SEGUNDA, Ritmo.padrao()).get(2).quando());
   }
 
   @Test
@@ -102,7 +102,7 @@ public class ItemTest {
                 .quando(segunda(15, 30))
                 .com(Detalhes.nenhum().durando(60).saindo(15, 20))
                 .avisando(Antecedencia.de(10, 5)));
-    var chamadas = item.chamadas(SEGUNDA);
+    var chamadas = item.chamadas(SEGUNDA, Ritmo.padrao());
     assertEquals(Passo.PREPARAR, chamadas.get(0).passo());
     assertEquals(SEGUNDA.atTime(14, 55), chamadas.get(0).quando());
     assertEquals(
@@ -123,8 +123,8 @@ public class ItemTest {
   @Test
   public void contaAvisaNaVesperaENoDia() {
     var item = Item.novo(plano(TipoDeItem.CONTA, "Internet").quando(segunda(9, 0)));
-    assertEquals(SEGUNDA.minusDays(1).atTime(9, 0), item.chamadas(SEGUNDA).get(0).quando());
-    assertEquals(SEGUNDA.atTime(19, 0), item.chamadas(SEGUNDA).get(2).quando());
+    assertEquals(SEGUNDA.minusDays(1).atTime(9, 0), item.chamadas(SEGUNDA, Ritmo.padrao()).get(0).quando());
+    assertEquals(SEGUNDA.atTime(19, 0), item.chamadas(SEGUNDA, Ritmo.padrao()).get(2).quando());
   }
 
   @Test
@@ -190,8 +190,8 @@ public class ItemTest {
   @Test
   public void acordarSoAvisaAntesDeQuemPede() {
     var plano = plano(TipoDeItem.ACORDAR, "Acordar").quando(segunda(6, 0));
-    assertEquals(Passo.ABERTURA, Item.novo(plano).chamadas(SEGUNDA).get(0).passo());
-    var comAlarme = Item.novo(plano.avisando(Antecedencia.de(0, 10))).chamadas(SEGUNDA).get(0);
+    assertEquals(Passo.ABERTURA, Item.novo(plano).chamadas(SEGUNDA, Ritmo.padrao()).get(0).passo());
+    var comAlarme = Item.novo(plano.avisando(Antecedencia.de(0, 10))).chamadas(SEGUNDA, Ritmo.padrao()).get(0);
     assertEquals(Passo.ALARME_ANTES, comAlarme.passo());
     assertEquals(SEGUNDA.atTime(5, 50), comAlarme.quando());
   }
@@ -204,7 +204,7 @@ public class ItemTest {
                 .quando(segunda(9, 0))
                 .avisando(Antecedencia.nenhuma()));
     item.assumir(SEGUNDA, SEGUNDA.atTime(9, 7, 30));
-    assertEquals(SEGUNDA.atTime(9, 17), item.chamadas(SEGUNDA).get(1).quando());
+    assertEquals(SEGUNDA.atTime(9, 17), item.chamadas(SEGUNDA, Ritmo.padrao()).get(1).quando());
   }
 
   @Test

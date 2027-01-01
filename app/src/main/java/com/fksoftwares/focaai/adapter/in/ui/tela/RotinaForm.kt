@@ -81,6 +81,7 @@ private fun Montagem(
             t(R.string.o_que_acontece_nessa_hora),
             rascunho,
             cadastro,
+            { nova -> ambiente.ajustes.mudar { it.comAntecedencia(nova) } },
             { editando = null },
         ) {
             itens = itens.take(posicao) + rascunho + itens.drop(posicao + 1)

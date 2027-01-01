@@ -50,7 +50,7 @@ public final class AgendadorAndroidAdapter implements AgendadorDeAvisosPort {
   }
 
   private Aviso vazio() {
-    return Aviso.geral(TipoDeAviso.DICA, "", LocalDateTime.MIN, Intensidade.DISCRETO);
+    return Aviso.geral(TipoDeAviso.VARIOS, "", LocalDateTime.MIN, Intensidade.DISCRETO);
   }
 
   private void atualizarWidget() {

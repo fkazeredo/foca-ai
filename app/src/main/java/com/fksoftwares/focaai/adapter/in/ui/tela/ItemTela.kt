@@ -138,7 +138,7 @@ private fun Aberto(item: ItemDoDia, ambiente: Ambiente, navegador: Navegador) {
         BotaoDeTexto(t(R.string.mudar_a_hora)) { adiando = true }
     if (item.item().plano().repete())
         BotaoDeTexto(t(R.string.pular_so_hoje)) { ambiente.item.pular(item, navegador::voltar) }
-    Chamadas(item)
+    Chamadas(item, ambiente)
     if (adiando)
         DialogoDeAdiar(item, { adiando = false }) { acao, recado ->
             adiando = false
@@ -175,8 +175,10 @@ fun Etapas(item: ItemDoDia, aoAlternar: (Int) -> Unit) {
 
 /** A hora de cada chamada, para não haver surpresa. */
 @Composable
-private fun Chamadas(item: ItemDoDia) {
-    val chamadas = item.item().chamadas(item.dia())
+private fun Chamadas(item: ItemDoDia, ambiente: Ambiente) {
+    val preferencias =
+        ambiente.ajustes.preferencias().observar() ?: ambiente.ajustes.atuais()
+    val chamadas = item.item().chamadas(item.dia(), preferencias.ritmo())
     if (chamadas.isEmpty()) return
     Secao(t(R.string.como_o_app_vai_chamar))
     GrupoDeLinhas(chamadas) { chamada ->

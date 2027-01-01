@@ -4,10 +4,10 @@ import static com.fksoftwares.focaai.domain.item.Resposta.leva;
 import static com.fksoftwares.focaai.domain.item.Resposta.que;
 
 import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.Ritmo;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,7 +16,7 @@ import java.util.List;
  * pessoas podem ler: falam do objetivo, nunca de dificuldade nem de saúde.
  */
 public final class ConversaService {
-  private static final LocalTime LIMITE_PARA_A_NOITE = LocalTime.of(18, 30);
+  private static final int ANTES_DA_NOITE = 30;
   private static final int POUCOS = 7;
 
   private final Vocabulario vocabulario;
@@ -27,10 +27,10 @@ public final class ConversaService {
     this.primeiroPasso = new PrimeiroPassoService(vocabulario);
   }
 
-  public Conversa sobre(Item item, LocalDate dia, Passo passo, LocalDateTime agora) {
+  public Conversa sobre(Item item, LocalDate dia, Passo passo, LocalDateTime agora, Ritmo ritmo) {
     switch (passo) {
       case QUANDO:
-        return quando(item, agora);
+        return quando(item, agora, ritmo);
       case O_QUE_PEGOU:
         return caminho(item);
       case AJUDA_GRANDE:
@@ -407,10 +407,12 @@ public final class ConversaService {
         que(Frase.MAIS_10_MIN, Acao.EM_10_MIN));
   }
 
-  private Conversa quando(Item item, LocalDateTime agora) {
+  private Conversa quando(Item item, LocalDateTime agora, Ritmo ritmo) {
     boolean repete = item.plano().repete();
+    boolean cabeAindaHoje =
+        agora.toLocalTime().isBefore(ritmo.noite().minusMinutes(ANTES_DA_NOITE));
     var maisTarde =
-        agora.toLocalTime().isBefore(LIMITE_PARA_A_NOITE) ? Frase.AS_19 : Frase.EM_1_HORA;
+        cabeAindaHoje ? Texto.de(Frase.AS_HORAS, ritmo.noite()) : Texto.de(Frase.EM_1_HORA);
     return new Conversa(
         Texto.de(Frase.QUANDO_EU_VOLTO),
         Texto.livre(item.titulo()),

@@ -266,11 +266,13 @@ fun BotaoSuave(
     texto: String,
     modifier: Modifier = Modifier,
     icone: ImageVector? = null,
+    ativo: Boolean = true,
     aoTocar: () -> Unit,
 ) {
     FilledTonalButton(
         aoTocar,
         modifier.heightIn(min = 52.dp),
+        enabled = ativo,
         shape = MaterialTheme.shapes.small,
     ) {
         if (icone != null) Icon(icone, null, Modifier.padding(end = 8.dp).size(20.dp))

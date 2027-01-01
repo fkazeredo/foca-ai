@@ -9,6 +9,7 @@ import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.preferencia.Preferencias;
+import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDateTime;
 import java.util.function.UnaryOperator;
@@ -35,7 +36,12 @@ public final class AjustesViewModel {
 
   public void mudar(UnaryOperator<Preferencias> mudanca) {
     var visiveis = preferencias.getValue();
-    preferencias.setValue(mudanca.apply(visiveis == null ? atuais() : visiveis));
+    try {
+      preferencias.setValue(mudanca.apply(visiveis == null ? atuais() : visiveis));
+    } catch (RegraVioladaException recusa) {
+      ambiente.recusar(recusa);
+      return;
+    }
     ambiente.fazer(
         () -> casos.preferencias.salvar(mudanca.apply(casos.preferencias.ler())), () -> {});
   }
@@ -43,13 +49,19 @@ public final class AjustesViewModel {
   public void criarCopia(String destino, String senha) {
     ambiente.fazer(
         () -> casos.copia.criar(destino, senha.toCharArray()),
-        () -> ambiente.avisar(R.string.backup_salvo));
+        () -> {
+          preferencias.setValue(atuais());
+          ambiente.avisar(R.string.backup_salvo);
+        });
   }
 
   public void restaurarCopia(String origem, String senha) {
     ambiente.fazer(
         () -> casos.copia.restaurar(origem, senha.toCharArray()),
-        () -> ambiente.avisar(R.string.dados_restaurados));
+        () -> {
+          preferencias.setValue(atuais());
+          ambiente.avisar(R.string.dados_restaurados);
+        });
   }
 
   /** Um lembrete de verdade no próximo minuto, com todos os jeitos de chamar. */

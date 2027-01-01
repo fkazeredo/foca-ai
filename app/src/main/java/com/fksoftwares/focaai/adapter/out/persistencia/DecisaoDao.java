@@ -19,13 +19,4 @@ interface DecisaoDao {
 
   @Query("DELETE FROM decisao WHERE id = :id")
   void excluir(String id);
-
-  @Query("SELECT * FROM regra")
-  List<Tabelas.RegraLinha> regras();
-
-  @Insert(onConflict = OnConflictStrategy.REPLACE)
-  void gravar(Tabelas.RegraLinha linha);
-
-  @Query("DELETE FROM regra WHERE id = :id")
-  void excluirRegra(String id);
 }

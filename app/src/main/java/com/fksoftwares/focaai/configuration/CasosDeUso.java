@@ -10,6 +10,9 @@ public final class CasosDeUso {
   public final GerenciarItensPort itens;
   public final GerenciarRotinasPort rotinas;
   public final DecidirComCalmaPort decisoes;
+  public final AntesDeAgirPort antesDeAgir;
+  public final GerenciarRegrasPort regras;
+  public final ConsultarAjudaPort ajuda;
   public final ConduzirFocoPort foco;
   public final ConduzirSaidaPort saidas;
   public final ReplanejarDiaPort replanejar;
@@ -34,13 +37,16 @@ public final class CasosDeUso {
     programarAvisos = programacao;
     itens =
         new GerenciarItensUseCase(
-            p.itens, p.rotinas, p.historico, p.relogio, p.transacao, programacao, p.textos);
+            p.itens, p.rotinas, p.historico, p.relogio, p.transacao, programacao, p.textos,
+            p.preferencias);
     rotinas =
         new GerenciarRotinasUseCase(p.rotinas, p.itens, p.relogio, p.transacao, programacao);
     agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas);
+    regras = new GerenciarRegrasUseCase(p.regras, p.textos, p.decisoes, p.relogio);
+    antesDeAgir = new AntesDeAgirUseCase(p.regras, p.textos, itens, p.relogio);
     decisoes =
         new DecidirComCalmaUseCase(
-            p.decisoes, p.saidas, p.historico, p.relogio, p.transacao, programacao);
+            p.decisoes, p.regras, p.textos, p.saidas, p.historico, p.relogio, p.transacao, programacao);
     foco =
         new ConduzirFocoUseCase(
             p.sessoes,
@@ -54,14 +60,15 @@ public final class CasosDeUso {
     saidas = new ConduzirSaidaUseCase(p.saidas, p.historico, p.relogio, p.transacao, programacao);
     hoje =
         new ConsultarHojeUseCase(
-            p.itens, p.rotinas, p.sessoes, p.saidas, p.decisoes, p.preferencias, p.relogio);
+            p.itens, p.rotinas, p.sessoes, p.saidas, p.decisoes, p.regras, p.textos, regras, p.preferencias, p.relogio);
     replanejar = new ReplanejarDiaUseCase(itens, p.rotinas, p.relogio);
+    ajuda = new ConsultarAjudaUseCase(hoje, replanejar, p.vocabulario);
     historico = new ConsultarHistoricoUseCase(p.historico, p.itens, p.arquivo, p.textos);
     diario = new RegistrarDiarioUseCase(p.diario, p.arquivo, p.relogio, p.textos);
     preferencias = new AjustarPreferenciasUseCase(p.preferencias, programacao);
-    copia = new GuardarCopiaUseCase(p.arquivo, programacao);
+    copia = new GuardarCopiaUseCase(p.arquivo, programacao, p.preferencias, p.relogio);
     responderAvisos =
         new ResponderAvisosUseCase(
-            programacao, itens, p.rotinas, p.preferencias, p.notificador, p.relogio, p.vocabulario);
+            programacao, itens, antesDeAgir, p.rotinas, p.preferencias, p.notificador, p.relogio, p.vocabulario);
   }
 }

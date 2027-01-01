@@ -38,6 +38,8 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
 import com.fksoftwares.focaai.domain.item.TipoDeItem
+import com.fksoftwares.focaai.domain.regra.Momento
+import com.fksoftwares.focaai.domain.regra.Termos
 import com.fksoftwares.focaai.domain.saida.Saida
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import java.time.LocalTime
@@ -50,7 +52,7 @@ fun RuaTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
         ambiente.rua.carregar()
         ambiente.tudo.carregar()
-        ambiente.calma.carregar()
+        ambiente.regras.carregar()
         onPauseOrDispose {}
     }
     val estado = ambiente.rua.estado().observar()
@@ -117,7 +119,7 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
             Text(t(R.string.voce_combinou), style = MaterialTheme.typography.labelMedium)
             Text(saida.combinado(), style = MaterialTheme.typography.titleMedium)
         }
-    ambiente.calma.painel().observar()?.regras?.lastOrNull()?.let {
+    regraDeGasto(ambiente)?.let {
         Apoio(t(R.string.sua_regra_x, it.texto().ler().noMeioDaFrase()))
     }
     Secao(t(R.string.gastei_agora))
@@ -162,6 +164,14 @@ private fun NaRua(ambiente: Ambiente, navegador: Navegador, saida: Saida) {
             outroValor = false
         }
 }
+
+@Composable
+private fun regraDeGasto(ambiente: Ambiente): Termos? =
+    ambiente.regras
+        .lista()
+        .observar()
+        ?.map { it.termos() }
+        ?.firstOrNull { it.ligada() && it.momento() == Momento.GASTAR_MAIS }
 
 /** O que a pessoa saiu para comprar, a um toque. */
 @Composable

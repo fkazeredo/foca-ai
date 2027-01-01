@@ -5,6 +5,7 @@ import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.dia.ProximaAcao;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
 import com.fksoftwares.focaai.domain.item.Item;
+import com.fksoftwares.focaai.domain.regra.Sugestao;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,7 +21,8 @@ public final class Hoje {
   private final Optional<SessaoDeFoco> sessao;
   private final boolean naRua;
   private final Optional<DecisaoEmPauta> decisao;
-  private final boolean essencial;
+  private final boolean poucaEnergia;
+  private final Optional<Sugestao> sugestao;
   private final List<Item> deAntes;
   private final List<Rotina> desligadas;
 
@@ -32,7 +34,8 @@ public final class Hoje {
       Optional<SessaoDeFoco> sessao,
       boolean naRua,
       Optional<DecisaoEmPauta> decisao,
-      boolean essencial,
+      boolean poucaEnergia,
+      Optional<Sugestao> sugestao,
       List<Item> deAntes,
       List<Rotina> desligadas) {
     this.agora = agora;
@@ -42,7 +45,8 @@ public final class Hoje {
     this.sessao = sessao;
     this.naRua = naRua;
     this.decisao = decisao;
-    this.essencial = essencial;
+    this.poucaEnergia = poucaEnergia;
+    this.sugestao = sugestao;
     this.deAntes = deAntes;
     this.desligadas = desligadas;
   }
@@ -91,8 +95,13 @@ public final class Hoje {
     return decisao;
   }
 
-  public boolean essencial() {
-    return essencial;
+  /** A pessoa avisou que hoje tem pouca energia: só o essencial aparece. */
+  public boolean poucaEnergia() {
+    return poucaEnergia;
+  }
+
+  public Optional<Sugestao> sugestao() {
+    return sugestao;
   }
 
   /** De dias anteriores, ainda sem resposta. */

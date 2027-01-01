@@ -8,7 +8,6 @@ import com.fksoftwares.focaai.domain.decisao.Decisao;
 import com.fksoftwares.focaai.domain.decisao.Dilema;
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar;
 import com.fksoftwares.focaai.domain.decisao.Reflexao;
-import com.fksoftwares.focaai.domain.decisao.Regra;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Titulo;
@@ -61,27 +60,6 @@ public final class DecisaoRoomAdapter implements DecisaoRepositoryPort {
   @Override
   public void excluir(Id decisao) {
     banco.decisoes().excluir(decisao.valor());
-  }
-
-  @Override
-  public List<Regra> regras() {
-    return banco.decisoes().regras().stream()
-        .map(linha -> new Regra(Id.de(linha.id), Dinheiro.centavos(linha.centavos), linha.dias))
-        .collect(Collectors.toList());
-  }
-
-  @Override
-  public void salvar(Regra regra) {
-    var linha = new Tabelas.RegraLinha();
-    linha.id = regra.id().valor();
-    linha.centavos = regra.limite().emCentavos();
-    linha.dias = regra.dias();
-    banco.decisoes().gravar(linha);
-  }
-
-  @Override
-  public void excluirRegra(Id regra) {
-    banco.decisoes().excluirRegra(regra.valor());
   }
 
   private Decisao paraDominio(Tabelas.DecisaoLinha linha) {

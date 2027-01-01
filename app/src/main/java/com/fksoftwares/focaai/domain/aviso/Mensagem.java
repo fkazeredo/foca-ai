@@ -47,8 +47,6 @@ public final class Mensagem {
         return simples(Frase.DECISAO_ESPERA_POR_VOCE, Frase.ABRA_QUANDO_PUDER);
       case VALEU_A_PENA:
         return simples(Frase.UMA_PERGUNTA_RAPIDA, Frase.RESPONDA_COM_UM_TOQUE);
-      case DICA:
-        return simples(Frase.TEM_UM_MINUTO, Frase.IDEIA_PARA_O_PASSO);
       default:
         return simples(Frase.NOME_DO_APP, Frase.CONFERIR_O_PLANO);
     }

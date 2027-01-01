@@ -2,8 +2,8 @@ package com.fksoftwares.focaai.application.port.in;
 
 import com.fksoftwares.focaai.domain.decisao.Decisao;
 import com.fksoftwares.focaai.domain.decisao.Fase;
-import com.fksoftwares.focaai.domain.decisao.Regra;
-import com.fksoftwares.focaai.domain.decisao.Regras;
+import com.fksoftwares.focaai.domain.regra.Regras;
+import com.fksoftwares.focaai.domain.regra.Termos;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Comparator;
@@ -13,9 +13,9 @@ import java.util.Optional;
 public final class DecisaoEmPauta {
   private final Decisao decisao;
   private final Fase fase;
-  private final Regra regra;
+  private final Termos regra;
 
-  private DecisaoEmPauta(Decisao decisao, Fase fase, Regra regra) {
+  private DecisaoEmPauta(Decisao decisao, Fase fase, Termos regra) {
     this.decisao = decisao;
     this.fase = fase;
     this.regra = regra;
@@ -23,7 +23,7 @@ public final class DecisaoEmPauta {
 
   public static DecisaoEmPauta de(Decisao decisao, Regras regras, LocalDateTime agora) {
     return new DecisaoEmPauta(
-        decisao, decisao.fase(agora), regras.para(decisao.reflexao().dilema()).orElse(null));
+        decisao, decisao.fase(agora), regras.para(decisao.reflexao().dilema().impulso(decisao.quando())).orElse(null));
   }
 
   /** A que aparece em Hoje: primeiro o que pede resposta, depois o que está em espera. */
@@ -45,7 +45,7 @@ public final class DecisaoEmPauta {
     return fase;
   }
 
-  public Optional<Regra> regra() {
+  public Optional<Termos> regra() {
     return Optional.ofNullable(regra);
   }
 }

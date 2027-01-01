@@ -1,14 +1,15 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
@@ -18,9 +19,11 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.DecisaoEmPauta
 import com.fksoftwares.focaai.domain.decisao.Avaliacao
+import com.fksoftwares.focaai.domain.decisao.Caminho
 import com.fksoftwares.focaai.domain.decisao.Decisao
 import com.fksoftwares.focaai.domain.decisao.Fase
 import com.fksoftwares.focaai.domain.shared.Id
+import java.time.LocalDateTime
 
 private const val MOTIVOS_NO_CARTAO = 3
 
@@ -101,8 +104,7 @@ fun DecisaoTela(ambiente: Ambiente, navegador: Navegador, id: String) {
         val reflexao = decisao.reflexao()
         Text(reflexao.dilema().resumo(), style = MaterialTheme.typography.headlineSmall)
         Apoio("${pauta.situacao()}. ${reflexao.dilema().caminho().nome()}")
-        if (reflexao.dilema().detalhe().isNotEmpty())
-            Cartao { Text(reflexao.dilema().detalhe(), style = MaterialTheme.typography.bodyLarge) }
+        if (reflexao.dilema().detalhe().isNotEmpty()) OQueEscreveu(decisao)
         if (reflexao.contra().isNotEmpty()) Fatos(t(R.string.pesa_contra), reflexao.contra())
         if (reflexao.aFavor().isNotEmpty()) Fatos(t(R.string.pesa_a_favor), reflexao.aFavor())
         pauta.regra().orElse(null)?.let { Fatos(t(R.string.sua_regra), listOf(it.texto())) }
@@ -139,6 +141,33 @@ fun DecisaoTela(ambiente: Ambiente, navegador: Navegador, id: String) {
     }
 }
 
+/** Durante a espera, a mensagem fica fechada. Depois, dá para copiar e enviar. */
+@Composable
+private fun OQueEscreveu(decisao: Decisao) {
+    val dilema = decisao.reflexao().dilema()
+    if (decisao.textoFechado(LocalDateTime.now())) {
+        val volta = decisao.voltarEm().get()
+        Cartao {
+            Text(
+                t(R.string.o_que_voce_escreveu_esta_guardado),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Apoio(t(R.string.abre_x_as_x, volta.toLocalDate().curto().lowercase(), volta.hora()))
+        }
+        return
+    }
+    val contexto = LocalContext.current
+    Cartao {
+        Text(dilema.detalhe(), style = MaterialTheme.typography.bodyLarge)
+        if (dilema.caminho() == Caminho.RESPONDER)
+            BotaoSuave(t(R.string.copiar_o_texto)) {
+                contexto
+                    .getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText(null, dilema.detalhe()))
+            }
+    }
+}
+
 @Composable
 fun DecisoesTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
@@ -164,80 +193,3 @@ fun ListaDeDecisoes(decisoes: List<DecisaoEmPauta>, navegador: Navegador) =
             fim = { Seta() },
         )
     }
-
-@Composable
-fun RegrasTela(ambiente: Ambiente, navegador: Navegador) {
-    LifecycleResumeEffect(ambiente) {
-        ambiente.calma.carregar()
-        onPauseOrDispose {}
-    }
-    val painel = ambiente.calma.painel().observar()
-    PaginaInterna(t(R.string.minhas_regras), navegador::voltar) {
-        if (painel == null) return@PaginaInterna
-        Apoio(
-            t(R.string.combine_agora_com_calma_quanto_tempo)
-        )
-        if (painel.regras.isNotEmpty())
-            GrupoDeLinhas(painel.regras) { regra ->
-                Linha(
-                    regra.texto().ler(),
-                    aoTocar = { navegador.ir("regra/${regra.id()}") },
-                    fim = { Seta() },
-                )
-            }
-        BotaoPrincipal(t(R.string.criar_regra), Modifier.fillMaxWidth()) { navegador.ir("regra") }
-    }
-}
-
-/** @param argumentos vazio para uma regra nova, "sugerida/centavos" ou o identificador */
-@Composable
-fun RegraTela(ambiente: Ambiente, navegador: Navegador, argumentos: List<String>) {
-    val sugerido = argumentos.getOrNull(1)?.toLong()
-    val id = argumentos.firstOrNull().takeIf { sugerido == null }
-    LaunchedEffect(id) { ambiente.calma.carregar() }
-    val painel = ambiente.calma.painel().observar() ?: return
-    val regra = painel.regras.firstOrNull { it.id().valor() == id }
-    var limite by rememberSaveable(regra?.id()?.valor()) {
-        mutableLongStateOf(regra?.limite()?.emCentavos() ?: sugerido ?: 0)
-    }
-    var dias by rememberSaveable(regra?.id()?.valor()) { mutableIntStateOf(regra?.dias() ?: 1) }
-    Formulario(
-        if (regra == null) t(R.string.criar_regra) else t(R.string.editar_regra),
-        navegador::voltar,
-        { ambiente.calma.salvarRegra(regra?.id(), limite, dias, navegador::voltar) },
-    ) {
-        EscolhaDeValor(t(R.string.em_compras_acima_de), limite, t(R.string.qualquer_valor)) {
-            limite = it
-        }
-        Text(t(R.string.esperar_quantos_dias), style = MaterialTheme.typography.titleSmall)
-        Segmentos(listOf(1, 2, 3, 7).map { it to it.toString() }, dias) { dias = it }
-        if (regra != null)
-            Excluir(t(R.string.excluir), t(R.string.as_decisoes_que_voce_ja_tomou)) {
-                ambiente.calma.excluirRegra(regra.id(), navegador::voltar)
-            }
-    }
-}
-
-/** Depois da segunda compra que não valeu a pena, enquanto não há nenhuma regra. */
-@Composable
-fun SugestaoDeRegra(ambiente: Ambiente, navegador: Navegador) {
-    val valor = ambiente.calma.regraSugerida().observar() ?: return
-    AlertDialog(
-        onDismissRequest = ambiente.calma::sugestaoVista,
-        title = { Text(t(R.string.quer_criar_uma_regra)) },
-        text = {
-            Text(
-                t(R.string.duas_compras_nao_valeram_a_pena)
-            )
-        },
-        confirmButton = {
-            BotaoDeTexto(t(R.string.criar_regra)) {
-                ambiente.calma.sugestaoVista()
-                navegador.ir("regra/sugerida/${valor.emCentavos()}")
-            }
-        },
-        dismissButton = {
-            BotaoDeTexto(t(R.string.agora_nao), aoTocar = ambiente.calma::sugestaoVista)
-        },
-    )
-}

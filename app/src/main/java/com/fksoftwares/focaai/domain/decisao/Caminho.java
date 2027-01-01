@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.domain.decisao;
 
+import com.fksoftwares.focaai.domain.regra.Momento;
 import java.util.List;
 
 /** Situação que pede uma pausa, com as perguntas que ajudam a enxergar melhor. */
@@ -46,6 +47,11 @@ public enum Caminho {
 
   public boolean envolveDinheiro() {
     return envolveDinheiro;
+  }
+
+  /** O nome é o mesmo: o que a pessoa conta aqui é o que uma regra pode segurar. */
+  public Momento momento() {
+    return Momento.valueOf(name());
   }
 
   List<Pergunta> perguntas() {

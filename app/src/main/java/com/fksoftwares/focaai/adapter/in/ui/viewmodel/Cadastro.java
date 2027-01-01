@@ -4,7 +4,10 @@ import com.fksoftwares.focaai.application.port.in.Hoje;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
+import com.fksoftwares.focaai.domain.item.Antecedencia;
+import com.fksoftwares.focaai.domain.preferencia.Preferencias;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
+import com.fksoftwares.focaai.domain.shared.Ritmo;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,8 +26,15 @@ public final class Cadastro {
   /** A técnica que vale para a tarefa sem uma própria. */
   public final MetodoDeFoco metodoPadrao;
 
-  Cadastro(Item item, List<Rotina> rotinas, Hoje hoje, MetodoDeFoco metodoPadrao) {
-    this.metodoPadrao = metodoPadrao;
+  /** Com quanto tempo antes o item novo já nasce avisando. */
+  public final Antecedencia antecedenciaPadrao;
+
+  public final Ritmo ritmo;
+
+  Cadastro(Item item, List<Rotina> rotinas, Hoje hoje, Preferencias preferencias) {
+    this.metodoPadrao = preferencias.metodo();
+    this.antecedenciaPadrao = preferencias.antecedencia();
+    this.ritmo = preferencias.ritmo();
     this.item = item;
     this.rotinas = rotinas;
     this.marcos =

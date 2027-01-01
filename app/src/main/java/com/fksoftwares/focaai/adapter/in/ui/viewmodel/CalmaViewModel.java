@@ -10,21 +10,17 @@ import com.fksoftwares.focaai.domain.decisao.Avaliacao;
 import com.fksoftwares.focaai.domain.decisao.Parecer;
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar;
 import com.fksoftwares.focaai.domain.decisao.Reflexao;
-import com.fksoftwares.focaai.domain.decisao.Regra;
-import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.util.List;
 
-/** Decidir com calma: as perguntas, as decisões guardadas e as regras da pessoa. */
+/** Decidir com calma: as perguntas e as decisões guardadas. */
 public final class CalmaViewModel {
   /** O que a aba Apoio mostra sobre decisões. */
   public static final class Painel {
     public final List<DecisaoEmPauta> decisoes;
-    public final List<Regra> regras;
 
-    Painel(List<DecisaoEmPauta> decisoes, List<Regra> regras) {
+    Painel(List<DecisaoEmPauta> decisoes) {
       this.decisoes = decisoes;
-      this.regras = regras;
     }
   }
 
@@ -33,7 +29,6 @@ public final class CalmaViewModel {
   private final MutableLiveData<Painel> painel = new MutableLiveData<>();
   private final MutableLiveData<DecisaoEmPauta> aberta = new MutableLiveData<>();
   private final MutableLiveData<Parecer> parecer = new MutableLiveData<>();
-  private final MutableLiveData<Dinheiro> regraSugerida = new MutableLiveData<>();
 
   CalmaViewModel(Ambiente ambiente, CasosDeUso casos) {
     this.ambiente = ambiente;
@@ -52,18 +47,9 @@ public final class CalmaViewModel {
     return parecer;
   }
 
-  /** O valor de uma regra que teria ajudado. Nulo quando não há o que sugerir. */
-  public LiveData<Dinheiro> regraSugerida() {
-    return regraSugerida;
-  }
-
-  public void sugestaoVista() {
-    regraSugerida.setValue(null);
-  }
-
   public void carregar() {
     ambiente.ler(
-        () -> new Painel(casos.decisoes.decisoes(), casos.decisoes.regras()), painel::postValue);
+        () -> new Painel(casos.decisoes.decisoes()), painel::postValue);
   }
 
   public void abrir(Id decisao) {
@@ -86,12 +72,12 @@ public final class CalmaViewModel {
       String envio,
       Id decisao,
       Reflexao reflexao,
-      int horas,
+      int minutos,
       PlanoSeVoltar plano,
       Runnable depois) {
     ambiente.umaVez(
         envio,
-        () -> casos.decisoes.esperar(decisao, reflexao, horas, plano),
+        () -> casos.decisoes.esperar(decisao, reflexao, minutos, plano),
         avisando(R.string.decisao_em_espera, depois));
   }
 
@@ -117,7 +103,7 @@ public final class CalmaViewModel {
 
   public void responder(Id decisao, Avaliacao avaliacao, Runnable depois) {
     ambiente.fazer(
-        () -> casos.decisoes.responder(decisao, avaliacao).ifPresent(regraSugerida::postValue),
+        () -> casos.decisoes.responder(decisao, avaliacao),
         avisando(R.string.resposta_guardada, depois));
   }
 
@@ -130,15 +116,6 @@ public final class CalmaViewModel {
 
   public void excluir(Id decisao, Runnable depois) {
     ambiente.fazer(() -> casos.decisoes.excluir(decisao), depois);
-  }
-
-  public void salvarRegra(Id regra, long centavos, int dias, Runnable depois) {
-    ambiente.fazer(
-        () -> casos.decisoes.salvarRegra(regra, Dinheiro.centavos(centavos), dias), depois);
-  }
-
-  public void excluirRegra(Id regra, Runnable depois) {
-    ambiente.fazer(() -> casos.decisoes.excluirRegra(regra), depois);
   }
 
   public void registrarPausa() {

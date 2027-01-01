@@ -16,7 +16,14 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Timelapse
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -27,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -34,110 +42,237 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
+import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.AjustesViewModel
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.domain.preferencia.Preferencias
 import com.fksoftwares.focaai.domain.preferencia.Preferencias.Tema
+import com.fksoftwares.focaai.domain.shared.Ritmo
+import java.time.LocalTime
 
+/** Cada assunto em um lugar, com o valor de agora à vista. */
+enum class Assunto {
+    AVISOS,
+    DIA,
+    FOCO,
+    APARENCIA,
+    PRIVACIDADE,
+    AJUDA,
+}
+
+/** @param assunto nulo para a lista de assuntos */
 @Composable
-fun AjustesTela(ambiente: Ambiente, navegador: Navegador) {
+fun AjustesTela(ambiente: Ambiente, navegador: Navegador, assunto: String?) {
     val ajustes = ambiente.ajustes
     val preferencias = ajustes.preferencias().observar() ?: ajustes.atuais()
-    PaginaInterna(t(R.string.ajustes), navegador::voltar) {
-        Secao(t(R.string.ajuda))
-        GrupoDeLinhas(
-            listOf(
-                Triple(t(R.string.manual), t(R.string.como_cada_parte_funciona), "manual"),
-                Triple(t(R.string.demonstracao), t(R.string.um_passeio_pelas_telas_no_seu), "tour"),
-            )
-        ) { (nome, explicacao, rota) ->
-            Linha(
-                nome,
-                detalhe = explicacao,
-                aoTocar = { navegador.ir(rota) },
-                fim = { Seta() },
-            )
-        }
-        Secao(t(R.string.aparencia))
-        Segmentos(
-            listOf(
-                Tema.SISTEMA to t(R.string.automatico),
-                Tema.CLARO to t(R.string.claro),
-                Tema.ESCURO to t(R.string.escuro),
-            ),
-            preferencias.tema(),
-        ) { tema ->
-            ajustes.mudar { it.comTema(tema) }
-        }
-        Cartoes {
-            Interruptor(
-                t(R.string.usar_as_cores_do_papel_de),
-                null,
-                preferencias.coresDoAparelho(),
-            ) { sim ->
-                ajustes.mudar { it.comCoresDoAparelho(sim) }
-            }
-        }
-        Cartoes {
-            Interruptor(
-                t(R.string.modo_essencial),
-                t(R.string.a_tela_hoje_mostra_so_o),
-                preferencias.essencial(),
-            ) { sim ->
-                ajustes.mudar { it.comEssencial(sim) }
-            }
-        }
-        Secao(t(R.string.foco))
-        EscolhaDeMetodo(
-            null,
-            preferencias.metodo(),
-            rotulo = t(R.string.tecnica_padrao),
-        ) { metodo ->
-            if (metodo != null) ajustes.mudar { it.comMetodo(metodo) }
-        }
-        Apoio(t(R.string.vale_para_a_tarefa_que_nao))
-        Secao(t(R.string.avisos))
-        PermissoesDeAviso()
-        SomDoAlarme(preferencias.som()) { som -> ajustes.mudar { it.comSom(som) } }
-        Cartoes {
-            Interruptor(
-                t(R.string.mostrar_o_nome_nos_avisos),
-                t(R.string.desligado_a_notificacao_nao_diz_do),
-                preferencias.titulosNosAvisos(),
-            ) { sim ->
-                ajustes.mudar { it.comTitulosNosAvisos(sim) }
-            }
-        }
-        Cartoes {
-            Interruptor(
-                t(R.string.dicas_ao_longo_do_dia),
-                t(R.string.dicas_explicadas),
-                preferencias.dicas(),
-            ) { sim ->
-                ajustes.mudar { it.comDicas(sim) }
-            }
-        }
-        val teste = t(R.string.teste_de_aviso)
-        BotaoSuave(t(R.string.testar_um_aviso), Modifier.fillMaxWidth()) {
-            ajustes.testarAviso(teste)
-        }
-        Secao(t(R.string.seus_dados))
-        Cartoes {
-            Interruptor(
-                t(R.string.proteger_a_tela),
-                t(R.string.esconde_o_app_na_lista_de),
-                preferencias.telaProtegida(),
-            ) { sim ->
-                ajustes.mudar { it.comTelaProtegida(sim) }
-            }
-        }
-        Cartoes {
-            Linha(
-                t(R.string.backup),
-                detalhe = t(R.string.salvar_ou_restaurar_com_senha),
-                aoTocar = { navegador.ir("copia") },
-                fim = { Seta() },
-            )
+    val aberto = assunto?.let { Assunto.valueOf(it) }
+    PaginaInterna(aberto?.nome() ?: t(R.string.ajustes), navegador::voltar) {
+        when (aberto) {
+            null -> Assuntos(preferencias, navegador)
+            Assunto.AVISOS -> Avisos(ajustes, preferencias)
+            Assunto.DIA -> MeuDia(ajustes, preferencias)
+            Assunto.FOCO -> TecnicaPadrao(ajustes, preferencias)
+            Assunto.APARENCIA -> Aparencia(ajustes, preferencias)
+            Assunto.PRIVACIDADE -> Privacidade(ajustes, preferencias, navegador)
+            Assunto.AJUDA -> Ajuda(navegador)
         }
     }
+}
+
+@Composable
+private fun Assuntos(preferencias: Preferencias, navegador: Navegador) {
+    GrupoDeLinhas(Assunto.entries) { assunto ->
+        Linha(
+            assunto.nome(),
+            detalhe = assunto.valor(preferencias),
+            aoTocar = { navegador.ir("ajustes/$assunto") },
+            inicio = {
+                Icon(assunto.icone(), null, tint = MaterialTheme.colorScheme.primary)
+            },
+            fim = { Seta() },
+        )
+    }
+}
+
+@Composable
+private fun Assunto.nome(): String =
+    when (this) {
+        Assunto.AVISOS -> t(R.string.avisos_e_alarmes)
+        Assunto.DIA -> t(R.string.meu_dia)
+        Assunto.FOCO -> t(R.string.foco)
+        Assunto.APARENCIA -> t(R.string.aparencia)
+        Assunto.PRIVACIDADE -> t(R.string.privacidade_e_backup)
+        Assunto.AJUDA -> t(R.string.ajuda)
+    }
+
+private fun Assunto.icone(): ImageVector =
+    when (this) {
+        Assunto.AVISOS -> Icons.Rounded.Notifications
+        Assunto.DIA -> Icons.Rounded.WbSunny
+        Assunto.FOCO -> Icons.Rounded.Timelapse
+        Assunto.APARENCIA -> Icons.Rounded.Palette
+        Assunto.PRIVACIDADE -> Icons.Rounded.Lock
+        Assunto.AJUDA -> Icons.AutoMirrored.Rounded.HelpOutline
+    }
+
+@Composable
+private fun Assunto.valor(preferencias: Preferencias): String {
+    val contexto = LocalContext.current
+    val ritmo = preferencias.ritmo()
+    return when (this) {
+        Assunto.AVISOS ->
+            if (pendencias(contexto).isNotEmpty()) t(R.string.falta_permitir_uma_parte_dos_avisos)
+            else t(R.string.pergunta_a_cada_x_min_ate, ritmo.intervalo(), ritmo.vezes())
+        Assunto.DIA -> t(
+            R.string.manha_as_x_noite_as_x,
+            ritmo.manha().texto(),
+            ritmo.noite().texto(),
+        )
+        Assunto.FOCO -> preferencias.metodo().nome()
+        Assunto.APARENCIA -> preferencias.tema().nome()
+        Assunto.PRIVACIDADE -> ultimoBackup(preferencias)
+        Assunto.AJUDA -> t(R.string.manual_demonstracao_e_versao)
+    }
+}
+
+@Composable
+private fun Tema.nome(): String =
+    when (this) {
+        Tema.SISTEMA -> t(R.string.automatico)
+        Tema.CLARO -> t(R.string.claro)
+        Tema.ESCURO -> t(R.string.escuro)
+    }
+
+@Composable
+private fun ultimoBackup(preferencias: Preferencias): String =
+    preferencias.ultimoBackup().orElse(null)?.let {
+        t(R.string.ultimo_backup_x, it.curto().lowercase())
+    } ?: t(R.string.nenhum_backup_ainda)
+
+@Composable
+private fun Avisos(ajustes: AjustesViewModel, preferencias: Preferencias) {
+    PermissoesDeAviso()
+    SomDoAlarme(preferencias.som()) { som -> ajustes.mudar { it.comSom(som) } }
+    EscolhaDeAntecedencia(preferencias.antecedencia()) { nova ->
+        ajustes.mudar { it.comAntecedencia(nova) }
+    }
+    Apoio(t(R.string.vale_para_os_proximos_itens_os))
+    val ritmo = preferencias.ritmo()
+    fun insistir(intervalo: Int, vezes: Int) =
+        ajustes.mudar { it.comRitmo(Ritmo(ritmo.manha(), ritmo.noite(), intervalo, vezes)) }
+    Secao(t(R.string.enquanto_nao_houver_resposta))
+    Text(t(R.string.perguntar_a_cada), style = MaterialTheme.typography.titleSmall)
+    Segmentos(listOf(5, 10, 15, 30).map { it to duracao(it.toLong()) }, ritmo.intervalo()) {
+        insistir(it, ritmo.vezes())
+    }
+    Text(t(R.string.quantas_vezes), style = MaterialTheme.typography.titleSmall)
+    Segmentos((1..Ritmo.MAXIMO_DE_VEZES).map { it to it.toString() }, ritmo.vezes()) {
+        insistir(ritmo.intervalo(), it)
+    }
+    Apoio(t(R.string.depois_disso_a_pergunta_fica_nas))
+    val teste = t(R.string.teste_de_aviso)
+    BotaoSuave(t(R.string.testar_um_aviso), Modifier.fillMaxWidth()) {
+        ajustes.testarAviso(teste)
+    }
+}
+
+/** A manhã e a noite da pessoa, para o que não tem hora exata. */
+@Composable
+private fun MeuDia(ajustes: AjustesViewModel, preferencias: Preferencias) {
+    val ritmo = preferencias.ritmo()
+    fun mudar(manha: LocalTime, noite: LocalTime) =
+        ajustes.mudar { it.comRitmo(Ritmo(manha, noite, ritmo.intervalo(), ritmo.vezes())) }
+    EscolhaDeHora(t(R.string.minha_manha_comeca_as), ritmo.manha()) {
+        if (it != null) mudar(it, ritmo.noite())
+    }
+    EscolhaDeHora(t(R.string.minha_noite_comeca_as), ritmo.noite()) {
+        if (it != null) mudar(ritmo.manha(), it)
+    }
+    Apoio(t(R.string.contas_chegam_de_manha_mais_tarde))
+}
+
+@Composable
+private fun TecnicaPadrao(ajustes: AjustesViewModel, preferencias: Preferencias) {
+    EscolhaDeMetodo(
+        null,
+        preferencias.metodo(),
+        rotulo = t(R.string.tecnica_padrao),
+    ) { metodo ->
+        if (metodo != null) ajustes.mudar { it.comMetodo(metodo) }
+    }
+    Apoio(t(R.string.vale_para_a_tarefa_que_nao))
+}
+
+@Composable
+private fun Aparencia(ajustes: AjustesViewModel, preferencias: Preferencias) {
+    Segmentos(Tema.entries.map { it to it.nome() }, preferencias.tema()) { tema ->
+        ajustes.mudar { it.comTema(tema) }
+    }
+    Cartoes {
+        Interruptor(
+            t(R.string.usar_as_cores_do_papel_de),
+            null,
+            preferencias.coresDoAparelho(),
+        ) { sim ->
+            ajustes.mudar { it.comCoresDoAparelho(sim) }
+        }
+    }
+}
+
+@Composable
+private fun Privacidade(
+    ajustes: AjustesViewModel,
+    preferencias: Preferencias,
+    navegador: Navegador,
+) {
+    Cartoes {
+        Interruptor(
+            t(R.string.mostrar_o_nome_nos_avisos),
+            t(R.string.desligado_a_notificacao_nao_diz_do),
+            preferencias.titulosNosAvisos(),
+        ) { sim ->
+            ajustes.mudar { it.comTitulosNosAvisos(sim) }
+        }
+    }
+    Cartoes {
+        Interruptor(
+            t(R.string.proteger_a_tela),
+            t(R.string.esconde_o_app_na_lista_de),
+            preferencias.telaProtegida(),
+        ) { sim ->
+            ajustes.mudar { it.comTelaProtegida(sim) }
+        }
+    }
+    Cartoes {
+        Linha(
+            t(R.string.backup),
+            detalhe = ultimoBackup(preferencias),
+            aoTocar = { navegador.ir("copia") },
+            fim = { Seta() },
+        )
+    }
+}
+
+@Composable
+private fun Ajuda(navegador: Navegador) {
+    GrupoDeLinhas(
+        listOf(
+            Triple(t(R.string.manual), t(R.string.como_cada_parte_funciona), "manual"),
+            Triple(t(R.string.demonstracao), t(R.string.um_passeio_pelas_telas_no_seu), "tour"),
+        )
+    ) { (nome, explicacao, rota) ->
+        Linha(
+            nome,
+            detalhe = explicacao,
+            aoTocar = { navegador.ir(rota) },
+            fim = { Seta() },
+        )
+    }
+    val contexto = LocalContext.current
+    val versao =
+        remember(contexto) {
+            contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName.orEmpty()
+        }
+    Apoio(t(R.string.foca_ai_versao_x, versao))
 }
 
 @Composable

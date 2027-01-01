@@ -76,6 +76,7 @@ fun HistoricoTela(
     val sugestoes = ambiente.historico.sugestoes().observar().orEmpty()
     PaginaDeAba(
         t(R.string.agenda),
+        navegador,
         acoes = {
             MenuDoHistorico(ambiente, navegador, periodo)
         },

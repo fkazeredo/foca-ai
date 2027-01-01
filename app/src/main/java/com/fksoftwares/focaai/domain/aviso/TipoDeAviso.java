@@ -9,6 +9,5 @@ public enum TipoDeAviso {
   RUA_PLANO,
   RUA_VOLTA,
   DECISAO,
-  VALEU_A_PENA,
-  DICA
+  VALEU_A_PENA
 }

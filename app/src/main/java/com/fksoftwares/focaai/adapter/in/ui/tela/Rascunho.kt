@@ -27,8 +27,6 @@ const val ESCOLHER = "escolher"
 const val NESTA_ROTINA = "nesta-rotina"
 
 private const val NAO_REPETE = "NENHUMA"
-private val Manha = LocalTime.of(9, 0)
-private val Noite = LocalTime.of(19, 0)
 
 /** O formulário de anotar enquanto está aberto. Nulo quer dizer "a pessoa ainda não mexeu". */
 @Stable
@@ -96,7 +94,8 @@ class Rascunho {
             prioridade != Prioridade.NORMAL ||
             (rotina != null && rotina != NESTA_ROTINA)
 
-    fun antecedenciaAtual() = antecedencia ?: tipoAtual().antecedenciaInicial()
+    fun antecedenciaAtual(cadastro: Cadastro): Antecedencia =
+        antecedencia ?: tipoAtual().antecedenciaInicial(cadastro.antecedenciaPadrao)
 
     fun minutosAtuais() =
         minutos ?: if (tipoAtual() == TipoDeItem.COMPROMISSO) 60 else 0
@@ -141,7 +140,7 @@ class Rascunho {
         val tipo = tipoAtual()
         val base =
             PlanoDeItem.de(tipo, Titulo(titulo()))
-                .avisando(antecedenciaAtual())
+                .avisando(antecedenciaAtual(cadastro))
                 .com(detalhes(tipo).descrevendo(descricao))
                 .comEtapas(etapasAtuais())
         val horas = listOf(horaAtual()) + if (tipo.variosHorarios()) maisHoras else listOf()
@@ -177,17 +176,19 @@ class Rascunho {
         val hoje = Virada.dia(LocalDateTime.now())
         if (rotina != null) return naProximaVez(hoje, hora)
         val repeticao = Recorrencia.de(repeticaoAtual())
+        val manha = cadastro.ritmo.manha()
+        val noite = cadastro.ritmo.noite()
         return when (tipo) {
             TipoDeItem.LISTA,
             TipoDeItem.IDEIA -> Quando.semData()
             TipoDeItem.DESEJO ->
-                if (esperar == 0) Quando.em(diaAtual(), hora ?: Noite)
-                else Quando.em(LocalDate.now().plusDays(esperar.toLong()), Noite)
-            TipoDeItem.CONTA -> Quando.em(diaAtual(), Manha).repetindo(repeticao)
+                if (esperar == 0) Quando.em(diaAtual(), hora ?: noite)
+                else Quando.em(LocalDate.now().plusDays(esperar.toLong()), noite)
+            TipoDeItem.CONTA -> Quando.em(diaAtual(), manha).repetindo(repeticao)
             TipoDeItem.COMPROMISSO,
             TipoDeItem.MARCO,
             TipoDeItem.DATA_ESPECIAL,
-            TipoDeItem.ESPERANDO -> Quando.em(diaAtual(), hora ?: Manha).repetindo(repeticao)
+            TipoDeItem.ESPERANDO -> Quando.em(diaAtual(), hora ?: manha).repetindo(repeticao)
             TipoDeItem.TAREFA,
             TipoDeItem.LEMBRETE ->
                 flexivel(quandoAtual(cadastro), hora, cadastro, hoje).repetindoSe(repeticao)

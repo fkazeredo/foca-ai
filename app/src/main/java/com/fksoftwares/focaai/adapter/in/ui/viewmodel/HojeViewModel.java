@@ -62,7 +62,7 @@ public final class HojeViewModel {
 
   public void mostrarTudo() {
     ambiente.fazer(
-        () -> casos.preferencias.salvar(casos.preferencias.ler().comEssencial(false)),
+        () -> casos.preferencias.salvar(casos.preferencias.ler().comPoucaEnergiaEm(null)),
         this::carregar);
   }
 }

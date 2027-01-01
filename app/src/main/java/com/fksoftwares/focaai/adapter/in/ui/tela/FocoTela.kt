@@ -49,7 +49,9 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.EstadoDoFoco
+import com.fksoftwares.focaai.domain.dia.ItemDoDia
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco
+import com.fksoftwares.focaai.domain.regra.Momento
 import kotlinx.coroutines.delay
 
 /** Abre sozinha quando uma tarefa começa. O tempo se ajusta aqui mesmo. */
@@ -114,7 +116,7 @@ private fun EmFoco(
     }
     Mostrador(sessao, sessao.decorrido(agora), sessao.restante(agora))
     if (sessao.acabou(agora)) FimDoBloco(ambiente, sessao) { encerrando = true }
-    else Controles(ambiente, sessao) { encerrando = true }
+    else Controles(ambiente, sessao) { antesDeParar(ambiente, sessao, item) { encerrando = true } }
     if (!sessao.descanso()) {
         ConviteParaAnotar { anotando = true }
         if (item != null) {
@@ -133,6 +135,22 @@ private fun EmFoco(
     }
     if (anotando) DialogoDeAnotar(ambiente) { anotando = false }
     if (encerrando) DialogoDeEncerrar(ambiente, navegador, sessao) { encerrando = false }
+}
+
+/** Parar no meio pode ter regra. No descanso e no fim do bloco, não. */
+private fun antesDeParar(
+    ambiente: Ambiente,
+    sessao: SessaoDeFoco,
+    item: ItemDoDia?,
+    parar: () -> Unit,
+) {
+    if (sessao.descanso()) return parar()
+    ambiente.freio.antes(
+        Momento.PARAR_FOCO,
+        { if (item == null) it else it.sobre(item.id(), item.dia()) },
+        null,
+        parar,
+    )
 }
 
 @Composable

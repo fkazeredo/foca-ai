@@ -170,10 +170,36 @@ final class Tabelas {
     public String avaliacao;
   }
 
-  @Entity(tableName = "regra")
+  /** O que a regra diz hoje e, em outra linha, o que passa a dizer em {@code mudaEm}. */
+  @Entity(
+      tableName = "regra",
+      primaryKeys = {"id", "futura"})
   static class RegraLinha {
-    @PrimaryKey @NonNull public String id = "";
+    @NonNull public String id = "";
+    public boolean futura;
+    public String momento;
     public long centavos;
-    public int dias;
+    public String depoisDas;
+    public int vez;
+    public String atitude;
+    public int espera;
+    public String outraCoisa;
+    public int excecoes;
+    public boolean ligada;
+    public String mudaEm;
+  }
+
+  /** Uma vez em que um impulso apareceu e o que a pessoa fez com ele. */
+  @Entity(
+      tableName = "ocorrencia",
+      indices = {@Index("quando")})
+  static class OcorrenciaLinha {
+    @PrimaryKey @NonNull public String id = "";
+    public String regra;
+    public String momento;
+    public String item;
+    public String quando;
+    public String desfecho;
+    public String nota;
   }
 }

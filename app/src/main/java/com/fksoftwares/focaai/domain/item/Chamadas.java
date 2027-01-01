@@ -1,26 +1,28 @@
 package com.fksoftwares.focaai.domain.item;
 
+import com.fksoftwares.focaai.domain.shared.Ritmo;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 /** Quando e quantas vezes procurar a pessoa. Cada tipo tem o seu ritmo, e todos param sozinhos. */
 final class Chamadas {
-  private static final int INTERVALO = 10;
+  private static final List<Passo> PERGUNTAS =
+      List.of(Passo.PERGUNTA, Passo.INSISTENCIA, Passo.NA_BARRA);
   private static final int INTERVALO_CURTO = 5;
   private static final int TOQUES_ATE_ACORDAR = 6;
-  private static final LocalTime NOITE = LocalTime.of(19, 0);
 
   private final Item item;
   private final LocalDate dia;
+  private final Ritmo ritmo;
   private final List<Chamada> lista = new ArrayList<>();
 
-  Chamadas(Item item, LocalDate dia) {
+  Chamadas(Item item, LocalDate dia, Ritmo ritmo) {
     this.item = item;
     this.dia = dia;
+    this.ritmo = ritmo;
   }
 
   List<Chamada> todas() {
@@ -50,7 +52,7 @@ final class Chamadas {
       case SONO:
       case LAZER:
         chamar(Passo.ABERTURA, hora);
-        chamar(Passo.PERGUNTA, hora.plusMinutes(INTERVALO));
+        chamar(Passo.PERGUNTA, hora.plusMinutes(ritmo.intervalo()));
         break;
       case ACORDAR:
         chamar(Passo.ABERTURA, hora);
@@ -62,7 +64,7 @@ final class Chamadas {
         break;
       default:
         chamar(Passo.ABERTURA, hora);
-        insistir(hora, INTERVALO);
+        insistir(hora, ritmo.intervalo());
         ultimaChance(hora);
     }
   }
@@ -90,20 +92,22 @@ final class Chamadas {
   }
 
   private void insistir(LocalDateTime hora, int intervalo) {
-    chamar(Passo.PERGUNTA, hora.plusMinutes(intervalo));
-    chamar(Passo.INSISTENCIA, hora.plusMinutes(2L * intervalo));
-    chamar(Passo.NA_BARRA, hora.plusMinutes(3L * intervalo));
+    PERGUNTAS.stream()
+        .limit(ritmo.vezes())
+        .forEach(
+            passo ->
+                chamar(passo, hora.plusMinutes((PERGUNTAS.indexOf(passo) + 1L) * intervalo)));
   }
 
   /** Uma volta à noite, só para o que é daquele dia e ainda pode ser feito. */
   private void ultimaChance(LocalDateTime hora) {
     if (!item.tipo().aceitaAjuda() || item.plano().repete()) return;
-    var noite = hora.toLocalDate().atTime(NOITE);
-    if (noite.isAfter(hora.plusMinutes(4L * INTERVALO))) chamar(Passo.ULTIMA_CHANCE, noite);
+    var noite = hora.toLocalDate().atTime(ritmo.noite());
+    if (noite.isAfter(hora.plusMinutes(4L * ritmo.intervalo()))) chamar(Passo.ULTIMA_CHANCE, noite);
   }
 
   private LocalDateTime noiteOuDepois(LocalDateTime hora) {
-    var noite = hora.toLocalDate().atTime(NOITE);
+    var noite = hora.toLocalDate().atTime(ritmo.noite());
     return noite.isAfter(hora.plusHours(1)) ? noite : hora.plusHours(1);
   }
 

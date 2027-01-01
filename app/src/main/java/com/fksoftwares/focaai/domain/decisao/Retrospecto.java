@@ -1,6 +1,6 @@
 package com.fksoftwares.focaai.domain.decisao;
 
-import com.fksoftwares.focaai.domain.shared.Dinheiro;
+import com.fksoftwares.focaai.domain.regra.Impulso;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import java.util.Collection;
@@ -13,8 +13,6 @@ import java.util.stream.Collectors;
 public final class Retrospecto {
   private static final int ULTIMAS = 5;
   private static final int MINIMO = 3;
-  private static final int PARA_SUGERIR_REGRA = 2;
-  private static final long PASSO_DO_LIMITE = 5_000;
 
   private final List<Decisao> avaliadas;
 
@@ -29,6 +27,14 @@ public final class Retrospecto {
             .filter(decisao -> decisao.avaliacao().isPresent())
             .sorted(Comparator.comparing(Decisao::quando).reversed())
             .collect(Collectors.toList()));
+  }
+
+  /** O que não valeu a pena, para procurar um padrão. */
+  public List<Impulso> arrependimentos() {
+    return ultimas().stream()
+        .filter(Decisao::naoValeu)
+        .map(decisao -> decisao.reflexao().dilema().impulso(decisao.quando()))
+        .collect(Collectors.toList());
   }
 
   private List<Decisao> ultimas() {
@@ -54,18 +60,5 @@ public final class Retrospecto {
 
   boolean pesaContra() {
     return ultimas().size() >= MINIMO && naoValeram() * 2 > ultimas().size();
-  }
-
-  /** O maior valor redondo que teria segurado todas as que não valeram a pena. */
-  public Optional<Dinheiro> limiteSugerido() {
-    var ruins = avaliadas.stream().filter(Decisao::naoValeu).collect(Collectors.toList());
-    if (ruins.size() < PARA_SUGERIR_REGRA) return Optional.empty();
-    long menor =
-        ruins.stream()
-            .mapToLong(decisao -> decisao.reflexao().dilema().valor().emCentavos())
-            .min()
-            .orElse(0);
-    return Optional.of(
-        Dinheiro.centavos(Math.max(0, menor - 1) / PASSO_DO_LIMITE * PASSO_DO_LIMITE));
   }
 }

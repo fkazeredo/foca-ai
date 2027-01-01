@@ -13,7 +13,7 @@ public final class Parecer {
   private final Texto conclusao;
   private final Texto regra;
   private final Texto historico;
-  private final int horasDeEspera;
+  private final int minutosDeEspera;
 
   Parecer(
       Veredito veredito,
@@ -23,7 +23,7 @@ public final class Parecer {
       Texto conclusao,
       Texto regra,
       Texto historico,
-      int horasDeEspera) {
+      int minutosDeEspera) {
     this.veredito = veredito;
     this.titulo = titulo;
     this.contra = List.copyOf(contra);
@@ -31,7 +31,7 @@ public final class Parecer {
     this.conclusao = conclusao;
     this.regra = regra;
     this.historico = historico;
-    this.horasDeEspera = horasDeEspera;
+    this.minutosDeEspera = minutosDeEspera;
   }
 
   public Veredito veredito() {
@@ -65,7 +65,7 @@ public final class Parecer {
   }
 
   /** Quanto vale a pena esperar neste caso. */
-  public int horasDeEspera() {
-    return horasDeEspera;
+  public int minutosDeEspera() {
+    return minutosDeEspera;
   }
 }

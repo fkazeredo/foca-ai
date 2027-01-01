@@ -12,6 +12,8 @@ import com.fksoftwares.focaai.adapter.`in`.ui.Estrutura
 import com.fksoftwares.focaai.adapter.`in`.ui.Lugar
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.LocalDemonstracao
+import com.fksoftwares.focaai.adapter.`in`.ui.tela.Assunto
+import com.fksoftwares.focaai.adapter.`in`.ui.tela.FreioTela
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.TemaFoca
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.configuration.CasosDeUso
@@ -29,6 +31,8 @@ import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.preferencia.Preferencias
+import com.fksoftwares.focaai.domain.regra.Momento
+import com.fksoftwares.focaai.domain.regra.Termos
 import com.fksoftwares.focaai.domain.saida.Orcamento
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Recorrencia
@@ -39,13 +43,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-private const val CAPITULOS_DO_MANUAL = 15
+private const val CAPITULOS_DO_MANUAL = 17
 
 /** Abre todas as telas com dados de exemplo e procura texto cortado e botão pequeno. */
 class LayoutTest {
     @get:Rule val tela = createComposeRule()
 
     private val hoje = LocalDate.now()
+    private lateinit var ambiente: Ambiente
     private var rota by mutableStateOf("hoje")
     private var letra by mutableStateOf(1f)
     private var tema by mutableStateOf(Preferencias.Tema.CLARO)
@@ -67,10 +72,20 @@ class LayoutTest {
                 .quando(Quando.em(hoje.plusDays(2), LocalTime.of(19, 0)))
                 .com(Detalhes.nenhum().custando(Dinheiro.reais(850)))
         )
-        casos.decisoes.salvarRegra(null, Dinheiro.reais(200), 1)
-        casos.decisoes.esperar(null, compra("Fone"), 24, PlanoSeVoltar.SAIR_DE_PERTO)
+        casos.regras.salvar(
+            null,
+            Termos.de(Momento.DORMIR, "Apago a luz").depoisDas(LocalTime.of(23, 0)),
+        )
+        casos.decisoes.esperar(null, compra("Fone"), 24 * 60, PlanoSeVoltar.SAIR_DE_PERTO)
         casos.decisoes.fazer(null, compra("Relógio"), "Quero para a viagem")
         casos.foco.anotar("Comprar cordas")
+        val tarefa = casos.itens.listar().first { it.tipo() == TipoDeItem.TAREFA }
+        casos.foco.iniciar(
+            Titulo(tarefa.titulo()),
+            Alvo.item(tarefa.id(), hoje),
+            MetodoDeFoco.INICIO_CURTO,
+        )
+        casos.foco.encerrar("Falta conferir a seção 3")
         return casos
     }
 
@@ -88,7 +103,7 @@ class LayoutTest {
         )
 
     private fun abrir(casos: CasosDeUso) {
-        val ambiente = Ambiente(casos, Runnable::run, Runnable::run)
+        ambiente = Ambiente(casos, Runnable::run, Runnable::run)
         tela.setContent {
             val densidade = LocalDensity.current.density
             CompositionLocalProvider(
@@ -96,7 +111,11 @@ class LayoutTest {
                 LocalDemonstracao provides true,
             ) {
                 TemaFoca(Preferencias.iniciais().comTema(tema)) {
-                    key(rota) { Estrutura(ambiente, Navegador(listOf(Lugar(0, rota)))) }
+                    key(rota) {
+                        val navegador = Navegador(listOf(Lugar(0, rota)))
+                        Estrutura(ambiente, navegador)
+                        FreioTela(ambiente, navegador)
+                    }
                 }
             }
         }
@@ -123,8 +142,13 @@ class LayoutTest {
                 "calma" to "calma",
                 "decisoes" to "decisoes",
                 "regras" to "regras",
-                "regra" to "regra/${casos.decisoes.regras().first().id()}",
-                "ideias" to "ideias",
+                "regra" to "regra/${casos.regras.regras().first().id()}",
+                "regra-nova" to "regra",
+                "calma-de-fora" to "calma/nova/COMPRAR/Fone",
+                "escolher" to "escolher",
+                "retomar" to "retomar",
+                "parar" to "parar",
+                "descansar" to "descansar",
                 "ajuda" to "ajuda/$tarefa/$hoje",
                 "reorganizar" to "reorganizar",
                 "diario" to "diario",
@@ -132,6 +156,7 @@ class LayoutTest {
                 "copia" to "copia",
                 "manual" to "manual",
             )
+        Assunto.entries.forEach { telas["ajustes-$it"] = "ajustes/$it" }
         repeat(CAPITULOS_DO_MANUAL) { telas["manual-$it"] = "manual/$it" }
         Grupo.entries.forEach { telas["tudo-$it"] = "tudo/$it" }
         TipoDeItem.entries.forEach { telas["anotar-$it"] = "anotar/tipo/$it" }
@@ -169,8 +194,17 @@ class LayoutTest {
         )
         conferir("foco", "foco/agora")
         conferir("rua", "rua/agora")
+        tela.runOnUiThread { frear() }
+        conferir("freio", "hoje/freio")
         assertEquals("", defeitos.distinct().joinToString("\n"))
     }
+
+    private fun frear() =
+        ambiente.freio.antes(
+            Momento.COMPRAR,
+            { it.custando(Dinheiro.reais(850)) },
+            null,
+        ) {}
 
     @Test fun letraNormalNoTemaClaro() = percorrer(1f, "")
 

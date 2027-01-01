@@ -58,6 +58,11 @@ public final class Reflexao {
     return tem(Alternativa.NAO_ESTOU_BEM);
   }
 
+  /** Com a emoção alta, boa ou ruim, a pausa vem antes de qualquer regra. */
+  public boolean pedePausa() {
+    return tem(Alternativa.RAIVA) || tem(Alternativa.EMPOLGACAO);
+  }
+
   public int numeroDaPergunta() {
     return respostas.size() + 1;
   }
