@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 1.6.0.
+Este manual descreve a versão 1.7.0.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -219,7 +219,22 @@ Várias rotinas podem valer no mesmo dia. Separar ajuda: em um feriado, você de
 - **Pular só hoje**, na tela do item, tira um dia sem mudar a rotina.
 - Excluir uma rotina leva junto o que se repete nela. O histórico fica.
 
-Um exemplo com duas rotinas no mesmo dia:
+### Duplicar uma rotina
+
+Serve para um dia quase igual a outro, como uma sexta em que você dorme mais tarde.
+
+1. Em **Rotinas**, toque em **Duplicar rotina**, abaixo dos itens da que vai servir de base.
+2. Troque o nome e escolha os dias. A cópia começa sem nenhum dia marcado.
+3. Mude, tire ou acrescente o que for diferente.
+4. Toque em **Salvar rotina**. Antes disso, nada é criado. A original não muda.
+
+Os itens da cópia são novos: mudar um deles não mexe no da outra rotina. O histórico não é copiado. Em **Remédio**, cada rotina conta as próprias doses; ajuste quantas restam nas duas.
+
+Se um dia ficar nas duas rotinas, o formulário mostra qual é. Nesse dia, o que é igual avisa duas vezes. Para a sexta ser só da cópia, edite a original e desmarque a sexta.
+
+### Um exemplo
+
+Duas rotinas no mesmo dia:
 
 | O que é | Tipo | Rotina | Dias | Hora |
 | --- | --- | --- | --- | --- |
@@ -396,7 +411,7 @@ Abrem pela engrenagem, no alto das cinco abas. Cada assunto mostra o valor de ag
 - **Meu dia:** a hora em que começam a sua manhã e a sua noite.
 - **Foco:** a técnica padrão.
 - **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
-- **Privacidade e backup:** nome nos avisos, **Proteger a tela**, que esconde o app na lista de recentes e bloqueia capturas, e o backup, um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir.
+- **Privacidade e backup:** nome nos avisos, **Proteger a tela**, que esconde o app na lista de recentes e bloqueia capturas, e o backup, um arquivo protegido por uma senha de pelo menos 10 caracteres. Sem a senha, não há como abrir. O olho, no campo da senha, mostra o que você digitou.
 - **Ajuda:** este manual, a demonstração e a versão do app.
 
 ### Demonstração

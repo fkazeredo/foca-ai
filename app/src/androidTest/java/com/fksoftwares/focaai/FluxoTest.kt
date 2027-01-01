@@ -248,6 +248,45 @@ class FluxoTest {
         app.onNodeWithText("Salvar rotina").performClick()
         esperar("Editar rotina")
         app.onNodeWithText("Almoço").assertExists()
+        duplicarParaSexta()
+    }
+
+    private fun duplicarParaSexta() {
+        tocar("Duplicar rotina")
+        esperar("Trabalho (cópia)")
+        esperar("Escolha os dias em que a cópia vale.")
+        app.onNodeWithText("Salvar rotina").assertIsNotEnabled()
+        app.onNodeWithContentDescription("sexta-feira").performScrollTo().performClick()
+        esperar("Trabalho também vale: sex. O que estiver nas duas avisa duas vezes.")
+        semDefeitos()
+        fotografar("fluxo-rotina-duplicada")
+        app.onNodeWithText("Trabalho (cópia)").performScrollTo().performTextReplacement("Sexta")
+        fecharTeclado()
+        app.onNodeWithText("Salvar rotina").performClick()
+        app.waitUntil(20_000) { casos().rotinas.listar().size == 2 }
+        val (sexta, trabalho) =
+            casos().rotinas.listar().partition { it.nome().texto() == "Sexta" }
+        val almocos = casos().itens.listar().filter { it.titulo() == "Almoço" }
+        assertEquals(
+            setOf(sexta.single().id(), trabalho.single().id()),
+            almocos.map { it.plano().rotina().get() }.toSet(),
+        )
+        assertEquals(2, almocos.size)
+    }
+
+    @Test
+    fun oOlhoMostraASenhaDoBackup() {
+        comecar()
+        abrirAjustes("Privacidade e backup")
+        tocar("Backup")
+        esperar("Senha com pelo menos 10 caracteres")
+        app.onNodeWithText("Senha com pelo menos 10 caracteres").performTextInput("exemplo-1234")
+        assertTrue(app.onAllNodesWithText("exemplo-1234").fetchSemanticsNodes().isEmpty())
+        app.onNodeWithContentDescription("Mostrar a senha").performClick()
+        esperar("exemplo-1234")
+        semDefeitos()
+        app.onNodeWithContentDescription("Esconder a senha").performClick()
+        app.onNodeWithContentDescription("Mostrar a senha").assertExists()
     }
 
     @Test

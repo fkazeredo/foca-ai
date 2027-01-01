@@ -55,6 +55,9 @@ class Rascunho {
     var rotina by mutableStateOf<String?>(null)
     var antecedencia by mutableStateOf<Antecedencia?>(null)
 
+    /** Veio de outro item: é novo, mas o título já está pronto e não se interpreta de novo. */
+    private var duplicado = false
+
     private fun entendido(): Interpretacao =
         InterpretacaoService(Vocabulario.de(Locale.getDefault().language))
             .entender(texto, LocalDate.now())
@@ -67,9 +70,10 @@ class Rascunho {
         return if (rotina != null && !serve) TipoDeItem.LEMBRETE else lido.tipo()
     }
 
-    /** Ao editar, o título fica como está; ao anotar, dia e hora saem dele. */
+    /** Ao editar ou duplicar, o título fica como está; ao anotar, dia e hora saem dele. */
     fun titulo(): String =
-        if (id != null && tipoAtual() != TipoDeItem.LISTA) texto.trim() else entendido().titulo()
+        if ((id != null || duplicado) && tipoAtual() != TipoDeItem.LISTA) texto.trim()
+        else entendido().titulo()
 
     fun etapasAtuais(): List<String> = etapas ?: entendido().itens()
 
@@ -244,6 +248,13 @@ class Rascunho {
     /** Uma cópia para mexer sem compromisso: voltar descarta. */
     fun copia(): Rascunho = restaurar(valores())
 
+    /** Os mesmos dados em um item novo. O original fica como está. */
+    fun duplicar(): Rascunho =
+        copia().apply {
+            id = null
+            duplicado = true
+        }
+
     fun valores(): ArrayList<Any?> =
         arrayListOf(
             id,
@@ -269,6 +280,7 @@ class Rascunho {
             antecedencia?.notificacao(),
             antecedencia?.alarme(),
             descricao,
+            duplicado,
         )
 
     companion object {
@@ -326,6 +338,7 @@ class Rascunho {
                 rotina = v[19] as String?
                 antecedencia = (v[20] as Int?)?.let { Antecedencia.de(it, v[21] as Int) }
                 descricao = v[22] as String
+                duplicado = v[23] as Boolean
             }
 
         private fun textos(salvo: Any?): List<String> =

@@ -796,4 +796,10 @@
     <string name="ajustes_fica_no_topo">Ajustes fica no topo</string>
     <string name="nas_cinco_abas_no_mesmo_lugar">Nas cinco abas, no mesmo lugar. Lá também estão o manual e esta demonstração.</string>
     <string name="mudar_antes">Mudar antes</string>
+    <string name="esconder_a_senha">Esconder a senha</string>
+    <string name="mostrar_a_senha">Mostrar a senha</string>
+    <string name="x_copia">%1$s (cópia)</string>
+    <string name="duplicar_rotina">Duplicar rotina</string>
+    <string name="escolha_os_dias_em_que_a">Escolha os dias em que a cópia vale.</string>
+    <string name="x_tambem_vale_x_o_que">%1$s também vale: %2$s. O que estiver nas duas avisa duas vezes.</string>
 </resources>

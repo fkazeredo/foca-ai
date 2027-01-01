@@ -83,7 +83,14 @@ private fun LazyListScope.umaRotina(
                     )
                 }
             if (itens.isEmpty()) Apoio(t(R.string.ainda_nao_tem_nada_nesta_rotina))
-            BotaoDeTexto(t(R.string.editar_rotina)) { navegador.ir("rotina-form/${rotina.id()}") }
+            FlowRow {
+                BotaoDeTexto(t(R.string.editar_rotina)) {
+                    navegador.ir("rotina-form/${rotina.id()}")
+                }
+                BotaoDeTexto(t(R.string.duplicar_rotina)) {
+                    navegador.ir("rotina-form/${rotina.id()}/$DUPLICAR")
+                }
+            }
         }
     }
 }

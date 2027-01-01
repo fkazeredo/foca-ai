@@ -14,7 +14,6 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Lock
@@ -26,7 +25,6 @@ import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,8 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
@@ -393,15 +389,7 @@ fun CopiaTela(ambiente: Ambiente, navegador: Navegador) {
         }
     PaginaInterna(t(R.string.backup), navegador::voltar) {
         Apoio(t(R.string.anote_a_senha_em_outro_lugar))
-        TextField(
-            senha,
-            { senha = it },
-            Modifier.fillMaxWidth(),
-            label = { Text(t(R.string.senha_com_pelo_menos_10_caracteres)) },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        )
+        CampoDeSenha(senha, t(R.string.senha_com_pelo_menos_10_caracteres)) { senha = it }
         val pronta = senha.length >= 10
         BotaoPrincipal(t(R.string.criar_backup), Modifier.fillMaxWidth(), ativo = pronta) {
             criar.launch("foca_ai_backup.foca")

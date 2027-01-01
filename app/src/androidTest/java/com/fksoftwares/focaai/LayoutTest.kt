@@ -133,6 +133,7 @@ class LayoutTest {
                 "rotinas" to "rotinas",
                 "rotina-form" to "rotina-form/$rotina",
                 "rotina-nova" to "rotina-form",
+                "rotina-duplicada" to "rotina-form/$rotina/duplicar",
                 "foco-vazio" to "foco",
                 "anotar" to "anotar",
                 "anotar-editar" to "anotar/editar/$tarefa",

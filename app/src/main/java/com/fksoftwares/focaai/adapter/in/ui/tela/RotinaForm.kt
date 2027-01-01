@@ -22,6 +22,7 @@ import com.fksoftwares.focaai.domain.item.Item
 import com.fksoftwares.focaai.domain.rotina.Rotina
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.Recorrencia
+import java.time.DayOfWeek
 
 private enum class Dias {
     TODOS,
@@ -30,9 +31,12 @@ private enum class Dias {
     QUANDO_LIGAR,
 }
 
+/** Na rota, diz que o formulário começa com os dados da rotina e salva outra. */
+const val DUPLICAR = "duplicar"
+
 /** Nome, dias e tudo o que faz parte, em uma tela só. Nada é gravado antes de salvar. */
 @Composable
-fun RotinaForm(ambiente: Ambiente, navegador: Navegador, id: String?) {
+fun RotinaForm(ambiente: Ambiente, navegador: Navegador, id: String?, duplicar: Boolean) {
     LaunchedEffect(id) {
         ambiente.tudo.carregar()
         ambiente.item.prepararCadastro(null)
@@ -48,6 +52,7 @@ fun RotinaForm(ambiente: Ambiente, navegador: Navegador, id: String?) {
         rotina,
         tudo.itens.filter { rotina != null && it.plano().rotina().orElse(null) == rotina.id() },
         cadastro,
+        duplicar,
     )
 }
 
@@ -58,14 +63,26 @@ private fun Montagem(
     rotina: Rotina?,
     atuais: List<Item>,
     cadastro: Cadastro,
+    duplicar: Boolean,
 ) {
-    var nome by rememberSaveable { mutableStateOf(rotina?.nome()?.texto().orEmpty()) }
+    val original = rotina?.nome()?.texto().orEmpty()
+    val nomeInicial = if (duplicar) t(R.string.x_copia, original) else original
+    var nome by rememberSaveable { mutableStateOf(nomeInicial) }
+    /** Nulo até a pessoa escolher os dias da cópia: repetir os mesmos dobraria os avisos. */
     var dias by rememberSaveable {
-        mutableStateOf(rotina?.dias()?.codigo() ?: Recorrencia.diasUteis().codigo())
+        mutableStateOf<String?>(
+            if (duplicar) null
+            else rotina?.dias()?.codigo() ?: Recorrencia.diasUteis().codigo()
+        )
     }
     var itens by
         rememberSaveable(saver = Rascunho.ListaSalva) {
-            mutableStateOf(atuais.map { Rascunho.de(it).apply { this.rotina = NESTA_ROTINA } })
+            mutableStateOf(
+                atuais.map { item ->
+                    val rascunho = Rascunho.de(item).apply { this.rotina = NESTA_ROTINA }
+                    if (duplicar) rascunho.duplicar() else rascunho
+                }
+            )
         }
     /** A posição na lista, ou o tamanho dela para algo novo. */
     var editando by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -91,19 +108,23 @@ private fun Montagem(
     }
     val falta = itens.firstOrNull { it.faltaHora() }
     PaginaInterna(
-        if (rotina == null) t(R.string.nova_rotina) else t(R.string.editar_rotina),
+        when {
+            rotina == null -> t(R.string.nova_rotina)
+            duplicar -> t(R.string.duplicar_rotina)
+            else -> t(R.string.editar_rotina)
+        },
         navegador::voltar,
         rodape = {
             BotaoPrincipal(
                 t(R.string.salvar_rotina),
                 Modifier.fillMaxWidth(),
-                ativo = nome.isNotBlank() && falta == null,
+                ativo = nome.isNotBlank() && dias != null && falta == null,
             ) {
                 ambiente.tudo.salvarRotina(
                     envio,
-                    rotina?.id(),
+                    rotina?.id()?.takeIf { !duplicar },
                     nome,
-                    Recorrencia.de(dias),
+                    Recorrencia.de(dias!!),
                     { itens.flatMap { it.paraRotina(cadastro) } },
                     navegador::voltar,
                 )
@@ -112,6 +133,7 @@ private fun Montagem(
     ) {
         CampoDeTexto(nome, t(R.string.nome_da_rotina), ditado = true) { nome = it }
         EscolhaDosDias(dias) { dias = it }
+        if (rotina != null && duplicar) DiasEmComum(rotina, dias)
         Secao(t(R.string.o_que_faz_parte))
         AdicaoRapida(
             aoDetalhar = { editando = itens.size },
@@ -123,7 +145,7 @@ private fun Montagem(
         )
         if (falta != null) Apoio(t(R.string.escolha_a_hora_de_x_para, falta.titulo()))
         ItensDaRotina(itens, { itens = itens - it }) { editando = itens.indexOf(it) }
-        if (rotina != null)
+        if (rotina != null && !duplicar)
             Excluir(
                 t(R.string.excluir_rotina),
                 t(R.string.tudo_o_que_faz_parte_dela),
@@ -132,6 +154,24 @@ private fun Montagem(
             }
     }
 }
+
+/** Um dia nas duas rotinas avisa duas vezes do que elas têm igual. */
+@Composable
+private fun DiasEmComum(original: Rotina, codigo: String?) {
+    if (codigo == null) {
+        Apoio(t(R.string.escolha_os_dias_em_que_a))
+        return
+    }
+    val comuns = diasDa(original.dias()) intersect diasDa(Recorrencia.de(codigo))
+    if (comuns.isEmpty()) return
+    val quais = Recorrencia.nosDias(comuns).daRotina().noMeioDaFrase()
+    Apoio(
+        t(R.string.x_tambem_vale_x_o_que, original.nome().texto(), quais)
+    )
+}
+
+private fun diasDa(dias: Recorrencia): Set<DayOfWeek> =
+    if (dias.todoDia()) DayOfWeek.entries.toSet() else dias.dias()
 
 private fun novoItem(texto: String) =
     Rascunho().apply {
@@ -145,12 +185,13 @@ private fun Rascunho.paraRotina(cadastro: Cadastro): List<ItemDaRotina> =
     }
 
 @Composable
-private fun EscolhaDosDias(codigo: String, aoMudar: (String) -> Unit) {
+private fun EscolhaDosDias(codigo: String?, aoMudar: (String) -> Unit) {
     val uteis = Recorrencia.diasUteis().codigo()
     var escolhendo by rememberSaveable { mutableStateOf(false) }
-    val atual = Recorrencia.de(codigo)
+    val atual = codigo?.let { Recorrencia.de(it) }
     val escolha =
         when {
+            atual == null -> Dias.ESCOLHIDOS
             !atual.repete() -> Dias.QUANDO_LIGAR
             atual.todoDia() -> Dias.TODOS
             codigo == uteis && !escolhendo -> Dias.UTEIS
@@ -172,17 +213,15 @@ private fun EscolhaDosDias(codigo: String, aoMudar: (String) -> Unit) {
         escolha,
     ) {
         escolhendo = it == Dias.ESCOLHIDOS
-        aoMudar(
-            when (it) {
-                Dias.TODOS -> Recorrencia.diaria().codigo()
-                Dias.QUANDO_LIGAR -> Recorrencia.nenhuma().codigo()
-                Dias.UTEIS -> uteis
-                Dias.ESCOLHIDOS -> if (atual.dias().isEmpty()) uteis else codigo
-            }
-        )
+        when (it) {
+            Dias.TODOS -> aoMudar(Recorrencia.diaria().codigo())
+            Dias.QUANDO_LIGAR -> aoMudar(Recorrencia.nenhuma().codigo())
+            Dias.UTEIS -> aoMudar(uteis)
+            Dias.ESCOLHIDOS -> if (atual?.dias()?.isEmpty() == true) aoMudar(uteis)
+        }
     }
     if (escolha == Dias.ESCOLHIDOS)
-        DiasDaSemana(atual.dias()) { novos ->
+        DiasDaSemana(atual?.dias().orEmpty()) { novos ->
             if (novos.isNotEmpty()) aoMudar(Recorrencia.nosDias(novos).codigo())
         }
 }

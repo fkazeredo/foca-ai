@@ -141,7 +141,8 @@ private fun Tela(
         "agenda" -> AgendaTela(ambiente, navegador, id)
         "tudo" -> TudoTela(ambiente, navegador, id)
         "rotinas" -> RotinasTela(ambiente, navegador)
-        "rotina-form" -> RotinaForm(ambiente, navegador, id)
+        "rotina-form" ->
+            RotinaForm(ambiente, navegador, id, duplicar = argumentos.getOrNull(1) == DUPLICAR)
         "anotar" -> AnotarTela(ambiente, navegador, argumentos, textoDoTour)
         "comecar" -> ComecarTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
         "item" -> ItemTela(ambiente, navegador, id!!, dia(1) ?: LocalDate.now())
