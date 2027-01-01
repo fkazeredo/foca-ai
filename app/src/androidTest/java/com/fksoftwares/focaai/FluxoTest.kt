@@ -429,7 +429,11 @@ class FluxoTest {
         fecharTeclado()
         semDefeitos()
         fotografar("fluxo-comprar-remedio")
-        assertEquals(listOf("Vitamina", "Pomada"), casos().hoje.consultar().remediosEmFalta())
+        app.onNodeWithContentDescription("Excluir Vitamina").performClick()
+        esperar("Vitamina saiu das compras")
+        assertEquals(listOf("Pomada"), casos().hoje.consultar().remediosEmFalta())
+        app.onNodeWithText("Desfazer").performClick()
+        app.waitUntil(20_000) { casos().hoje.consultar().remediosEmFalta().size == 2 }
         abrirPorFora("hoje")
         app.waitUntil(20_000) {
             app.onAllNodesWithText("Comprei mais")

@@ -97,6 +97,18 @@ public class ComprarRemedioTest {
     assertEquals(0, comprados());
   }
 
+  @Test
+  public void excluirParaOAvisoSemContarComoCompraETemDesfazer() {
+    cenario.app.remedios.marcar(new Titulo("Vitamina"));
+    var desfazer = cenario.app.remedios.desmarcar("Vitamina");
+    assertTrue(alarmes().isEmpty());
+    assertTrue(cenario.app.remedios.listar().isEmpty());
+    assertEquals(0, comprados());
+    desfazer.run();
+    assertEquals(List.of("Vitamina"), nomes(true));
+    assertFalse(alarmes().isEmpty());
+  }
+
   private long comprados() {
     return cenario.app.historico.consultar(Periodo.dia(HOJE)).registros().stream()
         .filter(registro -> registro.titulo().equals("Comprar Vitamina"))

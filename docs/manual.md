@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 2.2.0.
+Este manual descreve a versão 2.2.1.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -441,7 +441,7 @@ Fica dentro da tarefa e no cartão azul de Hoje. Serve para quando você quer co
 
 1. Toque em **Comprar remédio** e ligue o que precisa comprar. A lista traz os remédios que você já tem no app. Para outro, escreva o nome em **Outro remédio**.
 2. Ele aparece em **Hoje** e toca um alarme três vezes por dia, de manhã, às 14:00 e à noite, até você comprar. A manhã e a noite são as de **Ajustes**, em **Meu dia**.
-3. Quando comprar, toque em **Comprei mais**, em **Hoje**. O aviso para, e a compra fica no **Histórico**. Se marcou por engano, desligue em **Comprar remédio**.
+3. Quando comprar, toque em **Comprei mais**, em **Hoje**. O aviso para, e a compra fica no **Histórico**. Se marcou por engano ou não precisa mais, toque na lixeira ao lado do nome, em **Comprar remédio**. Ele sai das compras, os avisos param e dá para desfazer. Os horários de tomar o remédio não mudam.
 
 Em **Mais opções**:
 

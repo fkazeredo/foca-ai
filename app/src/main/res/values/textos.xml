@@ -917,4 +917,6 @@
     <string name="x_tambem_vale_x_o_que_2">%1$s também vale: %2$s. O que for igual nas duas aparece e avisa uma vez só.</string>
     <string name="o_mesmo_item_aparece_duas_vezes">O mesmo item aparece duas vezes neste dia.</string>
     <string name="o_app_olha_os_proximos_dias_2">O app olha os próximos dias e avisa. Toque para mudar um deles, só naquele dia ou em todos, ou dizer que está certo assim.</string>
+    <string name="excluir_x">Excluir %1$s</string>
+    <string name="x_saiu_das_compras">%1$s saiu das compras</string>
 </resources>
