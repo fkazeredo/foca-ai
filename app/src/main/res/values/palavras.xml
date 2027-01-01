@@ -13,9 +13,9 @@
     <string name="palavras_lista">"lista|mercado|mala"</string>
     <string name="palavras_desejo">"quero (?:um|uma|comprar)|queria"</string>
     <string name="palavras_compromisso">"dentista|médic[oa]|consulta|exame|reunião|ensaio|show|aula|encontro|entrevista|voo"</string>
-    <string name="palavras_marco">"almoço|almoçar|jantar|começar o trabalho|fim do expediente"</string>
+    <string name="palavras_marco">"almoço|almoçar|horário de almoço|hora d[oe] almoço|café da manhã|jantar|janta|começar o trabalho|fim do expediente"</string>
     <string name="palavras_lembrete">"ligar|telefonar|mandar|responder|avisar|comprar|levar|buscar|pegar|lembrar|devolver"</string>
-    <string name="palavras_habito">"caminhar|correr|treinar|academia|ler|meditar|estudar|praticar"</string>
+    <string name="palavras_habito">"caminhar|caminhada|correr|corrida|treinar|treino|academia|ir (?:pra|para a|para|à) academia|musculação|natação|pilates|yoga|ioga|ler|meditar|estudar|praticar"</string>
     <string name="palavras_segunda">"segunda"</string>
     <string name="palavras_terca">"terça"</string>
     <string name="palavras_quarta">"quarta"</string>
@@ -29,6 +29,13 @@
     <string name="palavras_depois_do_dia">"-feira"</string>
     <string name="palavras_antes_da_hora">"às|as|à"</string>
     <string name="palavras_horas">"h"</string>
+    <string name="palavras_durante">"por|durante"</string>
+    <string name="palavras_dura_horas">"horas|hora|h"</string>
+    <string name="palavras_dura_minutos">"minutos|minuto|min"</string>
+    <string name="palavras_de_tal_hora">"das|de|da"</string>
+    <string name="palavras_ate_tal_hora">"às|as|à|até"</string>
+    <string name="palavras_costuma_durar_1h">"almoço|almoçar|horário de almoço|hora d[oe] almoço|academia|ir (?:pra|para a|para|à) academia|treinar|treino|musculação|natação|pilates|yoga|ioga"</string>
+    <string name="palavras_costuma_durar_30_min">"café da manhã|jantar|janta"</string>
     <string name="palavras_entre_itens">",|;| e "</string>
     <string name="palavras_ligar_para">"(?i:ligar|telefonar) (?:pr[oa]|para(?: [oa])?|ao|à)"</string>
     <string name="palavras_passo_de_ligar">"ligar|telefonar"</string>
@@ -39,5 +46,5 @@
     <string name="palavras_passo_de_arrumar">"limpar|arrumar|organizar|lavar|guardar|faxina"</string>
     <string name="palavras_passo_de_pagar">"pagar|comprar|boleto"</string>
     <string name="palavras_passo_de_programar">"programar|implementar|desenvolver|testar|código"</string>
-    <string name="palavras_passo_de_treinar">"treinar|correr|caminhar|academia"</string>
+    <string name="palavras_passo_de_treinar">"treinar|treino|correr|corrida|caminhar|caminhada|academia|ir (?:pra|para a|para|à) academia|musculação"</string>
 </resources>

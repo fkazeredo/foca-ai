@@ -5,6 +5,7 @@ import com.fksoftwares.focaai.application.port.in.DecisaoEmPauta;
 import com.fksoftwares.focaai.application.port.in.GerenciarRegrasPort;
 import com.fksoftwares.focaai.application.port.in.Hoje;
 import com.fksoftwares.focaai.application.port.out.DecisaoRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.FeriadoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
 import com.fksoftwares.focaai.application.port.out.RegraRepositoryPort;
@@ -16,12 +17,12 @@ import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ProximaAcaoService;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.util.stream.Collectors;
 
 public final class ConsultarHojeUseCase implements ConsultarHojePort {
   private final ItemRepositoryPort itens;
   private final RotinaRepositoryPort rotinas;
+  private final FeriadoRepositoryPort feriados;
   private final SessaoDeFocoRepositoryPort sessoes;
   private final SaidaRepositoryPort saidas;
   private final DecisaoRepositoryPort decisoes;
@@ -34,6 +35,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
   public ConsultarHojeUseCase(
       ItemRepositoryPort itens,
       RotinaRepositoryPort rotinas,
+      FeriadoRepositoryPort feriados,
       SessaoDeFocoRepositoryPort sessoes,
       SaidaRepositoryPort saidas,
       DecisaoRepositoryPort decisoes,
@@ -44,6 +46,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
       RelogioPort relogio) {
     this.itens = itens;
     this.rotinas = rotinas;
+    this.feriados = feriados;
     this.sessoes = sessoes;
     this.saidas = saidas;
     this.decisoes = decisoes;
@@ -56,10 +59,13 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
   @Override
   public Hoje consultar() {
     var agora = relogio.agora();
-    var data = Virada.dia(agora);
+    var data = agora.toLocalDate();
     var todos = itens.todos();
     var todas = new Rotinas(rotinas.todas());
-    var dia = new Dia(data, todos, todas);
+    var escolhas = preferencias.ler();
+    var dia =
+        Dia.deAgora(agora, todos, todas, escolhas.ritmo().manha())
+            .sendoFeriado(feriados.todos().contains(data));
     return new Hoje(
         agora,
         dia,
@@ -68,9 +74,11 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
         sessoes.aberta(),
         saidas.aberta().isPresent(),
         DecisaoEmPauta.primeira(decisoes.todas(), combinados.regras(), agora),
-        preferencias.ler().poucaEnergia(data),
+        escolhas.poucaEnergia(data),
         regras.sugestao(),
-        todos.stream().filter(item -> item.atrasado(data)).collect(Collectors.toList()),
+        todos.stream()
+            .filter(item -> item.atrasado(data) && !dia.tem(item))
+            .collect(Collectors.toList()),
         todas.desligadasEm(data));
   }
 }

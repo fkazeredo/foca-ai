@@ -10,7 +10,6 @@ import com.fksoftwares.focaai.domain.item.Passo;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.saida.Lembrete;
 import com.fksoftwares.focaai.domain.saida.Saida;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -92,7 +91,7 @@ public final class ProgramacaoDeAvisosService {
 
   private List<LocalDate> dias(Item item, LocalDateTime agora) {
     if (!item.plano().repete()) return item.plano().quando().dia().map(List::of).orElse(List.of());
-    var ontem = Virada.dia(agora).minusDays(1);
+    var ontem = agora.toLocalDate().minusDays(1);
     return Stream.iterate(ontem, dia -> dia.plusDays(1))
         .limit(DIAS_A_FRENTE)
         .collect(Collectors.toList());
@@ -100,7 +99,7 @@ public final class ProgramacaoDeAvisosService {
 
   /** Compromissos com duração, de ontem até amanhã: durante eles, as perguntas esperam. */
   private List<ItemDoDia> reservados(Fontes fontes, LocalDateTime agora) {
-    var hoje = Virada.dia(agora);
+    var hoje = agora.toLocalDate();
     return Stream.of(hoje.minusDays(1), hoje, hoje.plusDays(1))
         .flatMap(dia -> new Dia(dia, fontes.itens, fontes.rotinas).itens().stream())
         .filter(item -> item.tipo() == TipoDeItem.COMPROMISSO && item.termina().isPresent())
@@ -159,6 +158,7 @@ public final class ProgramacaoDeAvisosService {
   private Intensidade intensidade(TipoDeItem tipo, Passo passo) {
     switch (passo) {
       case ALARME_ANTES:
+      case DIA_SEGUINTE:
       case SAIR:
         return Intensidade.ALARME;
       case ABERTURA:

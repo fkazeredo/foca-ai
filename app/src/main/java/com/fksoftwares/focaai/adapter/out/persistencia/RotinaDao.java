@@ -23,6 +23,15 @@ interface RotinaDao {
   @Insert
   void gravar(List<Tabelas.ExcecaoLinha> linhas);
 
+  @Query("SELECT dia FROM feriado")
+  List<String> feriados();
+
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  void gravar(Tabelas.FeriadoLinha linha);
+
+  @Query("DELETE FROM feriado WHERE dia = :dia")
+  void excluirFeriado(String dia);
+
   @Query("DELETE FROM rotina WHERE id = :id")
   void excluir(String id);
 

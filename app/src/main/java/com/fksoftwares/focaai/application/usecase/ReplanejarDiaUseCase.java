@@ -9,7 +9,6 @@ import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.shared.Id;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -29,7 +28,7 @@ public final class ReplanejarDiaUseCase implements ReplanejarDiaPort {
   @Override
   public Replanejamento avaliar() {
     var agora = relogio.agora();
-    var hoje = Virada.dia(agora);
+    var hoje = agora.toLocalDate();
     var dia = new Dia(hoje, itens.listar(), new Rotinas(rotinas.todas()));
     var deAntes =
         itens.listar().stream()

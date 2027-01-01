@@ -5,7 +5,6 @@ import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -22,7 +21,7 @@ public final class Regras {
   private final LocalDate hoje;
 
   public Regras(Collection<Regra> guardadas, Exemplos exemplos, LocalDateTime agora) {
-    this.hoje = Virada.dia(agora);
+    this.hoje = agora.toLocalDate();
     Map<Id, Regra> todas = new LinkedHashMap<>();
     for (var regra : Regra.deFabrica(exemplos)) todas.put(regra.id(), regra);
     for (var regra : guardadas) todas.put(regra.id(), regra);

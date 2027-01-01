@@ -1,7 +1,6 @@
 package com.fksoftwares.focaai.domain.item;
 
 import com.fksoftwares.focaai.domain.shared.Ritmo;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -21,8 +20,8 @@ public final class AdiamentoService {
         return Optional.of(
             agora.isBefore(noite.minusMinutes(ANTECEDENCIA_DA_NOITE)) ? noite : agora.plusHours(1));
       case AMANHA:
-        var amanha = Virada.dia(agora).plusDays(1);
-        return Optional.of(Virada.momento(amanha, item.plano().quando().hora().orElse(ritmo.manha())));
+        var amanha = agora.toLocalDate().plusDays(1);
+        return Optional.of(amanha.atTime(item.plano().quando().hora().orElse(ritmo.manha())));
       case EM_3_DIAS:
         return Optional.of(agora.toLocalDate().plusDays(3).atTime(ritmo.noite()));
       default:

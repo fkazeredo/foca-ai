@@ -15,7 +15,6 @@ import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.Hoje
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
-import com.fksoftwares.focaai.domain.shared.Virada
 
 /** O que é fixo fica; o resto a pessoa decide um por um. */
 @Composable
@@ -33,6 +32,7 @@ fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador) {
                 ?: t(R.string.o_resto_do_dia_esta_livre),
             style = MaterialTheme.typography.headlineSmall,
         )
+        if (hoje != null) LinhaDoFeriado(hoje.dia(), navegador)
         if (hoje != null && anoiteceu(hoje, ambiente)) Amanha(hoje.amanha())
         if (plano.itens().isEmpty()) {
             Apoio(t(R.string.nada_para_reorganizar_seu_dia_esta))
@@ -45,7 +45,7 @@ fun ReorganizarTela(ambiente: Ambiente, navegador: Navegador) {
 
 private fun anoiteceu(hoje: Hoje, ambiente: Ambiente): Boolean =
     !hoje.agora().isBefore(
-        Virada.momento(hoje.dia().data(), ambiente.ajustes.atuais().ritmo().noite())
+        hoje.dia().data().atTime(ambiente.ajustes.atuais().ritmo().noite())
     )
 
 /** À noite, o que importa é ver se o dia seguinte cabe. */

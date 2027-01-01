@@ -320,13 +320,25 @@ private fun AtalhosDeDuracao(opcoes: List<Int>, valor: Int, aoEscolher: (Int) ->
     }
 }
 
+/** R$ 99.999,99. */
+private const val MAIOR_VALOR = 9_999_999L
+
 /** Teclado próprio: o valor já nasce em reais e centavos, sem vírgula para digitar. */
 @Composable
-fun DialogoDeValor(titulo: String, aoFechar: () -> Unit, aoEscolher: (Long) -> Unit) {
-    var centavos by remember { mutableLongStateOf(0) }
+fun DialogoDeValor(
+    titulo: String,
+    aoFechar: () -> Unit,
+    inicial: Long = 0,
+    aoEscolher: (Long) -> Unit,
+) {
+    var centavos by remember { mutableLongStateOf(inicial) }
+    /** O valor que já existia continua à vista; o primeiro número digitado toma o lugar dele. */
+    var intacto by remember { mutableStateOf(true) }
     fun digitar(tecla: String) {
-        val novo = if (tecla == "00") centavos * 100 else centavos * 10 + tecla.toLong()
-        if (novo <= 99_999_99) centavos = novo
+        val atual = if (intacto) 0 else centavos
+        val novo = if (tecla == "00") atual * 100 else atual * 10 + tecla.toLong()
+        if (novo <= MAIOR_VALOR) centavos = novo
+        intacto = false
     }
     AlertDialog(
         onDismissRequest = aoFechar,
@@ -347,7 +359,10 @@ fun DialogoDeValor(titulo: String, aoFechar: () -> Unit, aoEscolher: (Long) -> U
                     Tecla("00", Modifier.weight(1f)) { digitar("00") }
                     Tecla("0", Modifier.weight(1f)) { digitar("0") }
                     Surface(
-                        { centavos /= 10 },
+                        {
+                            centavos /= 10
+                            intacto = false
+                        },
                         Modifier.weight(1f).heightIn(min = 56.dp),
                         shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -486,6 +501,31 @@ fun EscolhaDeAntecedencia(antecedencia: Antecedencia, aoEscolher: (Antecedencia)
     Apoio(t(R.string.na_hora_a_notificacao_e_o))
 }
 
+/** Para vencimentos e datas, minutos não ajudam: a antecedência é em dias. */
+@Composable
+fun EscolhaDeDiasAntes(antecedencia: Antecedencia, aoEscolher: (Antecedencia) -> Unit) {
+    val notificacao = antecedencia.notificacaoEmDias()
+    val alarme = antecedencia.alarmeEmDias()
+    Text(t(R.string.avisos), style = MaterialTheme.typography.titleSmall)
+    EscolhaEmLista(
+        Icons.Rounded.Notifications,
+        t(R.string.notificacao_antes),
+        diasAntes(),
+        notificacao,
+    ) {
+        aoEscolher(Antecedencia.emDias(it, alarme))
+    }
+    EscolhaEmLista(Icons.Rounded.Alarm, t(R.string.alarme_antes), diasAntes(), alarme) {
+        aoEscolher(Antecedencia.emDias(notificacao, it))
+    }
+    Apoio(t(R.string.no_dia_a_notificacao_e_o))
+}
+
+@Composable
+private fun diasAntes(): List<Opcao<Int>> =
+    listOf(Opcao(0, t(R.string.sem_aviso)), Opcao(1, t(R.string.n_1_dia_antes))) +
+        listOf(2, 3, 5, 7).map { Opcao(it, t(R.string.x_dias_antes, it)) }
+
 @Composable
 fun EscolhaDeValor(
     rotulo: String,
@@ -503,7 +543,7 @@ fun EscolhaDeValor(
         aberto = true
     }
     if (aberto)
-        DialogoDeValor(rotulo, { aberto = false }) {
+        DialogoDeValor(rotulo, { aberto = false }, centavos) {
             aoEscolher(it)
             aberto = false
         }

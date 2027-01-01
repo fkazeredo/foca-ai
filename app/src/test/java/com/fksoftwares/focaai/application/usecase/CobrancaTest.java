@@ -322,11 +322,14 @@ public class CobrancaTest {
   }
 
   @Test
-  public void oDiaSoViraAsQuatro() {
+  public void oDiaViraAMeiaNoiteSemEsconderOQueFaltouResponder() {
     anotar(TipoDeItem.TAREFA, "Enviar relatório", 15, 0);
-    c.agora = hoje.plusDays(1).atTime(1, 30);
-    assertEquals(hoje, c.app.hoje.consultar().dia().data());
-    c.agora = hoje.plusDays(1).atTime(4, 0);
+    c.agora = hoje.plusDays(1).atTime(0, 1);
+    var virou = c.app.hoje.consultar();
+    assertEquals(hoje.plusDays(1), virou.dia().data());
+    assertEquals(1, virou.faltaConfirmar().size());
+    assertTrue(virou.deAntes().isEmpty());
+    c.agora = hoje.plusDays(1).atTime(9, 0);
     assertEquals(1, c.app.hoje.consultar().deAntes().size());
   }
 

@@ -37,6 +37,11 @@ public final class HojeViewModel {
     ambiente.ler(casos.replanejar::avaliar, replanejamento::postValue);
   }
 
+  /** Refaz tudo do zero, quando a pessoa puxa a tela: os avisos programados e o que aparece. */
+  public void atualizar() {
+    ambiente.fazer(casos.programarAvisos::programar, this::carregar);
+  }
+
   public void concluir(ItemDoDia item) {
     ambiente.item.concluir(item, this::carregar);
   }

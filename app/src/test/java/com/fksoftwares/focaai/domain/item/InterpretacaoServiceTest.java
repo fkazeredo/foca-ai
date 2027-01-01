@@ -52,4 +52,36 @@ public class InterpretacaoServiceTest {
     assertEquals(Optional.empty(), de("Ler 40h de conteúdo").hora());
     assertEquals("Amanhã", de("Amanhã").titulo());
   }
+
+  private void confere(String texto, String titulo, LocalTime hora, int minutos) {
+    var lido = de(texto);
+    assertEquals(titulo, lido.titulo());
+    assertEquals(texto, Optional.ofNullable(hora), lido.hora());
+    assertEquals(texto, minutos, lido.minutos());
+  }
+
+  @Test
+  public void entendeQuantoTempoDura() {
+    confere("Almoço das 12h às 13h", "Almoço", LocalTime.of(12, 0), 60);
+    confere("Estudar das 19:30 às 21h", "Estudar", LocalTime.of(19, 30), 90);
+    confere("Show das 23h às 1h", "Show", LocalTime.of(23, 0), 120);
+    confere("Academia às 18h por 1h30", "Academia", LocalTime.of(18, 0), 90);
+    confere("Estudar por 40 min às 9h", "Estudar", LocalTime.of(9, 0), 40);
+    confere("Ler durante 2 horas", "Ler", null, 120);
+  }
+
+  @Test
+  public void academiaEAlmocoJaVemComUmaDuracao() {
+    confere("Academia 18h", "Academia", LocalTime.of(18, 0), 60);
+    confere("Horário de almoço 12h", "Horário de almoço", LocalTime.of(12, 0), 60);
+    confere("Café da manhã às 8h", "Café da manhã", LocalTime.of(8, 0), 30);
+    assertEquals(TipoDeItem.HABITO, de("Ir pra academia 18h").tipo());
+    assertEquals(TipoDeItem.MARCO, de("Horário de almoço 12h").tipo());
+  }
+
+  @Test
+  public void quantidadeNaoEhDuracao() {
+    confere("Comprar de 2 a 3 pilhas", "Comprar de 2 a 3 pilhas", null, 0);
+    confere("Ligar por volta das 10h", "Ligar por volta das", LocalTime.of(10, 0), 0);
+  }
 }

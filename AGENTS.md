@@ -1,13 +1,43 @@
 # Manutenção
 
+Este texto existe em dois arquivos, `AGENTS.md` e `CLAUDE.md`, e os dois são sempre iguais. Mude um e mude o outro no mesmo commit: `DocumentosTest` quebra o build se eles divergirem.
+
+## Produto
+
 - `docs/manual.md` é a referência de como o app se comporta. Leia antes de mudar uma funcionalidade e atualize no mesmo commit da mudança.
+- O app lembra, pergunta e ajuda a decidir. O que a pessoa precisa lembrar tem notificação e alarme, e os dois são configuráveis.
+- Escreva para gente: o nome de um botão ou campo precisa fazer sentido para quem nunca viu o app. Textos em português, diretos, sem jargão e sem cobrança.
+- Não troque o nome de nada que já está na tela sem mostrar a proposta e receber um sim. Faça só o que foi pedido.
+- Uma ação principal por tela. Hora, data, duração e dinheiro são escolhidos por toque, nunca digitados.
+- A tela se atualiza sozinha depois de uma mudança. Nenhuma ação termina sem um resultado visível.
+- O dia vira à meia-noite, como no calendário.
+- Agenda e alarme são do próprio app. Nada lê nem escreve no calendário ou no relógio do aparelho.
+- Notificações do Modo Rua não revelam o motivo.
+
+## Código
+
 - Preserve um único módulo Gradle. Java 17 em tudo, Kotlin somente em Compose e nos testes de tela.
-- Siga os sufixos de `docs/arquitetura.md`. `Service` é serviço de domínio; `UseCase` implementa uma porta de entrada.
-- Regra de negócio fica no agregado. Se um caso de uso está decidindo, mova a decisão para o domínio.
+- Siga a arquitetura hexagonal e os sufixos de `docs/arquitetura.md`. `Service` é serviço de domínio; `UseCase` implementa uma porta de entrada.
+- Regra de negócio fica no agregado. Se um caso de uso ou uma tela está decidindo, mova a decisão para o domínio.
+- Nomes de negócio em português. Comentário só explica o porquê.
+- Todo texto fica em `res/values`, inclusive as palavras que o app reconhece. O domínio devolve um `Texto`, nunca uma frase pronta.
+- Prefira mudar o que existe a criar outro caminho para a mesma coisa, e apague o que deixou de ser usado.
+
+## Dados
+
+- O que a pessoa anotou nunca se perde em uma atualização. Mudança no banco tem migração e teste que abre um banco da versão anterior.
+- Mudança no banco também muda o formato do backup, que continua lendo os anteriores.
+- Não use dados pessoais em testes, exemplos, documentos, commits ou logs.
+- O repositório é público. Chaves e senhas ficam só nos segredos do GitHub.
+
+## Testes
+
 - Escreva primeiro um teste do comportamento e confirme a falha. Em correções, reproduza o defeito antes.
 - Teste limites de tempo, duplicidade e falha de gravação quando fizerem diferença. Não teste acessadores.
-- Hora, data, duração e dinheiro são escolhidos por toque, nunca digitados.
-- Uma ação principal por tela. Textos em português, diretos e sem cobrança.
-- Notificações do Modo Rua não revelam o motivo.
-- Não use dados pessoais em testes, exemplos, commits ou logs.
-- Só considere pronto com o GitHub Actions verde.
+- Não diga que algo funciona sem ter visto funcionar. Diga o que não deu para verificar.
+
+## Entrega
+
+- Cada entrega tem a sua versão e a sua branch. Traga a `main` para ela antes de começar e de novo antes de abrir o PR.
+- Toda entrega termina com um PR para a `main`, com a descrição listando tudo o que entrou. O merge é de quem mantém o projeto.
+- Só considere pronto com o GitHub Actions verde. A APK das entregas sai de lá, assinada.

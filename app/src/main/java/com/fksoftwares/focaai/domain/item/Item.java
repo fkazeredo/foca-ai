@@ -11,7 +11,6 @@ import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Ritmo;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -59,7 +58,7 @@ public final class Item {
   }
 
   private LocalDate diaDaResposta(Andamento andamento) {
-    return Virada.dia(andamento.respondidoEm().orElseThrow());
+    return andamento.respondidoEm().orElseThrow().toLocalDate();
   }
 
   private LocalDate inicio() {
@@ -152,7 +151,7 @@ public final class Item {
   public Registro adiar(LocalDate dia, LocalDateTime para, LocalDateTime agora) {
     exigirAberto(dia);
     exigir(para.isAfter(agora), Frase.ERRO_HORA_PASSOU);
-    if (!plano.repete()) levarPara(Virada.dia(para));
+    if (!plano.repete()) levarPara(para.toLocalDate());
     guardar(noDia(dia).adiado(cheio(para)));
     return registro(TipoDeRegistro.ADIAMENTO, agora);
   }
@@ -221,9 +220,10 @@ public final class Item {
   }
 
   /** Dias respondidos mantêm o roteiro que tinham; os abertos seguem o novo. */
-  public void revisar(PlanoDeItem novo) {
-    novo.validar();
+  public void revisar(PlanoDeItem revisto) {
     var era = plano;
+    var novo = revisto.comecandoComo(era);
+    novo.validar();
     plano = novo;
     if (era.repete() != novo.repete()) {
       andamentos.values().removeIf(andamento -> andamento.estado() == Andamento.Estado.ABERTO);
@@ -240,7 +240,7 @@ public final class Item {
   /** A hora combinada por último, ou a planejada. */
   public Optional<LocalDateTime> momento(LocalDate dia) {
     var marcado = noDia(dia).marcadoPara();
-    return marcado.isPresent() ? marcado : plano.quando().momento(dia);
+    return marcado.isPresent() ? marcado : plano.momento(dia);
   }
 
   /** Combinar outra hora em cima da hora dispensa o aviso antes. */

@@ -11,9 +11,7 @@ import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Prioridade
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
-import com.fksoftwares.focaai.domain.shared.Virada
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
 
 const val DEPOIS_DE = "depois:"
@@ -100,7 +98,9 @@ class Rascunho(private val vocabulario: Vocabulario) {
         antecedencia ?: tipoAtual().antecedenciaInicial(cadastro.antecedenciaPadrao)
 
     fun minutosAtuais() =
-        minutos ?: if (tipoAtual() == TipoDeItem.COMPROMISSO) 60 else 0
+        minutos
+            ?: entendido().minutos().takeIf { it > 0 }
+            ?: if (tipoAtual() == TipoDeItem.COMPROMISSO) 60 else 0
 
     fun repeticaoAtual() =
         repeticao
@@ -168,15 +168,15 @@ class Rascunho(private val vocabulario: Vocabulario) {
                     .ate(if (repeticaoAtual() != NAO_REPETE) null else diaAtual())
             TipoDeItem.REMEDIO -> nenhum.restando(quantidade)
             TipoDeItem.DESEJO -> nenhum.custando(Dinheiro.centavos(centavos))
-            TipoDeItem.HABITO,
+            TipoDeItem.HABITO -> nenhum.durando(minutosAtuais()).anotando(nota)
             TipoDeItem.ESPERANDO -> nenhum.anotando(nota)
             else -> nenhum
         }
     }
 
     private fun momento(tipo: TipoDeItem, hora: LocalTime?, cadastro: Cadastro): Quando {
-        val hoje = Virada.dia(LocalDateTime.now())
-        if (rotina != null) return naProximaVez(hoje, hora)
+        val hoje = LocalDate.now()
+        if (rotina != null) return noDiaCom(hoje, hora)
         val repeticao = Recorrencia.de(repeticaoAtual())
         val manha = cadastro.ritmo.manha()
         val noite = cadastro.ritmo.noite()
@@ -186,7 +186,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
             TipoDeItem.DESEJO ->
                 if (esperar == 0) Quando.em(diaAtual(), hora ?: noite)
                 else Quando.em(LocalDate.now().plusDays(esperar.toLong()), noite)
-            TipoDeItem.CONTA -> Quando.em(diaAtual(), manha).repetindo(repeticao)
+            TipoDeItem.CONTA,
             TipoDeItem.COMPROMISSO,
             TipoDeItem.MARCO,
             TipoDeItem.DATA_ESPECIAL,
@@ -194,26 +194,12 @@ class Rascunho(private val vocabulario: Vocabulario) {
             TipoDeItem.TAREFA,
             TipoDeItem.LEMBRETE ->
                 flexivel(quandoAtual(cadastro), hora, cadastro, hoje).repetindoSe(repeticao)
-            else -> semNascerAtrasado(hora).repetindo(repeticao)
+            else -> noDiaCom(diaAtual(), hora).repetindo(repeticao)
         }
     }
 
-    /** O que já passou hoje começa amanhã. */
-    private fun semNascerAtrasado(hora: LocalTime?): Quando {
-        if (hora == null) return Quando.noDia(diaAtual())
-        val passou = diaAtual().atTime(hora).isBefore(LocalDateTime.now())
-        return Quando.em(
-            if (passou && id == null) LocalDate.now().plusDays(1) else diaAtual(),
-            hora,
-        )
-    }
-
-    private fun naProximaVez(hoje: LocalDate, hora: LocalTime?): Quando {
-        if (hora == null) return Quando.noDia(hoje)
-        val passou = Virada.momento(hoje, hora).isBefore(LocalDateTime.now())
-        val dia = if (passou && id == null) hoje.plusDays(1) else hoje
-        return Quando.em(Virada.momento(dia, hora).toLocalDate(), hora)
-    }
+    private fun noDiaCom(dia: LocalDate, hora: LocalTime?): Quando =
+        if (hora == null) Quando.noDia(dia) else Quando.em(dia, hora)
 
     private fun Quando.repetindoSe(repeticao: Recorrencia) =
         if (repeticao.repete() && dia().isPresent) repetindo(repeticao) else this
@@ -239,7 +225,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
             HOJE_SEM_HORA -> Quando.noDia(hoje)
             AMANHA -> Quando.noDia(hoje.plusDays(1))
             SEM_DATA -> Quando.semData()
-            else -> if (hora == null) Quando.noDia(diaAtual()) else Quando.em(diaAtual(), hora)
+            else -> noDiaCom(diaAtual(), hora)
         }
     }
 
@@ -289,7 +275,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 id = item.id().valor()
                 texto = item.titulo()
                 tipo = item.tipo()
-                dia = plano.quando().data().orElse(null)
+                dia = plano.quando().dia().orElse(null)
                 hora = plano.quando().hora().orElse(null)
                 esperar = 0
                 quando =

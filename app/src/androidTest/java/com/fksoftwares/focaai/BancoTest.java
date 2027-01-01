@@ -17,6 +17,7 @@ import com.fksoftwares.focaai.domain.saida.*;
 import com.fksoftwares.focaai.domain.shared.*;
 import java.time.*;
 import java.util.List;
+import java.util.Set;
 import org.junit.After;
 import org.junit.Test;
 
@@ -204,7 +205,7 @@ public class BancoTest {
     var antiga =
         retrato
             .tirar()
-            .replace("\"formato\":6", "\"formato\":5")
+            .replace("\"formato\":7", "\"formato\":5")
             .replace("\"ocorrencia\":[],", "")
             .replace(
                 "\"regra\":[]", "\"regra\":[{\"id\":\"antiga\",\"centavos\":5000,\"dias\":3}]");
@@ -213,6 +214,76 @@ public class BancoTest {
     assertTrue(lida.deFabrica());
     assertEquals(3 * 24 * 60, lida.termos(hoje).orElseThrow().espera());
     assertEquals(Dinheiro.reais(50), lida.termos(hoje).orElseThrow().limite());
+  }
+
+  @Test
+  public void feriadoFicaMarcadoAteAPessoaDesmarcar() {
+    var repositorio = new FeriadoRoomAdapter(banco);
+    repositorio.salvar(hoje);
+    repositorio.salvar(hoje);
+    assertEquals(Set.of(hoje), repositorio.todos());
+    repositorio.excluir(hoje);
+    assertTrue(repositorio.todos().isEmpty());
+  }
+
+  /** O que a 1.8 gravava em uma rotina criada na madrugada de sexta: tudo começava na quinta. */
+  private static final String DA_VERSAO_ANTERIOR =
+      "INSERT INTO item (id, tipo, titulo, dia, hora, recorrencia, rotina, notificacaoAntes,"
+          + " alarmeAntes, minutos, preparo, trajeto, nota, descricao, centavos, quantidade,"
+          + " prioridade) VALUES ";
+
+  private static String linha(
+      String id, String tipo, String dia, String hora, String repete, String rotina, int antes) {
+    return String.format(
+        "('%s', '%s', '%s', '%s', '%s', '%s', %s, %d, 0, 0, 0, 0, '', '', 0, 0, 'NORMAL')",
+        id, tipo, id, dia, hora, repete, rotina == null ? "NULL" : "'" + rotina + "'", antes);
+  }
+
+  @Test
+  public void atualizarODaVersaoAnteriorMantemTudoECorrigeOsDias() {
+    Context contexto = ApplicationProvider.getApplicationContext();
+    contexto.deleteDatabase("atualizacao.db");
+    var antes = Banco.abrir(contexto, "atualizacao.db");
+    var escrita = antes.getOpenHelper().getWritableDatabase();
+    var criadaEm = LocalDate.now().minusDays(1).toString();
+    escrita.execSQL(
+        DA_VERSAO_ANTERIOR
+            + String.join(
+                ", ",
+                linha("reuniao", "COMPROMISSO", criadaEm, "10:15", "NENHUMA", "trabalho", 10),
+                linha("vitamina", "REMEDIO", "2026-12-20", "08:00", "NENHUMA", "trabalho", 10),
+                linha("avulso", "LEMBRETE", "2026-12-28", "00:30", "NENHUMA", null, 10),
+                linha("internet", "CONTA", "2026-12-20", "09:00", "MENSAL", null, 0)));
+    escrita.execSQL(
+        "INSERT INTO andamento (item, dia, estado, respondidoEm, pista, adiamentos, combinado)"
+            + " VALUES ('vitamina', '2026-12-22', 'FEITO', '2026-12-22T08:01', '', 0, 0)");
+    escrita.execSQL(
+        "INSERT INTO rotina (id, nome, dias, inicio) VALUES"
+            + " ('trabalho', 'Trabalho', 'SEMANAL:12345', '2026-12-20')");
+    escrita.execSQL("DROP TABLE feriado");
+    escrita.execSQL("PRAGMA user_version = 5");
+    antes.close();
+
+    var depois = Banco.abrir(contexto, "atualizacao.db");
+    var itens = new ItemRoomAdapter(depois);
+    assertEquals(4, itens.todos().size());
+    assertEquals(LocalDate.now(), inicio(itens, "reuniao"));
+    assertEquals(LocalDate.of(2026, 12, 22), inicio(itens, "vitamina"));
+    assertTrue(
+        itens.buscar(Id.de("vitamina")).orElseThrow().feito(LocalDate.of(2026, 12, 22)));
+    assertEquals(LocalDate.of(2026, 12, 29), inicio(itens, "avulso"));
+    assertEquals(LocalDate.of(2026, 12, 20), inicio(itens, "internet"));
+    assertEquals(
+        Antecedencia.emDias(1, 0),
+        itens.buscar(Id.de("internet")).orElseThrow().plano().antecedencia());
+    assertEquals(1, new RotinaRoomAdapter(depois).todas().size());
+    assertTrue(new FeriadoRoomAdapter(depois).todos().isEmpty());
+    depois.close();
+    contexto.deleteDatabase("atualizacao.db");
+  }
+
+  private static LocalDate inicio(ItemRoomAdapter itens, String id) {
+    return itens.buscar(Id.de(id)).orElseThrow().plano().quando().dia().orElseThrow();
   }
 
   @Test
@@ -231,7 +302,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":6", "\"formato\":2")
+            .replace("\"formato\":7", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")

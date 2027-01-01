@@ -42,11 +42,14 @@ public class ProgramacaoDeAvisosServiceTest {
   }
 
   @Test
-  public void oQueSoTemDiaNaoTocaAlarme() {
-    for (var tipo : List.of(TipoDeItem.CONTA, TipoDeItem.ESPERANDO, TipoDeItem.DESEJO))
-      assertTrue(
+  public void oQuePrecisaSerLembradoTocaAlarmeEODesejoNao() {
+    for (var tipo : TipoDeItem.values()) {
+      if (tipo.ficaGuardado() || tipo == TipoDeItem.HABITO) continue;
+      boolean toca =
           programar(NENHUMA, Item.novo(plano(tipo, "A", 9, 0))).stream()
-              .noneMatch(aviso -> aviso.intensidade() == Intensidade.ALARME));
+              .anyMatch(aviso -> aviso.intensidade() == Intensidade.ALARME);
+      assertEquals(tipo.name(), tipo != TipoDeItem.DESEJO, toca);
+    }
   }
 
   @Test

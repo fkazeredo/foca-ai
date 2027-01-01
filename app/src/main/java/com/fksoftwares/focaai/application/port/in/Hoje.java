@@ -59,10 +59,10 @@ public final class Hoje {
     return dia;
   }
 
-  /** Só o que foi marcado para amanhã; o que a rotina repete fica de fora. */
+  /** Tudo o que está em aberto amanhã, das rotinas e de fora delas. */
   public List<ItemDoDia> amanha() {
     return amanha.itens().stream()
-        .filter(item -> item.aberto() && item.item().plano().rotina().isEmpty())
+        .filter(ItemDoDia::aberto)
         .collect(Collectors.toList());
   }
 

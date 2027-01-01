@@ -22,6 +22,7 @@ public final class PortasEmMemoria {
     var portas = new Portas();
     portas.itens = new ItemMemoriaAdapter();
     portas.rotinas = new RotinaMemoriaAdapter();
+    portas.feriados = new FeriadoMemoriaAdapter();
     portas.sessoes = new SessaoDeFocoMemoriaAdapter();
     portas.distracoes = new DistracaoMemoriaAdapter();
     portas.saidas = new SaidaMemoriaAdapter();

@@ -10,6 +10,7 @@ public final class CasosDeUso {
   public final ConsultarAgendaPort agenda;
   public final GerenciarItensPort itens;
   public final GerenciarRotinasPort rotinas;
+  public final MarcarFeriadoPort feriados;
   public final DecidirComCalmaPort decisoes;
   public final AntesDeAgirPort antesDeAgir;
   public final GerenciarRegrasPort regras;
@@ -46,7 +47,9 @@ public final class CasosDeUso {
             p.preferencias);
     rotinas =
         new GerenciarRotinasUseCase(p.rotinas, p.itens, p.relogio, p.transacao, programacao);
-    agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas);
+    feriados =
+        new MarcarFeriadoUseCase(p.feriados, p.rotinas, p.itens, p.transacao, programacao);
+    agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas, p.feriados);
     regras = new GerenciarRegrasUseCase(p.regras, p.textos, p.decisoes, p.relogio);
     antesDeAgir = new AntesDeAgirUseCase(p.regras, p.textos, itens, p.relogio);
     decisoes =
@@ -65,7 +68,17 @@ public final class CasosDeUso {
     saidas = new ConduzirSaidaUseCase(p.saidas, p.historico, p.relogio, p.transacao, programacao);
     hoje =
         new ConsultarHojeUseCase(
-            p.itens, p.rotinas, p.sessoes, p.saidas, p.decisoes, p.regras, p.textos, regras, p.preferencias, p.relogio);
+            p.itens,
+            p.rotinas,
+            p.feriados,
+            p.sessoes,
+            p.saidas,
+            p.decisoes,
+            p.regras,
+            p.textos,
+            regras,
+            p.preferencias,
+            p.relogio);
     replanejar = new ReplanejarDiaUseCase(itens, p.rotinas, p.relogio);
     ajuda = new ConsultarAjudaUseCase(hoje, replanejar, p.vocabulario);
     historico = new ConsultarHistoricoUseCase(p.historico, p.itens, p.arquivo, p.textos);

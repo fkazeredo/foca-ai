@@ -79,6 +79,9 @@ public final class Vocabulario {
   private final String amanha;
   private final Pattern dia;
   private final Pattern hora;
+  private final Pattern duracao;
+  private final Pattern periodo;
+  private final Map<Pattern, Integer> duracoesComuns;
   private final Pattern separador;
   private final Pattern ligacao;
   private final Map<Pattern, List<Frase>> primeirosPassos;
@@ -90,6 +93,9 @@ public final class Vocabulario {
       String amanha,
       Pattern dia,
       Pattern hora,
+      Pattern duracao,
+      Pattern periodo,
+      Map<Pattern, Integer> duracoesComuns,
       Pattern separador,
       Pattern ligacao,
       Map<Pattern, List<Frase>> primeirosPassos) {
@@ -99,6 +105,9 @@ public final class Vocabulario {
     this.amanha = amanha;
     this.dia = dia;
     this.hora = hora;
+    this.duracao = duracao;
+    this.periodo = periodo;
+    this.duracoesComuns = duracoesComuns;
     this.separador = separador;
     this.ligacao = ligacao;
     this.primeirosPassos = primeirosPassos;
@@ -123,6 +132,11 @@ public final class Vocabulario {
         amanha,
         dia(palavras, hoje + "|" + amanha + "|" + String.join("|", dias.keySet())),
         hora(palavras),
+        duracao(palavras),
+        periodo(palavras),
+        Map.of(
+            comeca(palavras.apply(Palavras.COSTUMA_DURAR_1H)), 60,
+            comeca(palavras.apply(Palavras.COSTUMA_DURAR_30_MIN)), 30),
         Pattern.compile(palavras.apply(Palavras.ENTRE_ITENS)),
         Pattern.compile(palavras.apply(Palavras.LIGAR_PARA) + " (\\p{Lu}\\p{L}+)"),
         primeirosPassos(palavras));
@@ -142,11 +156,44 @@ public final class Vocabulario {
 
   private static Pattern hora(Function<Palavras, String> palavras) {
     return Pattern.compile(
-        "\\s*(?:"
+        "\\s*(?:(?<!\\p{L})(?:"
             + palavras.apply(Palavras.ANTES_DA_HORA)
-            + ")?\\s*\\b(\\d{1,2})(?:(?:"
+            + "))?\\s*\\b(\\d{1,2})(?:(?:"
             + palavras.apply(Palavras.HORAS)
             + ")(\\d{2})?|:(\\d{2}))(?!\\d)",
+        IGNORAR);
+  }
+
+  /** "por 1h30", "durante 40 min". */
+  private static Pattern duracao(Function<Palavras, String> palavras) {
+    var horas = palavras.apply(Palavras.DURA_HORAS);
+    var minutos = palavras.apply(Palavras.DURA_MINUTOS);
+    return Pattern.compile(
+        "\\s*(?<!\\p{L})(?:"
+            + palavras.apply(Palavras.DURANTE)
+            + ")\\s+(?:(\\d{1,2})\\s*(?:"
+            + horas
+            + ")(?:\\s*(\\d{2})(?:\\s*(?:"
+            + minutos
+            + "))?)?|(\\d{1,3})\\s*(?:"
+            + minutos
+            + "))(?![\\p{L}\\d])",
+        IGNORAR);
+  }
+
+  /** "das 12h às 13h". A segunda hora precisa da unidade, para "de 2 a 3 caixas" não contar. */
+  private static Pattern periodo(Function<Palavras, String> palavras) {
+    var horas = palavras.apply(Palavras.HORAS);
+    return Pattern.compile(
+        "\\s*(?<!\\p{L})(?:"
+            + palavras.apply(Palavras.DE_TAL_HORA)
+            + ")\\s+(\\d{1,2})(?:(?:"
+            + horas
+            + ")(\\d{2})?|:(\\d{2}))?\\s*(?:"
+            + palavras.apply(Palavras.ATE_TAL_HORA)
+            + ")\\s*(\\d{1,2})(?:(?:"
+            + horas
+            + ")(\\d{2})?|:(\\d{2}))(?![\\p{L}\\d])",
         IGNORAR);
   }
 
@@ -205,6 +252,22 @@ public final class Vocabulario {
 
   Pattern hora() {
     return hora;
+  }
+
+  Pattern duracao() {
+    return duracao;
+  }
+
+  Pattern periodo() {
+    return periodo;
+  }
+
+  int duracaoComum(String texto) {
+    return duracoesComuns.entrySet().stream()
+        .filter(pista -> pista.getKey().matcher(texto).find())
+        .mapToInt(Map.Entry::getValue)
+        .findFirst()
+        .orElse(0);
   }
 
   Pattern separador() {

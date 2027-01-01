@@ -14,7 +14,6 @@ import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -53,13 +52,13 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
   @Override
   public Id salvar(Id id, Titulo nome, Recorrencia dias, List<ItemDaRotina> novos) {
     var rotina =
-        id == null ? Rotina.nova(nome, dias, Virada.dia(relogio.agora())) : exigir(id);
+        id == null ? Rotina.nova(nome, dias, ontem()) : exigir(id);
     if (id != null) rotina.revisar(nome, dias);
     transacao.executar(
         () -> {
           rotinas.salvar(rotina);
           excluirItens(rotina.id(), novos);
-          for (var novo : novos) salvar(novo, rotina.id());
+          for (var item : novos) salvar(item, rotina.id());
         });
     avisos.programar();
     return rotina.id();
@@ -91,9 +90,14 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
         itens.excluir(item.id());
   }
 
+  /** Cada item sabe o seu primeiro dia; um remédio desta madrugada ainda é da noite de ontem. */
+  private LocalDate ontem() {
+    return relogio.agora().toLocalDate().minusDays(1);
+  }
+
   private void salvar(ItemDaRotina novo, Id rotina) {
-    var plano = novo.plano().naRotina(rotina);
     var existente = novo.id().flatMap(itens::buscar);
+    var plano = novo.plano().naRotina(rotina).estreando(relogio.agora());
     existente.ifPresent(item -> item.revisar(plano));
     itens.salvar(existente.orElseGet(() -> Item.novo(plano)));
   }

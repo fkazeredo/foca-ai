@@ -11,7 +11,6 @@ import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -42,7 +41,7 @@ public class RegraTest {
   }
 
   private static Impulso lazer(LocalDateTime quando) {
-    return Impulso.de(Momento.LAZER, quando).sobre(JOGO, Virada.dia(quando));
+    return Impulso.de(Momento.LAZER, quando).sobre(JOGO, quando.toLocalDate());
   }
 
   private Regras regras(LocalDateTime agora) {

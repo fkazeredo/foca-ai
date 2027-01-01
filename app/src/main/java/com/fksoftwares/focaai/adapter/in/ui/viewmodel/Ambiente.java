@@ -70,7 +70,7 @@ public final class Ambiente extends ViewModel {
     recado.postValue(Recado.recusa(recusa.motivo()));
   }
 
-  /** Grava fora da tela. Em caso de recusa, explica e não chama o passo seguinte. */
+  /** Grava fora da tela e atualiza Hoje. Em caso de recusa, explica e não chama o passo seguinte. */
   void fazer(Runnable acao, Runnable aoConseguir) {
     segundoPlano.execute(
         () -> {
@@ -84,6 +84,7 @@ public final class Ambiente extends ViewModel {
             return;
           }
           telaPrincipal.execute(aoConseguir);
+          hoje.carregar();
         });
   }
 

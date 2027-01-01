@@ -34,6 +34,10 @@ public enum TipoDeItem {
   private static final Set<TipoDeItem> FORA_DE_ROTINA =
       EnumSet.of(DATA_ESPECIAL, CONTA, ESPERANDO, LISTA, DESEJO, IDEIA);
 
+  /** Têm um dia, e quem decide com quantos dias avisar é a pessoa. */
+  private static final Set<TipoDeItem> COM_DIAS_DE_AVISO =
+      EnumSet.of(CONTA, DATA_ESPECIAL, ESPERANDO);
+
   private static final Set<TipoDeItem> SEM_AVISO_ANTES = EnumSet.of(MARCO, CUIDADO, ACORDAR);
 
   private final Grupo grupo;
@@ -95,9 +99,14 @@ public enum TipoDeItem {
     return GUARDADOS.contains(this);
   }
 
-  /** A pessoa escolhe a hora, e nela tocam a notificação e o alarme. Os outros têm só o dia. */
+  /** Na hora tocam a notificação e o alarme. Um desejo, uma lista ou uma ideia podem esperar. */
   public boolean tocaNaHora() {
-    return cabeEmRotina();
+    return cabeEmRotina() || avisaComDias();
+  }
+
+  /** O aviso antes conta em dias, e não em minutos. */
+  public boolean avisaComDias() {
+    return COM_DIAS_DE_AVISO.contains(this);
   }
 
   /** Outras coisas podem ficar para depois dele. */
@@ -132,6 +141,8 @@ public enum TipoDeItem {
 
   /** O que é do dia a dia nasce só com o toque da hora. Quem quiser mais, liga no item. */
   public Antecedencia antecedenciaInicial(Antecedencia preferida) {
+    if (avisaComDias())
+      return this == ESPERANDO ? Antecedencia.nenhuma() : Antecedencia.emDias(1, 0);
     return tocaNaHora() && !SEM_AVISO_ANTES.contains(this)
         ? preferida
         : Antecedencia.nenhuma();

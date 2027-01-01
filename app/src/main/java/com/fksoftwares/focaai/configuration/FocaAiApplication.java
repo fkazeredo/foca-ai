@@ -36,6 +36,7 @@ public final class FocaAiApplication extends Application {
     var portas = new Portas();
     portas.itens = new ItemRoomAdapter(banco);
     portas.rotinas = new RotinaRoomAdapter(banco);
+    portas.feriados = new FeriadoRoomAdapter(banco);
     portas.sessoes = new SessaoDeFocoRoomAdapter(banco);
     portas.distracoes = new DistracaoRoomAdapter(banco);
     portas.saidas = new SaidaRoomAdapter(banco);

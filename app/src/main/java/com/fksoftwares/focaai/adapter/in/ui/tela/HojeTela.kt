@@ -10,6 +10,8 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -17,7 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
@@ -30,8 +35,11 @@ import com.fksoftwares.focaai.domain.dia.ProximaAcao
 import com.fksoftwares.focaai.domain.dia.Relevancia
 import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.TipoDeItem
+import kotlinx.coroutines.delay
 
 private const val MAXIMO_QUANDO_DER = 5
+private const val UM_MINUTO = 60_000L
+private const val TEMPO_DO_GIRO = 600L
 
 @Composable
 fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
@@ -39,49 +47,56 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
         ambiente.hoje.carregar()
         onPauseOrDispose {}
     }
+    AtualizarComOTempo(ambiente)
     var verFeitos by rememberSaveable { mutableStateOf(false) }
     var adiando by remember { mutableStateOf<ItemDoDia?>(null) }
     val hoje = ambiente.hoje.estado().observar() ?: return
-    PaginaDeAba(t(R.string.hoje), navegador, sobre = hoje.dia().data().longo()) {
-        if (hoje.naRua()) item(key = "rua") { FaixaDaRua(navegador) }
-        item(key = "agora") { Agora(hoje, ambiente, navegador) { adiando = it } }
-        hoje.decisao().ifPresent { pauta ->
-            item(key = "decisao") {
-                CartaoDaDecisao(pauta, ambiente, navegador, ambiente.hoje::carregar)
-            }
-        }
-        if (hoje.decisao().isEmpty)
-            hoje.sugestao().ifPresent { sugestao ->
-                item(key = "sugestao") {
-                    CartaoDaSugestao(sugestao, ambiente, navegador, ambiente.hoje::carregar)
+    val data = hoje.dia().data().longo()
+    val sobre = if (hoje.dia().feriado()) t(R.string.x_feriado, data) else data
+    PuxarParaAtualizar(ambiente.hoje::atualizar) {
+        PaginaDeAba(t(R.string.hoje), navegador, sobre = sobre) {
+            if (hoje.naRua()) item(key = "rua") { FaixaDaRua(navegador) }
+            item(key = "agora") { Agora(hoje, ambiente, navegador) { adiando = it } }
+            hoje.decisao().ifPresent { pauta ->
+                item(key = "decisao") {
+                    CartaoDaDecisao(pauta, ambiente, navegador, ambiente.hoje::carregar)
                 }
             }
-        hoje.desligadas().forEach { rotina ->
-            item(key = "desligada-${rotina.id()}") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Apoio(
-                        t(R.string.x_esta_desligada_hoje, rotina.nome().texto()),
-                        Modifier.weight(1f),
-                    )
-                    BotaoDeTexto(t(R.string.religar)) {
-                        ambiente.hoje.religar(rotina, hoje.dia().data())
+            if (hoje.decisao().isEmpty)
+                hoje.sugestao().ifPresent { sugestao ->
+                    item(key = "sugestao") {
+                        CartaoDaSugestao(sugestao, ambiente, navegador, ambiente.hoje::carregar)
+                    }
+                }
+            // Em um feriado, a pessoa acabou de dizer quais ficam de fora.
+            val desligadas = if (hoje.dia().feriado()) emptyList() else hoje.desligadas()
+            desligadas.forEach { rotina ->
+                item(key = "desligada-${rotina.id()}") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Apoio(
+                            t(R.string.x_esta_desligada_hoje, rotina.nome().texto()),
+                            Modifier.weight(1f),
+                        )
+                        BotaoDeTexto(t(R.string.religar)) {
+                            ambiente.hoje.religar(rotina, hoje.dia().data())
+                        }
                     }
                 }
             }
-        }
-        lista(R.string.falta_confirmar, hoje.faltaConfirmar(), ambiente, navegador)
-        lista(R.string.mais_tarde, hoje.daquiParaFrente(), ambiente, navegador, "daqui")
-        quandoDer(hoje, ambiente, navegador)
-        if (hoje.poucaEnergia())
-            item(key = "pouca-energia") {
-                BotaoDeTexto(t(R.string.so_o_essencial_ate_amanha_mostrar)) {
-                    ambiente.hoje.mostrarTudo()
+            lista(R.string.falta_confirmar, hoje.faltaConfirmar(), ambiente, navegador)
+            lista(R.string.mais_tarde, hoje.daquiParaFrente(), ambiente, navegador, "daqui")
+            quandoDer(hoje, ambiente, navegador)
+            if (hoje.poucaEnergia())
+                item(key = "pouca-energia") {
+                    BotaoDeTexto(t(R.string.so_o_essencial_ate_amanha_mostrar)) {
+                        ambiente.hoje.mostrarTudo()
+                    }
                 }
-            }
-        else lista(R.string.amanha, hoje.amanha(), ambiente, navegador)
-        item(key = "reorganizar") { Reorganizar(hoje.deAntes().size, navegador) }
-        if (!hoje.poucaEnergia())
-            feitos(hoje, verFeitos, ambiente) { verFeitos = !verFeitos }
+            else lista(R.string.amanha, hoje.amanha(), ambiente, navegador)
+            item(key = "reorganizar") { Reorganizar(hoje.deAntes().size, navegador) }
+            if (!hoje.poucaEnergia())
+                feitos(hoje, verFeitos, ambiente) { verFeitos = !verFeitos }
+        }
     }
     adiando?.let { item ->
         DialogoDeAdiar(item, { adiando = null }) { acao, recado ->
@@ -89,6 +104,34 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
             ambiente.hoje.adiar(item, acao, recado)
         }
     }
+}
+
+/** A cada minuto, com a tela aberta: a hora passa, e o que é "agora" muda com ela. */
+@Composable
+private fun AtualizarComOTempo(ambiente: Ambiente) {
+    val dono = LocalLifecycleOwner.current
+    LaunchedEffect(ambiente, dono) {
+        dono.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(UM_MINUTO)
+                ambiente.hoje.carregar()
+            }
+        }
+    }
+}
+
+/** O gesto do Android para quando algo parecer parado. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PuxarParaAtualizar(aoPuxar: () -> Unit, conteudo: @Composable () -> Unit) {
+    var atualizando by remember { mutableStateOf(false) }
+    LaunchedEffect(atualizando) {
+        if (!atualizando) return@LaunchedEffect
+        aoPuxar()
+        delay(TEMPO_DO_GIRO)
+        atualizando = false
+    }
+    PullToRefreshBox(atualizando, { atualizando = true }) { conteudo() }
 }
 
 /** Sempre no mesmo lugar: o dia pode mudar mesmo sem nada atrasado. */
@@ -289,12 +332,19 @@ private fun prioridade(item: ItemDoDia): String? =
         .takeIf { it == Relevancia.ESCOLHIDA || it == Relevancia.TEM_CONSEQUENCIA }
         ?.motivo()
 
+/** Dormir à 1:00 aparece no fim de hoje, mas acontece depois da meia-noite. */
+@Composable
+private fun madrugada(item: ItemDoDia): String? =
+    if (item.item().plano().fechaODia()) t(R.string.x_na_madrugada_seguinte) else null
+
 /** Concluir fica à esquerda, longe do botão de anotar. */
 @Composable
 private fun LinhaDoDia(item: ItemDoDia, ambiente: Ambiente, navegador: Navegador) {
     Linha(
         item.titulo(),
-        detalhe = (listOfNotNull(prioridade(item)) + item.detalhes()).joinToString(", "),
+        detalhe =
+            (listOfNotNull(prioridade(item)) + item.detalhes() + listOfNotNull(madrugada(item)))
+                .joinToString(", "),
         riscado = !item.aberto(),
         aoTocar = { navegador.ir(item.rota()) },
         inicio = {

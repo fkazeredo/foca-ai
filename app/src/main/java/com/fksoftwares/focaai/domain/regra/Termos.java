@@ -6,7 +6,7 @@ import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import com.fksoftwares.focaai.domain.shared.Virada;
+import com.fksoftwares.focaai.domain.shared.Madrugada;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Objects;
@@ -140,7 +140,7 @@ public final class Termos {
 
   /** À 1h ainda é a noite anterior: vem depois das 22h, e não antes. */
   static int desdeAVirada(LocalTime hora) {
-    return Math.floorMod(hora.toSecondOfDay() / 60 - Virada.HORA.toSecondOfDay() / 60, UM_DIA);
+    return Math.floorMod(hora.toSecondOfDay() / 60 - Madrugada.FIM.toSecondOfDay() / 60, UM_DIA);
   }
 
   /** Alguma parte ficou mais fácil do que era. O que estava desligado não segurava nada. */

@@ -74,6 +74,7 @@
     <string name="frase_vence_amanha">Vence amanhã.</string>
     <string name="frase_ja_resolveu">Já resolveu?</string>
     <string name="frase_vence_em">Vence em %1$s.</string>
+    <string name="frase_venceu_ontem">Venceu ontem. Já pagou?</string>
     <string name="frase_ja_paguei">Já paguei</string>
     <string name="frase_daqui_a">Daqui a %1$s min, às %2$s.</string>
     <string name="frase_saia_daqui_a">Saia daqui a %1$s min, às %2$s.</string>
@@ -134,7 +135,7 @@
     <string name="frase_erro_titulo_longo">Use um título com até %1$s letras</string>
     <string name="frase_erro_etapa_sumiu">Essa etapa não existe mais</string>
     <string name="frase_erro_duracao">Use uma duração de até 24 horas</string>
-    <string name="frase_erro_antecedencia">Use até 12 horas antes</string>
+    <string name="frase_erro_antecedencia">Use até 7 dias antes</string>
     <string name="frase_erro_preparo">Use até 12 horas para se arrumar</string>
     <string name="frase_erro_trajeto">Use até 12 horas de trajeto</string>
     <string name="frase_erro_valor_negativo">Use um valor positivo</string>
@@ -208,6 +209,8 @@
     <string name="frase_ja_cobrei">Já cobrei</string>
     <string name="frase_e_amanha">É amanhã. Ainda há tempo de preparar algo.</string>
     <string name="frase_e_hoje">É hoje.</string>
+    <string name="frase_e_no_dia">É em %1$s. Ainda há tempo de preparar algo.</string>
+    <string name="frase_lembrou_hoje">Já lembrou de hoje?</string>
     <string name="frase_ja_lembrei">Feito</string>
     <string name="frase_erro_repetir">Escolha em que dias</string>
     <string name="frase_data">%1$s</string>

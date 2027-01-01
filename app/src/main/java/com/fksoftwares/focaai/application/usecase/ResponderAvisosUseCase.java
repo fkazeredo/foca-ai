@@ -24,7 +24,6 @@ import com.fksoftwares.focaai.domain.regra.Freada;
 import com.fksoftwares.focaai.domain.regra.Impulso;
 import com.fksoftwares.focaai.domain.regra.Momento;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -92,7 +91,11 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
 
   private List<ItemDoDia> esperandoResposta() {
     var agora = relogio.agora();
-    var dia = new Dia(Virada.dia(agora), itens.listar(), new Rotinas(rotinas.todas()));
+    var dia = Dia.deAgora(
+            agora,
+            itens.listar(),
+            new Rotinas(rotinas.todas()),
+            preferencias.ler().ritmo().manha());
     return dia.itens().stream()
         .filter(item -> item.aberto() && item.tipo().pedeResposta())
         .filter(item -> item.comeca().filter(hora -> hora.isBefore(agora)).isPresent())

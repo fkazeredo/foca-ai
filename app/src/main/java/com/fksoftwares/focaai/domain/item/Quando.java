@@ -5,7 +5,6 @@ import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -39,9 +38,8 @@ public final class Quando {
     return new Quando(Objects.requireNonNull(dia), null, null, Recorrencia.nenhuma());
   }
 
-  /** Recebe a data do calendário; a madrugada passa a pertencer à noite anterior. */
   public static Quando em(LocalDate data, LocalTime hora) {
-    return new Quando(Virada.dia(data, hora), hora, null, Recorrencia.nenhuma());
+    return new Quando(data, hora, null, Recorrencia.nenhuma());
   }
 
   public static Quando reconstituir(
@@ -62,8 +60,12 @@ public final class Quando {
     return new Quando(novo, hora, null, recorrencia);
   }
 
+  Quando desde(LocalDate novo) {
+    return new Quando(novo, hora, depoisDe, recorrencia);
+  }
+
   Optional<LocalDateTime> momento(LocalDate noDia) {
-    return hora == null ? Optional.empty() : Optional.of(Virada.momento(noDia, hora));
+    return hora == null ? Optional.empty() : Optional.of(noDia.atTime(hora));
   }
 
   boolean espera(Id outro) {
@@ -72,11 +74,6 @@ public final class Quando {
 
   public Optional<LocalDate> dia() {
     return Optional.ofNullable(dia);
-  }
-
-  /** O dia como aparece no calendário. */
-  public Optional<LocalDate> data() {
-    return dia().map(d -> hora == null ? d : Virada.momento(d, hora).toLocalDate());
   }
 
   public Optional<LocalTime> hora() {

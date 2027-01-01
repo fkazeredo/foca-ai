@@ -49,11 +49,16 @@ public class ItemTest {
   }
 
   @Test
-  public void aMadrugadaPertenceANoiteAnterior() {
-    var item = Item.novo(plano(TipoDeItem.MARCO, "Dormir").quando(Quando.em(SEGUNDA.plusDays(1), LocalTime.of(1, 0))));
-    assertTrue(item.acontece(SEGUNDA, rotinas));
-    assertEquals(SEGUNDA.plusDays(1).atTime(1, 0), item.momento(SEGUNDA).orElseThrow());
-    assertEquals(Optional.of(SEGUNDA.plusDays(1)), item.plano().quando().data());
+  public void soDentroDaRotinaAMadrugadaFechaODia() {
+    var plano = plano(TipoDeItem.SONO, "Dormir").quando(Quando.em(SEGUNDA, LocalTime.of(1, 0)));
+    assertEquals(SEGUNDA.atTime(1, 0), Item.novo(plano).momento(SEGUNDA).orElseThrow());
+    var naRotina = Item.novo(plano.naRotina(Id.novo()));
+    assertEquals(
+        SEGUNDA.plusDays(1).atTime(1, 0), naRotina.momento(SEGUNDA).orElseThrow());
+    var acordar = plano(TipoDeItem.ACORDAR, "Acordar").quando(Quando.em(SEGUNDA, LocalTime.of(3, 30)));
+    assertEquals(
+        SEGUNDA.atTime(3, 30),
+        Item.novo(acordar.naRotina(Id.novo())).momento(SEGUNDA).orElseThrow());
   }
 
   @Test
@@ -123,8 +128,39 @@ public class ItemTest {
   @Test
   public void contaAvisaNaVesperaENoDia() {
     var item = Item.novo(plano(TipoDeItem.CONTA, "Internet").quando(segunda(9, 0)));
-    assertEquals(SEGUNDA.minusDays(1).atTime(9, 0), item.chamadas(SEGUNDA, Ritmo.padrao()).get(0).quando());
-    assertEquals(SEGUNDA.atTime(19, 0), item.chamadas(SEGUNDA, Ritmo.padrao()).get(2).quando());
+    var chamadas = item.chamadas(SEGUNDA, Ritmo.padrao());
+    assertEquals(
+        List.of(Passo.VESPERA, Passo.ABERTURA, Passo.PERGUNTA, Passo.DIA_SEGUINTE), passos(item));
+    assertEquals(SEGUNDA.minusDays(1).atTime(9, 0), chamadas.get(0).quando());
+    assertEquals(SEGUNDA.atTime(19, 0), chamadas.get(2).quando());
+    assertEquals(SEGUNDA.plusDays(1).atTime(9, 0), chamadas.get(3).quando());
+  }
+
+  @Test
+  public void osDiasDeAvisoDaContaSaoDaPessoa() {
+    var plano = plano(TipoDeItem.CONTA, "Internet").quando(segunda(20, 0));
+    var chamadas =
+        Item.novo(plano.avisando(Antecedencia.emDias(5, 2))).chamadas(SEGUNDA, Ritmo.padrao());
+    assertEquals(SEGUNDA.minusDays(5).atTime(20, 0), chamadas.get(0).quando());
+    assertEquals(Passo.ALARME_ANTES, chamadas.get(1).passo());
+    assertEquals(SEGUNDA.minusDays(2).atTime(20, 0), chamadas.get(1).quando());
+    assertEquals(
+        List.of(Passo.ABERTURA, Passo.PERGUNTA, Passo.DIA_SEGUINTE),
+        passos(Item.novo(plano.avisando(Antecedencia.nenhuma()))));
+  }
+
+  @Test
+  public void habitoComDuracaoSoPerguntaDepoisQueTermina() {
+    var academia =
+        Item.novo(
+            plano(TipoDeItem.HABITO, "Academia")
+                .quando(segunda(18, 0).repetindo(Recorrencia.diaria()))
+                .avisando(Antecedencia.nenhuma())
+                .com(Detalhes.nenhum().durando(60)));
+    var chamadas = academia.chamadas(SEGUNDA, Ritmo.padrao());
+    assertEquals(SEGUNDA.atTime(18, 0), chamadas.get(0).quando());
+    assertEquals(Passo.PERGUNTA, chamadas.get(1).passo());
+    assertEquals(SEGUNDA.atTime(19, 10), chamadas.get(1).quando());
   }
 
   @Test
@@ -184,7 +220,7 @@ public class ItemTest {
     assertEquals(
         List.of(Passo.ALARME_ANTES, Passo.ABERTURA),
         passos(Item.novo(plano.avisando(Antecedencia.de(0, 20)))));
-    assertThrows(RegraVioladaException.class, () -> Antecedencia.de(721, 0));
+    assertThrows(RegraVioladaException.class, () -> Antecedencia.emDias(8, 0));
   }
 
   @Test
