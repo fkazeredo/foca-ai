@@ -79,6 +79,11 @@ final class Tabelas {
     public boolean ligada;
   }
 
+  @Entity(tableName = "feriado")
+  static class FeriadoLinha {
+    @PrimaryKey @NonNull public String dia = "";
+  }
+
   @Entity(tableName = "sessao")
   static class SessaoLinha {
     @PrimaryKey public int id = 1;

@@ -91,10 +91,33 @@ public final class ConversaService {
                 que(Frase.PULAR_HOJE, Acao.PULAR)));
       case NOTIFICACAO_ANTES:
         return antes(item, dia, item.plano().antecedencia().notificacao());
+      case VESPERA:
+        return diasAntes(item, dia, item.plano().antecedencia().notificacaoEmDias());
       case ALARME_ANTES:
-        return antes(item, dia, item.plano().antecedencia().alarme());
+        return item.tipo().avisaComDias()
+            ? diasAntes(item, dia, item.plano().antecedencia().alarmeEmDias())
+            : antes(item, dia, item.plano().antecedencia().alarme());
       default:
         return chamada(item, dia, passo);
+    }
+  }
+
+  private Conversa diasAntes(Item item, LocalDate dia, int dias) {
+    var combinado = que(Frase.COMBINADO, Acao.COMBINADO);
+    switch (item.tipo()) {
+      case CONTA:
+        return sobreOTitulo(
+            item,
+            dias == 1 ? Texto.de(Frase.VENCE_AMANHA) : Texto.de(Frase.VENCE_EM, dia),
+            que(Frase.JA_PAGUEI, Acao.FEITO),
+            combinado);
+      case DATA_ESPECIAL:
+        return sobreOTitulo(
+            item,
+            dias == 1 ? Texto.de(Frase.E_AMANHA) : Texto.de(Frase.E_NO_DIA, dia),
+            combinado);
+      default:
+        return esperando(item);
     }
   }
 
@@ -336,28 +359,23 @@ public final class ConversaService {
   }
 
   private Conversa conta(Item item, LocalDate dia, Passo passo) {
-    if (passo == Passo.VESPERA)
-      return sobreOTitulo(
-          item,
-          Texto.de(Frase.VENCE_AMANHA),
-          que(Frase.JA_PAGUEI, Acao.FEITO),
-          que(Frase.COMBINADO, Acao.NENHUMA));
     return sobreOTitulo(
         item,
-        passo == Passo.PERGUNTA
-            ? Texto.de(Frase.JA_RESOLVEU)
-            : Texto.de(Frase.VENCE_EM, item.plano().detalhes().prazo().orElse(dia)),
+        vencimento(item, dia, passo),
         que(Frase.JA_PAGUEI, Acao.FEITO),
         leva(Frase.MAIS_TARDE, Passo.QUANDO));
   }
 
+  private Texto vencimento(Item item, LocalDate dia, Passo passo) {
+    if (passo == Passo.PERGUNTA) return Texto.de(Frase.JA_RESOLVEU);
+    if (passo == Passo.DIA_SEGUINTE) return Texto.de(Frase.VENCEU_ONTEM);
+    return Texto.de(Frase.VENCE_EM, item.plano().detalhes().prazo().orElse(dia));
+  }
+
   private Conversa data(Item item, Passo passo) {
-    if (passo == Passo.VESPERA)
-      return sobreOTitulo(
-          item, Texto.de(Frase.E_AMANHA), que(Frase.COMBINADO, Acao.NENHUMA));
     return sobreOTitulo(
         item,
-        Texto.de(Frase.E_HOJE),
+        Texto.de(passo == Passo.PERGUNTA ? Frase.LEMBROU_HOJE : Frase.E_HOJE),
         que(Frase.JA_LEMBREI, Acao.FEITO),
         leva(Frase.MAIS_TARDE, Passo.QUANDO));
   }

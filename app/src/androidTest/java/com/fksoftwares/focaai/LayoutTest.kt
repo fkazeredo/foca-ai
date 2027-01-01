@@ -41,6 +41,7 @@ import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.Optional
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -91,6 +92,7 @@ class LayoutTest {
             MetodoDeFoco.INICIO_CURTO,
         )
         casos.foco.encerrar("Falta conferir a seção 3")
+        casos.feriados.marcar(hoje.plusDays(1), Optional.of(setOf()))
         return casos
     }
 
@@ -157,6 +159,8 @@ class LayoutTest {
                 "descansar" to "descansar",
                 "ajuda" to "ajuda/$tarefa/$hoje",
                 "reorganizar" to "reorganizar",
+                "feriado" to "feriado/$hoje",
+                "feriado-marcado" to "feriado/${hoje.plusDays(1)}",
                 "diario" to "diario",
                 "ajustes" to "ajustes",
                 "copia" to "copia",

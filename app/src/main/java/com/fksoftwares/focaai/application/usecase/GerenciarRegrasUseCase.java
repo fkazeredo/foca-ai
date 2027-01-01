@@ -17,7 +17,6 @@ import com.fksoftwares.focaai.domain.regra.Sugestao;
 import com.fksoftwares.focaai.domain.regra.SugestaoService;
 import com.fksoftwares.focaai.domain.regra.Termos;
 import com.fksoftwares.focaai.domain.shared.Id;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -109,6 +108,6 @@ public final class GerenciarRegrasUseCase implements GerenciarRegrasPort {
   }
 
   private LocalDate hoje() {
-    return Virada.dia(relogio.agora());
+    return relogio.agora().toLocalDate();
   }
 }

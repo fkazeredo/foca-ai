@@ -6,7 +6,7 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
 @Database(
-    version = 5,
+    version = 6,
     exportSchema = false,
     entities = {
       Tabelas.ItemLinha.class,
@@ -14,6 +14,7 @@ import androidx.room.RoomDatabase;
       Tabelas.EtapaLinha.class,
       Tabelas.RotinaLinha.class,
       Tabelas.ExcecaoLinha.class,
+      Tabelas.FeriadoLinha.class,
       Tabelas.SessaoLinha.class,
       Tabelas.DistracaoLinha.class,
       Tabelas.SaidaLinha.class,
@@ -44,10 +45,15 @@ public abstract class Banco extends RoomDatabase {
 
   abstract RegraDao regras();
 
-  /** Quem vem de uma versão anterior traz os dados pelo backup, que sabe se atualizar. */
+  /** Até a 1.5, os dados só vêm pelo backup. Da 1.6 em diante, cada versão tem a sua migração. */
   public static Banco abrir(Context contexto) {
-    return Room.databaseBuilder(contexto, Banco.class, "foca-itens.db")
-        .fallbackToDestructiveMigration(true)
+    return abrir(contexto, "foca-itens.db");
+  }
+
+  public static Banco abrir(Context contexto, String arquivo) {
+    return Room.databaseBuilder(contexto, Banco.class, arquivo)
+        .addMigrations(Migracoes.DE_5_PARA_6)
+        .fallbackToDestructiveMigrationFrom(true, 1, 2, 3, 4)
         .build();
   }
 

@@ -38,14 +38,17 @@ final class Chamadas {
         compromisso(hora);
         break;
       case CONTA:
+        chamar(Passo.ABERTURA, hora);
+        chamar(Passo.PERGUNTA, noiteOuDepois(hora));
+        chamar(Passo.DIA_SEGUINTE, hora.plusDays(1));
+        break;
       case DATA_ESPECIAL:
-        chamar(Passo.VESPERA, hora.minusDays(1));
+      case ESPERANDO:
         chamar(Passo.ABERTURA, hora);
         chamar(Passo.PERGUNTA, noiteOuDepois(hora));
         break;
       case DESEJO:
       case MARCO:
-      case ESPERANDO:
         chamar(Passo.ABERTURA, hora);
         break;
       case CUIDADO:
@@ -64,19 +67,26 @@ final class Chamadas {
         break;
       default:
         chamar(Passo.ABERTURA, hora);
-        insistir(hora, ritmo.intervalo());
+        insistir(quandoDeveTerTerminado(hora), ritmo.intervalo());
         ultimaChance(hora);
     }
   }
 
   /** Quando há trajeto, a hora que importa é a de sair. */
+  /** Um hábito com duração, como a academia, só é perguntado depois que acaba. */
+  private LocalDateTime quandoDeveTerTerminado(LocalDateTime hora) {
+    return item.tipo() == TipoDeItem.HABITO ? item.terminaEm(dia).orElse(hora) : hora;
+  }
+
   private void antes(LocalDateTime hora) {
     if (!item.tipo().tocaNaHora() || !item.naHoraPlanejada(dia)) return;
     var antecedencia = item.plano().antecedencia();
     int notificacao = antecedencia.notificacao();
     int alarme = antecedencia.alarme();
     if (notificacao > 0 && notificacao != alarme)
-      chamar(Passo.NOTIFICACAO_ANTES, hora.minusMinutes(notificacao));
+      chamar(
+          item.tipo().avisaComDias() ? Passo.VESPERA : Passo.NOTIFICACAO_ANTES,
+          hora.minusMinutes(notificacao));
     if (alarme > 0 && !item.combinado(dia))
       chamar(Passo.ALARME_ANTES, hora.minusMinutes(alarme));
   }

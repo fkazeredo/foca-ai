@@ -89,11 +89,14 @@ public class DiaTest {
 
   @Test
   public void oFimDoDiaNaoApareceDeManha() {
+    var todoDia = Rotina.nova(new Titulo("Casa"), Recorrencia.diaria(), HOJE);
     var dormir = Item.novo(
         PlanoDeItem.de(TipoDeItem.MARCO, new Titulo("Dormir"))
-            .quando(Quando.em(HOJE.plusDays(1), LocalTime.of(0, 0))));
-    assertEquals(Optional.empty(), agora(dia(dormir), 8, 20));
-    assertEquals(HOJE.plusDays(1).atStartOfDay(), dia(dormir).livreAte(HOJE.atTime(8, 20)).orElseThrow());
+            .quando(Quando.em(HOJE, LocalTime.of(0, 0)))
+            .naRotina(todoDia.id()));
+    var dia = new Dia(HOJE, List.of(dormir), new Rotinas(List.of(todoDia)));
+    assertEquals(Optional.empty(), agora(dia, 8, 20));
+    assertEquals(HOJE.plusDays(1).atStartOfDay(), dia.livreAte(HOJE.atTime(8, 20)).orElseThrow());
   }
 
   @Test

@@ -11,14 +11,14 @@ Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lemb
 - **Anotar** aceita texto livre e sugere o tipo. Dentro da tarefa, **Preciso de ajuda** mostra um primeiro passo.
 - **Apoio** começa, retoma ou reorganiza o dia em dois toques e reúne o Modo Rua e **Decidir com calma**, que faz perguntas e diz, sem rodeios, se é hora de comprar, responder ou mudar de plano.
 - **Minhas regras** põe um combinado seu na frente do impulso, com no máximo duas exceções por semana.
-- **Foco** deixa escolher a técnica antes de começar, como Pomodoro ou Flowtime, e anota o que surgir no meio.
+- **Foco** deixa escolher o jeito de focar antes de começar, com tempo marcado ou até cansar, e anota o que surgir no meio.
 - Tudo o que tem hora avisa antes, com antecedência editável, e toca na hora. As respostas ficam na própria notificação.
 
 A agenda e os alarmes são do próprio app. Ele não lê o calendário nem o relógio do aparelho.
 
 ## Instalar
 
-O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_8_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
+O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v1_9_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
 
 Os dados ficam no aparelho. Em Ajustes, o backup gera um arquivo protegido por senha.
 

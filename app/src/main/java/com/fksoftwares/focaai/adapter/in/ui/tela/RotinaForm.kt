@@ -1,10 +1,13 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,12 +91,13 @@ private fun Montagem(
         }
     /** A posição na lista, ou o tamanho dela para algo novo. */
     var editando by rememberSaveable { mutableStateOf<Int?>(null) }
+    var sugestao by rememberSaveable { mutableStateOf("") }
     val envio = novoEnvio()
     val posicao = editando
     if (posicao != null) {
         val rascunho =
             rememberSaveable(posicao, saver = Rascunho.salvo(cadastro.vocabulario)) {
-                itens.getOrNull(posicao)?.copia() ?: novoItem("", cadastro.vocabulario)
+                itens.getOrNull(posicao)?.copia() ?: novoItem(sugestao, cadastro.vocabulario)
             }
         EditorDeItem(
             if (posicao < itens.size) t(R.string.editar_item) else t(R.string.novo_item),
@@ -138,13 +142,20 @@ private fun Montagem(
         if (rotina != null && duplicar) DiasEmComum(rotina, dias)
         Secao(t(R.string.o_que_faz_parte))
         AdicaoRapida(
-            aoDetalhar = { editando = itens.size },
+            aoDetalhar = {
+                sugestao = ""
+                editando = itens.size
+            },
             aoAdicionar = { texto ->
                 val novo = novoItem(texto, cadastro.vocabulario)
                 itens = itens + novo
                 if (novo.faltaHora()) editando = itens.size - 1
             },
         )
+        Sugestoes(itens) {
+            sugestao = it
+            editando = itens.size
+        }
         if (falta != null) Apoio(t(R.string.escolha_a_hora_de_x_para, falta.titulo()))
         ItensDaRotina(itens, { itens = itens - it }) { editando = itens.indexOf(it) }
         if (rotina != null && !duplicar)
@@ -238,11 +249,11 @@ private fun ItensDaRotina(
         Apoio(t(R.string.escreva_o_que_acontece_e_a))
         return
     }
-    GrupoDeLinhas(itens.sortedBy { aPartirDas4(it.horaAtual()) }) { item ->
+    GrupoDeLinhas(itens.sortedBy { ordemNaRotina(it.tipoAtual(), it.horaAtual()) }) { item ->
         val tipo = item.tipoAtual()
         Linha(
             item.titulo(),
-            detalhe = tipo.nome(),
+            detalhe = detalheNaRotina(tipo, item.horaAtual(), item.minutosAtuais()),
             aoTocar = { aoAbrir(item) },
             inicio = { Selo(tipo.icone(), tipo.par()) },
             fim = {
@@ -257,6 +268,30 @@ private fun ItensDaRotina(
         )
     }
     Apoio(t(R.string.toque_em_um_item_para_mudar))
+}
+
+/** O que quase todo dia tem. Um toque abre o item já preenchido, e sobra escolher a hora. */
+@Composable
+private fun Sugestoes(itens: List<Rascunho>, aoEscolher: (String) -> Unit) {
+    val jaTem = itens.map { it.titulo() }
+    val comuns =
+        listOf(
+                t(R.string.acordar),
+                t(R.string.cafe_da_manha),
+                t(R.string.almoco),
+                t(R.string.academia),
+                t(R.string.estudar),
+                t(R.string.jantar),
+                t(R.string.dormir),
+            )
+            .filter { it !in jaTem }
+    if (comuns.isEmpty()) return
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        comuns.forEach { nome -> AssistChip({ aoEscolher(nome) }, { Text(nome) }) }
+    }
 }
 
 /** Escreve, confirma e já escreve o próximo. Fica acima da lista para não sair do lugar. */

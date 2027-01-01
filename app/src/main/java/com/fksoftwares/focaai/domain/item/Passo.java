@@ -12,6 +12,7 @@ public enum Passo {
   INSISTENCIA,
   NA_BARRA,
   ULTIMA_CHANCE,
+  DIA_SEGUINTE,
   QUANDO,
   O_QUE_PEGOU,
   AJUDA_GRANDE,
@@ -31,6 +32,7 @@ public enum Passo {
     return this == PERGUNTA
         || this == INSISTENCIA
         || this == NA_BARRA
-        || this == ULTIMA_CHANCE;
+        || this == ULTIMA_CHANCE
+        || this == DIA_SEGUINTE;
   }
 }

@@ -22,16 +22,19 @@ import com.fksoftwares.focaai.domain.aviso.Aviso
 import com.fksoftwares.focaai.domain.aviso.Intensidade
 import com.fksoftwares.focaai.domain.aviso.TipoDeAviso
 import com.fksoftwares.focaai.domain.decisao.Fase
+import com.fksoftwares.focaai.domain.historico.Periodo
 import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.regra.Momento
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
+import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
-import com.fksoftwares.focaai.domain.shared.Virada
+import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -120,7 +123,7 @@ class FluxoTest {
 
     /** Um lembrete de hoje, criado direto nos casos de uso, e o aviso que ele geraria. */
     private fun lembrete(passo: Passo, intensidade: Intensidade): Aviso {
-        val hoje = Virada.dia(LocalDateTime.now())
+        val hoje = LocalDate.now()
         val id =
             casos()
                 .itens
@@ -220,12 +223,20 @@ class FluxoTest {
         esperar("Demonstração")
     }
 
+    /** O botão muda de nome quando já existe alguma. */
+    private fun abrirRotinaNova() {
+        app.onNodeWithText("Rotinas").performClick()
+        val botao = hasText("Criar rotina") or hasText("Nova rotina")
+        app.waitUntil(20_000) {
+            app.onAllNodes(botao).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        app.onNode(botao).performScrollTo().performClick()
+    }
+
     @Test
     fun aRotinaJaNasceComOsItens() {
         comecar()
-        app.onNodeWithText("Rotinas").performClick()
-        esperar("Criar rotina")
-        app.onNodeWithText("Criar rotina").performClick()
+        abrirRotinaNova()
         esperar("Nome da rotina")
         app.onNodeWithText("Nome da rotina").performTextInput("Trabalho")
         app.onNodeWithText("Adicionar item e hora")
@@ -249,6 +260,83 @@ class FluxoTest {
         esperar("Editar rotina")
         app.onNodeWithText("Almoço").assertExists()
         duplicarParaSexta()
+    }
+
+    @Test
+    fun aSugestaoDeAcademiaJaVemComDuracao() {
+        comecar()
+        abrirRotinaNova()
+        tocar("Academia")
+        esperar("O que acontece nesse horário?")
+        app.onNodeWithText("Duração").performScrollTo().assertExists()
+        app.onNodeWithText("1h").assertExists()
+        fotografar("fluxo-rotina-academia")
+        app.onNodeWithText("Salvar").performClick()
+        esperar("Hábito, 1h")
+        semDefeitos()
+    }
+
+    @Test
+    fun aContaTemAlarmeComDiasEHoraQueAPessoaEscolhe() {
+        comecar()
+        app.onAllNodesWithText("Anotar").onFirst().performClick()
+        esperar("Escreva em uma frase")
+        app.onNodeWithText("Escreva em uma frase").performTextInput("Pagar internet")
+        fecharTeclado()
+        esperar("Avisar às")
+        app.onNodeWithText("Avisar às").performScrollTo().assertExists()
+        app.onNodeWithText("Alarme antes").performScrollTo().performClick()
+        esperar("2 dias antes")
+        app.onNodeWithText("2 dias antes").performClick()
+        semDefeitos()
+        fotografar("fluxo-conta-com-alarme")
+        app.onNodeWithText("Salvar").performClick()
+        app.waitUntil(20_000) { casos().itens.listar().any { it.titulo() == "Pagar internet" } }
+        val conta = casos().itens.listar().single { it.titulo() == "Pagar internet" }
+        assertEquals(1, conta.plano().antecedencia().notificacaoEmDias())
+        assertEquals(2, conta.plano().antecedencia().alarmeEmDias())
+    }
+
+    @Test
+    fun puxarHojeMostraOQueMudouPorFora() {
+        comecar()
+        casos().itens.listar().forEach { casos().itens.excluir(it.id()) }
+        casos()
+            .itens
+            .salvar(
+                null,
+                PlanoDeItem.de(TipoDeItem.TAREFA, Titulo("Separar as notas"))
+                    .quando(Quando.noDia(LocalDate.now())),
+            )
+        app.onNode(hasScrollToNodeAction()).performTouchInput { swipeDown() }
+        esperar("Separar as notas")
+    }
+
+    @Test
+    fun marcarFeriadoPerguntaSeODiaMuda() {
+        comecar()
+        val hoje = LocalDate.now()
+        val expediente =
+            casos()
+                .rotinas
+                .salvar(null, Titulo("Expediente"), Recorrencia.diaria(), listOf())
+        app.onNodeWithText("Agenda").performClick()
+        esperar("Marcar como feriado")
+        app.onNodeWithText("Marcar como feriado").performClick()
+        tocar("Sim")
+        esperar("Expediente")
+        app.onNodeWithContentDescription("Expediente").performScrollTo().performClick()
+        semDefeitos()
+        fotografar("fluxo-feriado")
+        app.onNodeWithText("Marcar como feriado").performClick()
+        esperar("Toque para mudar ou desmarcar")
+        assertTrue(casos().agenda.consultar(Periodo.dia(hoje)).single().feriado())
+        assertFalse(casos().rotinas.buscar(expediente).get().vale(hoje))
+        app.onNodeWithText("Toque para mudar ou desmarcar").performClick()
+        tocar("Não é mais feriado")
+        esperar("Marcar como feriado")
+        assertTrue(casos().rotinas.buscar(expediente).get().vale(hoje))
+        casos().rotinas.excluir(expediente)
     }
 
     private fun duplicarParaSexta() {
@@ -309,7 +397,7 @@ class FluxoTest {
         esperar("Como você quer trabalhar?")
         app.onNodeWithText("Pomodoro").performScrollTo().performClick()
         app.onNodeWithText("Começar agora").performClick()
-        esperar("Mudar a técnica")
+        esperar("Mudar o jeito de focar")
         assertEquals(MetodoDeFoco.POMODORO, casos().foco.atual().get().metodo())
         fotografar("fluxo-foco")
         casos().foco.descartar()
@@ -338,7 +426,11 @@ class FluxoTest {
         app.onNodeWithText("O que é?").performTextInput("Fone")
         app.onNodeWithText("Quanto custa?").performClick()
         esperar("Pronto")
-        listOf("8", "5", "00", "0").forEach { app.onNodeWithText(it).performClick() }
+        listOf("8" to "0,08", "5" to "0,85", "00" to "85,00", "0" to "850,00").forEach {
+            (tecla, valor) ->
+            app.onNodeWithText(tecla).performClick()
+            app.onAllNodesWithText("R$\u00A0$valor").onFirst().assertExists()
+        }
         app.onNodeWithText("Pronto").performClick()
         tocar("Continuar")
         esperar("Como você está agora?")
@@ -368,7 +460,7 @@ class FluxoTest {
         tocar("Reler os meus motivos aqui")
         esperar("O que você precisa agora?")
         app.onNodeWithText("Hoje").performClick()
-        esperar("Fone, R$\u00A0850")
+        esperar("Fone, R$\u00A0850,00")
         semDefeitos()
         fotografar("fluxo-calma-em-espera")
         assertEquals(Fase.EM_ESPERA, casos().decisoes.decisoes().first().fase())
@@ -543,7 +635,7 @@ class FluxoTest {
         tocar("Outro passo")
         esperar("Escrever só a primeira frase")
         tocar("Começar por 5 minutos")
-        esperar("Mudar a técnica")
+        esperar("Mudar o jeito de focar")
         assertEquals(MetodoDeFoco.INICIO_CURTO, casos().foco.atual().get().metodo())
         casos().foco.descartar()
     }

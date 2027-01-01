@@ -22,8 +22,8 @@ import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -70,7 +70,9 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
   }
 
   @Override
-  public Id salvar(Id id, PlanoDeItem plano) {
+  public Id salvar(Id id, PlanoDeItem escolhido) {
+    boolean comeca = id == null || escolhido.rotina().isPresent();
+    var plano = comeca ? escolhido.estreando(relogio.agora()) : escolhido;
     var item = id == null ? Item.novo(plano) : exigir(id);
     if (id != null) item.revisar(plano);
     itens.salvar(item);
@@ -96,12 +98,12 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     transacao.executar(
         () -> {
           var item = exigir(id);
-          var respondido = item.respondidoEm(dia).map(Virada::dia).orElse(dia);
+          var respondido = item.respondidoEm(dia).map(LocalDateTime::toLocalDate).orElse(dia);
           item.reabrir(dia);
           itens.salvar(item);
           historico.sobre(id).stream()
               .filter(registro -> resposta(registro.tipo()))
-              .filter(registro -> Virada.dia(registro.quando()).equals(respondido))
+              .filter(registro -> registro.quando().toLocalDate().equals(respondido))
               .forEach(registro -> historico.excluir(registro.id()));
         });
     avisos.programar();

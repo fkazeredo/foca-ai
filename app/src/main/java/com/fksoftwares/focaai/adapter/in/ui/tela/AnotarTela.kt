@@ -220,6 +220,7 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
         TipoDeItem.LEMBRETE -> Momento(rascunho, cadastro)
         TipoDeItem.HABITO -> {
             DiaEHora(rascunho, t(R.string.hora), horaOpcional = true)
+            Duracao(t(R.string.dura_quanto), rascunho)
             Nota(tipo, rascunho)
         }
         TipoDeItem.COMPROMISSO -> CamposDoCompromisso(rascunho)
@@ -229,6 +230,7 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
         }
         TipoDeItem.DATA_ESPECIAL -> {
             EscolhaDeDia(rascunho.diaAtual(), t(R.string.dia)) { if (it != null) rascunho.dia = it }
+            AvisarAs(rascunho, cadastro)
             Alternar(t(R.string.todo_ano), rascunho, Recorrencia.anual())
         }
         TipoDeItem.CONTA -> {
@@ -238,6 +240,7 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
             EscolhaDeDia(rascunho.diaAtual(), t(R.string.vence_em)) {
                 if (it != null) rascunho.dia = it
             }
+            AvisarAs(rascunho, cadastro)
             Alternar(t(R.string.todo_mes), rascunho, Recorrencia.mensal())
         }
         TipoDeItem.ESPERANDO -> {
@@ -245,6 +248,7 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
             EscolhaDeDia(rascunho.diaAtual(), t(R.string.lembrar_de_cobrar_em)) {
                 if (it != null) rascunho.dia = it
             }
+            AvisarAs(rascunho, cadastro)
         }
         TipoDeItem.REMEDIO,
         TipoDeItem.CUIDADO -> {
@@ -280,6 +284,13 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
         TipoDeItem.IDEIA -> {}
     }
 }
+
+/** Para o que tem um dia: a hora em que o app chama. */
+@Composable
+private fun AvisarAs(rascunho: Rascunho, cadastro: Cadastro) =
+    EscolhaDeHora(t(R.string.avisar_as), rascunho.horaAtual() ?: cadastro.ritmo.manha()) {
+        rascunho.hora = it
+    }
 
 /** O que só algumas tarefas usam. Já abre quando algo aqui dentro foi preenchido. */
 @Composable
@@ -539,6 +550,11 @@ private fun ComoChamar(
         return
     }
     val atual = rascunho.antecedenciaAtual(cadastro)
+    if (tipo.avisaComDias()) {
+        EscolhaDeDiasAntes(atual) { rascunho.antecedencia = it }
+        if (tipo == TipoDeItem.CONTA) Apoio(t(R.string.sem_resposta_o_alarme_toca_de))
+        return
+    }
     var padrao by remember { mutableStateOf(cadastro.antecedenciaPadrao) }
     EscolhaDeAntecedencia(atual) { rascunho.antecedencia = it }
     if (atual != padrao && tipo.antecedenciaInicial(atual) == atual)

@@ -43,6 +43,9 @@ com.fksoftwares.focaai
 - `Decisao` vai da espera até a pergunta "valeu a pena?". `Reflexao` guarda os fatos e as respostas, e `ParecerService` junta tudo aao `Contexto`: os `Termos` da regra, o limite do Modo Rua e o `Retrospecto`. As mesmas respostas dão sempre o mesmo `Parecer`. Um fato grave basta para "não agora".
 - `Regra` guarda os `Termos` de hoje e, se houver, os de amanhã: afrouxar só vale no dia seguinte. As regras de fábrica existem sem estar no banco e só são gravadas quando a pessoa muda uma delas.
 - `FreioService` recebe um `Impulso` e devolve uma `Freada`, com a saída que ainda existe. `SugestaoService` procura padrões nas `Ocorrencias`. Um impulso passa sempre por `AntesDeAgirPort`, venha da tela ou da notificação.
+- O dia é o do calendário. Só dentro de uma rotina a madrugada fecha o dia anterior: `PlanoDeItem.fechaODia` decide, e `Dia.deAgora` mantém em Hoje o que sobrou da noite até a manhã.
+- `PlanoDeItem.estreando` diz o primeiro dia do que é novo. Nada nasce no passado, e editar não muda o começo.
+- Um feriado é um dia marcado. `MarcarFeriadoPort` troca as rotinas daquele dia, e `Rotina.comoDeCostume` desfaz.
 - `Ritmo` junta as horas em que começam a manhã e a noite e o intervalo das perguntas. Ele vem das preferências.
 - `Fase` diz em que ponto a decisão está, e a ordem da enumeração é a de quem aparece primeiro em Hoje.
 - `PrimeiroPassoService` escolhe o passo de **Preciso de ajuda** pela etapa aberta ou pelo verbo do título, que `Vocabulario` reconhece.
@@ -54,11 +57,17 @@ com.fksoftwares.focaai
 
 `ProgramacaoDeAvisosService` calcula todos os próximos avisos a partir do estado atual. Cada mudança refaz a programação inteira. Na hora da entrega, a conta é refeita: se o plano mudou, o aviso antigo é descartado.
 
-`Antecedencia` guarda quantos minutos antes a notificação e o alarme chegam. Responder ao aviso antes marca o dia como combinado e dispensa o alarme antes. A hora escolhida não depende de nada disso: `ProgramacaoDeAvisosService` sempre a entrega com intensidade de alarme e nunca a adia por causa de um compromisso.
+`Antecedencia` guarda quanto tempo antes a notificação e o alarme chegam. Conta, data especial e esperando alguém contam em dias. Responder ao aviso antes marca o dia como combinado e dispensa o alarme antes. A hora escolhida não depende de nada disso: `ProgramacaoDeAvisosService` sempre a entrega com intensidade de alarme e nunca a adia por causa de um compromisso.
 
 `Chamadas` define quando procurar a pessoa e `ConversaService` define o que dizer e quais respostas oferecer em cada `Passo`. A notificação, o alarme e o cartão mostram a mesma conversa e devolvem a resposta para `ResponderAvisosPort`.
 
 Cada som de alarme tem um canal próprio, porque o Android não deixa mudar o som de um canal que já existe.
+
+## Dados
+
+O Room guarda tudo em `foca-itens.db`. Cada versão do banco tem a sua migração em `Migracoes`, e `BancoTest` abre um banco da versão anterior para conferir que nada se perde. `RetratoDoBanco` é o backup: o formato acompanha o banco e continua lendo os anteriores, com as mesmas correções.
+
+Toda gravação feita pela tela passa por `Ambiente.fazer`, que também recarrega Hoje.
 
 ## Textos e idiomas
 

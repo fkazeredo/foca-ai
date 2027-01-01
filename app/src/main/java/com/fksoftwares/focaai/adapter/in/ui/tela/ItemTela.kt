@@ -185,7 +185,12 @@ private fun Chamadas(item: ItemDoDia, ambiente: Ambiente) {
         Linha(
             explicacao(item.tipo(), chamada.passo()),
             fim = {
-                Text(chamada.quando().hora(), style = MaterialTheme.typography.labelLarge)
+                val quando = chamada.quando()
+                Text(
+                    if (quando.toLocalDate() == item.dia()) quando.hora()
+                    else t(R.string.dia_e_hora, quando.toLocalDate().curto(), quando.hora()),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             },
         )
     }
@@ -195,7 +200,7 @@ private fun Chamadas(item: ItemDoDia, ambiente: Ambiente) {
 @Composable
 private fun explicacao(tipo: TipoDeItem, passo: Passo): String =
     when (passo) {
-        Passo.VESPERA -> t(R.string.um_aviso_na_vespera)
+        Passo.VESPERA,
         Passo.NOTIFICACAO_ANTES -> t(R.string.notificacao_antes)
         Passo.ALARME_ANTES -> t(R.string.alarme_antes)
         Passo.PREPARAR -> t(R.string.hora_de_se_arrumar)
@@ -203,6 +208,7 @@ private fun explicacao(tipo: TipoDeItem, passo: Passo): String =
         Passo.ABERTURA ->
             if (tipo.tocaNaHora()) t(R.string.na_hora_com_notificacao_e_alarme)
             else t(R.string.notificacao)
+        Passo.DIA_SEGUINTE -> t(R.string.no_dia_seguinte_se_nao_houver)
         Passo.PERGUNTA ->
             if (tipo == TipoDeItem.ACORDAR) t(R.string.o_alarme_toca_de_novo)
             else t(R.string.pergunta_se_deu_certo)

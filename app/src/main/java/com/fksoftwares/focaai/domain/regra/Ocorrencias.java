@@ -2,7 +2,6 @@ package com.fksoftwares.focaai.domain.regra;
 
 import com.fksoftwares.focaai.domain.regra.Ocorrencia.Desfecho;
 import com.fksoftwares.focaai.domain.shared.Id;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -17,6 +16,7 @@ public final class Ocorrencias {
   /** Basta para as contas de uma regra: duas semanas inteiras e a atual. */
   public static final int DIAS_QUE_CONTAM = 30;
   private static final int VALIDADE_DA_ESPERA = 7;
+  private static final int HORAS_DA_MESMA_NOITE = 6;
 
   private final List<Ocorrencia> lista;
   private final LocalDateTime agora;
@@ -27,11 +27,10 @@ public final class Ocorrencias {
   }
 
   /**
-   * Que vez é esta. Adiar conta por item, em qualquer dia; o resto conta no dia. O que a pessoa
+   * Que vez é esta. Adiar conta por item, em qualquer dia; o resto conta no dia ou na noite. O que a pessoa
    * segurou não entra.
    */
   int vez(Impulso impulso) {
-    var hoje = Virada.dia(impulso.quando());
     long antes =
         lista.stream()
             .filter(vez -> vez.momento() == impulso.momento())
@@ -40,9 +39,15 @@ public final class Ocorrencias {
                 vez ->
                     impulso.momento() == Momento.ADIAR
                         ? vez.item().equals(impulso.item())
-                        : Virada.dia(vez.quando()).equals(hoje))
+                        : mesmaOcasiao(vez.quando(), impulso.quando()))
             .count();
     return (int) antes + 1;
+  }
+
+  /** A noite que passa da meia-noite continua sendo a mesma. */
+  private boolean mesmaOcasiao(LocalDateTime antes, LocalDateTime agora) {
+    return antes.toLocalDate().equals(agora.toLocalDate())
+        || antes.isAfter(agora.minusHours(HORAS_DA_MESMA_NOITE));
   }
 
   /** Já esperou o que tinha combinado para este mesmo item. */
@@ -67,7 +72,7 @@ public final class Ocorrencias {
   }
 
   LocalDate hoje() {
-    return Virada.dia(agora);
+    return agora.toLocalDate();
   }
 
   /** As exceções voltam na segunda e não se acumulam. */
@@ -85,7 +90,7 @@ public final class Ocorrencias {
     return lista.stream()
         .filter(
             vez ->
-                !Virada.dia(vez.quando()).isBefore(inicio)
-                    && Virada.dia(vez.quando()).isBefore(fim));
+                !vez.quando().toLocalDate().isBefore(inicio)
+                    && vez.quando().toLocalDate().isBefore(fim));
   }
 }

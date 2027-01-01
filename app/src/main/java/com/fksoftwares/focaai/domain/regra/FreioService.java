@@ -1,7 +1,6 @@
 package com.fksoftwares.focaai.domain.regra;
 
 import com.fksoftwares.focaai.domain.regra.Ocorrencia.Desfecho;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.util.Optional;
 
 /** Decide se uma regra entra na frente do impulso. No máximo uma, e nada quando não há motivo. */
@@ -36,7 +35,7 @@ public final class FreioService {
 
   private Termos termos(Regra regra, Impulso impulso) {
     return regra
-        .termos(Virada.dia(impulso.quando()))
+        .termos(impulso.quando().toLocalDate())
         .orElseThrow();
   }
 }

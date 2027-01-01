@@ -14,12 +14,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 6;
+  private static final int FORMATO = 7;
 
   /** O da versão 1.2, o mais antigo que ainda pode ser restaurado. */
   private static final int FORMATO_MAIS_ANTIGO = 2;
@@ -31,6 +32,7 @@ public final class RetratoDoBanco {
           "etapa",
           "rotina",
           "excecao",
+          "feriado",
           "distracao",
           "saida",
           "gasto",
@@ -76,10 +78,13 @@ public final class RetratoDoBanco {
               escrita.insert(
                   tabela, SQLiteDatabase.CONFLICT_ABORT, valores(linha.getAsJsonObject()));
           }
+          if (formato < FORMATO) Migracoes.corrigirDias(escrita, LocalDate.now());
         });
   }
 
   private void atualizar(JsonObject tabelas, int formato) {
+    tabelas.add("feriado", new JsonArray());
+    if (formato == 6) return;
     if (formato < 5) trazerDaVersao14(tabelas, formato);
     tabelas.add("regra", converterRegras(tabelas.getAsJsonArray("regra")));
     tabelas.add("ocorrencia", new JsonArray());

@@ -18,7 +18,6 @@ import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import com.fksoftwares.focaai.domain.shared.Titulo;
-import com.fksoftwares.focaai.domain.shared.Virada;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -136,7 +135,7 @@ public final class ConduzirFocoUseCase implements ConduzirFocoPort {
     transacao.executar(
         () -> {
           var distracao = exigirDistracao(id);
-          itens.salvar(distracao.virarTarefa(Virada.dia(relogio.agora())));
+          itens.salvar(distracao.virarTarefa(relogio.agora().toLocalDate()));
           distracoes.salvar(distracao);
         });
   }

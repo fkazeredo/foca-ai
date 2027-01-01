@@ -60,8 +60,8 @@ private val AlturaDaHora = 60.dp
 private val LarguraDaHora = 52.dp
 private val AlturaMinima = 30.dp
 
-/** Quatro da manhã do dia seguinte, quando o dia vira. */
-private const val HORA_DA_VIRADA = 28
+/** Até as 4:00 do dia seguinte, onde cabe uma rotina que termina de madrugada. */
+private const val FIM_DA_NOITE = 28
 
 /** Para a frente, o que vem; para trás, o que já foi feito. */
 @Composable
@@ -138,6 +138,8 @@ private fun VemAi(
         }
         if (tamanho == Tamanho.MES) item(key = "mes") { GradeDoMes(dias, dia) { dia = it } }
         else item(key = "semana") { FaixaDaSemana(dias, dia) { dia = it } }
+        if (tamanho != Tamanho.SEMANA && aberto != null)
+            item(key = "feriado") { LinhaDoFeriado(aberto, navegador) }
         if (tamanho == Tamanho.SEMANA) semana(dias, navegador)
         else if (aberto != null) diaAberto(aberto, tamanho, navegador)
     }
@@ -178,7 +180,10 @@ private fun LazyListScope.diaAberto(dia: Dia, tamanho: Tamanho, navegador: Naveg
 
 private fun LazyListScope.semana(dias: List<Dia>, navegador: Navegador) {
     dias.filter { it.itens().isNotEmpty() }.forEach { dia ->
-        item(key = "titulo-${dia.data()}") { Secao(dia.data().curto()) }
+        item(key = "titulo-${dia.data()}") {
+            val data = dia.data().curto()
+            Secao(if (dia.feriado()) t(R.string.x_feriado, data) else data)
+        }
         item(key = "dia-${dia.data()}") { ListaDoDia(dia, navegador) }
     }
     if (dias.isNotEmpty() && dias.all { it.itens().isEmpty() })
@@ -331,7 +336,7 @@ private fun LinhaDoTempo(dia: Dia, navegador: Navegador) {
     val primeira = minOf(8, doDia.minOfOrNull { it.hour } ?: 8)
     val base = dia.data().atTime(primeira, 0)
     val passaDaMeiaNoite = doDia.size < itens.size
-    val horas = (if (passaDaMeiaNoite) HORA_DA_VIRADA else 24) - primeira
+    val horas = (if (passaDaMeiaNoite) FIM_DA_NOITE else 24) - primeira
     val colunas = distribuir(itens)
     Box(
         Modifier.fillMaxWidth().alvo("agenda-dia").requiredHeight(AlturaDaHora * horas)

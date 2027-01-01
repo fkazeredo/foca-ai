@@ -12,6 +12,7 @@ public final class Interpretacao {
   private final String titulo;
   private final LocalDate data;
   private final LocalTime hora;
+  private final int minutos;
   private final List<String> itens;
 
   Interpretacao(
@@ -20,12 +21,14 @@ public final class Interpretacao {
       String titulo,
       LocalDate data,
       LocalTime hora,
+      int minutos,
       List<String> itens) {
     this.tipo = tipo;
     this.reconheceu = reconheceu;
     this.titulo = titulo;
     this.data = data;
     this.hora = hora;
+    this.minutos = minutos;
     this.itens = List.copyOf(itens);
   }
 
@@ -48,6 +51,11 @@ public final class Interpretacao {
 
   public Optional<LocalTime> hora() {
     return Optional.ofNullable(hora);
+  }
+
+  /** Quanto dura, pelo que foi escrito ou pelo que costuma durar. Zero quando não dá para saber. */
+  public int minutos() {
+    return minutos;
   }
 
   public List<String> itens() {

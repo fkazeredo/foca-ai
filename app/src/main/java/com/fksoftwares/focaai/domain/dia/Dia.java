@@ -4,12 +4,14 @@ import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Um dia montado: o que é só dele e o que as rotinas daquele dia trazem. */
 public final class Dia {
@@ -18,18 +20,60 @@ public final class Dia {
 
   private final LocalDate data;
   private final List<ItemDoDia> itens;
+  private final boolean feriado;
 
   public Dia(LocalDate data, List<Item> todos, Rotinas rotinas) {
-    this.data = data;
-    this.itens =
+    this(
+        data,
         todos.stream()
             .filter(item -> item.acontece(data, rotinas))
-            .map(item -> new ItemDoDia(item, data))
+            .map(item -> new ItemDoDia(item, data)),
+        false);
+  }
+
+  private Dia(LocalDate data, Stream<ItemDoDia> itens, boolean feriado) {
+    this.data = data;
+    this.feriado = feriado;
+    this.itens =
+        itens
             .sorted(
                 Comparator.comparing(
                         (ItemDoDia item) -> item.comeca().orElse(data.plusDays(2).atStartOfDay()))
                     .thenComparing(ItemDoDia.POR_RELEVANCIA))
             .collect(Collectors.toUnmodifiableList());
+  }
+
+  /**
+   * O dia de hoje com o que sobrou da noite: à 1:00, o dormir das 2:00 e o que ficou sem resposta
+   * às 23:00 ainda importam. De manhã, só entra o que é de hoje.
+   */
+  public static Dia deAgora(
+      LocalDateTime agora, List<Item> todos, Rotinas rotinas, LocalTime manha) {
+    var hoje = new Dia(agora.toLocalDate(), todos, rotinas);
+    if (!agora.toLocalTime().isBefore(manha)) return hoje;
+    var ontem = new Dia(hoje.data.minusDays(1), todos, rotinas);
+    return new Dia(
+        hoje.data,
+        Stream.concat(
+            ontem.itens.stream().filter(item -> ontem.sobrou(item, agora)), hoje.itens.stream()),
+        false);
+  }
+
+  private boolean sobrou(ItemDoDia item, LocalDateTime agora) {
+    if (!item.aberto())
+      return item.item().plano().repete()
+          && item.respondidoEm().map(LocalDateTime::toLocalDate)
+              .equals(Optional.of(agora.toLocalDate()));
+    return item.comeca().isPresent() && (!passou(item, agora) || item.tipo().pedeResposta());
+  }
+
+  public Dia sendoFeriado(boolean sim) {
+    return new Dia(data, itens.stream(), sim);
+  }
+
+  /** A pessoa marcou o dia como feriado ou folga. */
+  public boolean feriado() {
+    return feriado;
   }
 
   public LocalDate data() {
@@ -38,6 +82,10 @@ public final class Dia {
 
   public List<ItemDoDia> itens() {
     return itens;
+  }
+
+  public boolean tem(Item item) {
+    return itens.stream().anyMatch(outro -> outro.id().equals(item.id()));
   }
 
   public List<ItemDoDia> feitos() {

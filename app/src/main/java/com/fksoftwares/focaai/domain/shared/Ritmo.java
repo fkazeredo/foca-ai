@@ -20,7 +20,7 @@ public final class Ritmo {
    * @param vezes quantas vezes perguntar depois da hora
    */
   public Ritmo(LocalTime manha, LocalTime noite, int intervalo, int vezes) {
-    exigir(!manha.isBefore(Virada.HORA) && manha.isBefore(noite), Frase.ERRO_MANHA_E_NOITE);
+    exigir(!Madrugada.contem(manha) && manha.isBefore(noite), Frase.ERRO_MANHA_E_NOITE);
     exigir(intervalo >= 5 && intervalo <= 60, Frase.ERRO_INTERVALO_DAS_PERGUNTAS);
     exigir(vezes >= 1 && vezes <= MAXIMO_DE_VEZES, Frase.ERRO_INTERVALO_DAS_PERGUNTAS);
     this.manha = Objects.requireNonNull(manha);

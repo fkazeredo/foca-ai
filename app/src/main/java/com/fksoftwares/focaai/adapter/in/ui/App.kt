@@ -160,6 +160,7 @@ private fun Tela(
         "regras" -> RegrasTela(ambiente, navegador)
         "regra" -> RegraTela(ambiente, navegador, id)
         "freio" -> ChegadaDoAviso(ambiente, navegador, argumentos)
+        "feriado" -> FeriadoTela(ambiente, navegador, LocalDate.parse(id!!))
         "reorganizar" -> ReorganizarTela(ambiente, navegador)
         "diario" -> DiarioTela(ambiente, navegador)
         "ajustes" -> AjustesTela(ambiente, navegador, id)

@@ -1,16 +1,20 @@
 package com.fksoftwares.focaai.domain.item;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** Sugere tipo, dia e hora a partir do que foi escrito, por palavras conhecidas. */
 public final class InterpretacaoService {
   private static final Pattern LISTA = Pattern.compile("^([^:\\d]{2,30}):\\s*(\\S.*)$");
+
+  private static final int UM_DIA = 24 * 60;
 
   private final Vocabulario vocabulario;
 
@@ -23,17 +27,44 @@ public final class InterpretacaoService {
     var lista = LISTA.matcher(limpo);
     if (lista.matches())
       return new Interpretacao(
-          TipoDeItem.LISTA, true, maiuscula(lista.group(1)), null, null, separar(lista.group(2)));
-    var hora = hora(limpo);
+          TipoDeItem.LISTA, true, maiuscula(lista.group(1)), null, null, 0, separar(lista.group(2)));
+    var periodo = vocabulario.periodo().matcher(limpo);
+    if (periodo.find()) {
+      var de = hora(periodo.group(1), periodo.group(2), periodo.group(3));
+      var ate = hora(periodo.group(4), periodo.group(5), periodo.group(6));
+      if (de != null && ate != null && !de.equals(ate))
+        return entender(periodo.replaceFirst(""), hoje, de, entre(de, ate));
+    }
+    var duracao = vocabulario.duracao().matcher(limpo);
+    if (!duracao.find()) return entender(limpo, hoje, null, 0);
+    return entender(duracao.replaceFirst(""), hoje, null, minutos(duracao));
+  }
+
+  private Interpretacao entender(String texto, LocalDate hoje, LocalTime comeca, int minutos) {
+    var limpo = texto.trim();
+    var hora = comeca == null ? hora(limpo) : comeca;
     var data = data(limpo, hoje);
     var tipo = vocabulario.tipo(limpo);
     return new Interpretacao(
         tipo.orElse(TipoDeItem.TAREFA),
         tipo.isPresent(),
-        titulo(limpo, hora, data),
+        titulo(limpo, comeca == null ? hora : null, data),
         data,
         hora,
+        minutos == 0 ? vocabulario.duracaoComum(limpo) : minutos,
         List.of());
+  }
+
+  private int minutos(Matcher duracao) {
+    if (duracao.group(3) != null) return Integer.parseInt(duracao.group(3));
+    int horas = Integer.parseInt(duracao.group(1));
+    return horas * 60 + (duracao.group(2) == null ? 0 : Integer.parseInt(duracao.group(2)));
+  }
+
+  /** Um período que passa da meia-noite termina no dia seguinte. */
+  private int entre(LocalTime de, LocalTime ate) {
+    int minutos = (int) Duration.between(de, ate).toMinutes();
+    return minutos < 0 ? minutos + UM_DIA : minutos;
   }
 
   private List<String> separar(String itens) {
@@ -47,8 +78,13 @@ public final class InterpretacaoService {
   private LocalTime hora(String texto) {
     var achada = vocabulario.hora().matcher(texto);
     if (!achada.find()) return null;
-    int horas = Integer.parseInt(achada.group(1));
-    var minutos = achada.group(2) == null ? achada.group(3) : achada.group(2);
+    return hora(achada.group(1), achada.group(2), achada.group(3));
+  }
+
+  /** Os minutos vêm depois do "h" ou depois dos dois pontos. */
+  private LocalTime hora(String hora, String depoisDoH, String depoisDosPontos) {
+    int horas = Integer.parseInt(hora);
+    var minutos = depoisDoH == null ? depoisDosPontos : depoisDoH;
     int minuto = minutos == null ? 0 : Integer.parseInt(minutos);
     return horas > 23 || minuto > 59 ? null : LocalTime.of(horas, minuto);
   }

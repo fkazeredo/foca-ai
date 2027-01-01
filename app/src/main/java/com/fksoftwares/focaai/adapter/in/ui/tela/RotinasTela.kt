@@ -17,7 +17,9 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Tudo
+import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.rotina.Rotina
+import com.fksoftwares.focaai.domain.shared.Madrugada
 import java.time.LocalTime
 import java.util.Optional
 
@@ -62,7 +64,7 @@ private fun LazyListScope.umaRotina(
     val itens =
         tudo.itens
             .filter { it.plano().rotina() == Optional.of(rotina.id()) }
-            .sortedBy { aPartirDas4(it.plano().quando().hora().orElse(null)) }
+            .sortedBy { ordemNaRotina(it.tipo(), it.plano().quando().hora().orElse(null)) }
     item(key = "rotina-${rotina.id()}") {
         Column(if (primeira) Modifier.alvo("rotina") else Modifier) {
             Cabecalho(rotina, tudo, ambiente, navegador)
@@ -70,7 +72,11 @@ private fun LazyListScope.umaRotina(
                 GrupoDeLinhas(itens) { item ->
                     Linha(
                         item.titulo(),
-                        detalhe = item.tipo().nome(),
+                        detalhe = detalheNaRotina(
+                            item.tipo(),
+                            item.plano().quando().hora().orElse(null),
+                            item.plano().detalhes().minutos(),
+                        ),
                         aoTocar = { navegador.ir("item/${item.id()}/${tudo.hoje}") },
                         inicio = { Selo(item.tipo().icone(), item.tipo().par()) },
                         fim = {
@@ -95,10 +101,26 @@ private fun LazyListScope.umaRotina(
     }
 }
 
-/** A madrugada vem no fim da lista, junto da noite a que pertence. */
-fun aPartirDas4(hora: LocalTime?) =
-    if (hora == null) Int.MAX_VALUE
-    else Math.floorMod(hora.toSecondOfDay() - 4 * 3600, 24 * 3600)
+/** O tipo, quanto dura e se já é depois da meia-noite: sem isso, 1:00 depois de 23:00 confunde. */
+@Composable
+fun detalheNaRotina(tipo: TipoDeItem, hora: LocalTime?, minutos: Int): String =
+    listOfNotNull(
+            tipo.nome(),
+            if (minutos > 0) duracao(minutos.toLong()) else null,
+            if (fechaODia(tipo, hora)) t(R.string.x_na_madrugada_seguinte) else null,
+        )
+        .joinToString(", ")
+
+private fun fechaODia(tipo: TipoDeItem, hora: LocalTime?) =
+    hora != null && tipo != TipoDeItem.ACORDAR && Madrugada.contem(hora)
+
+/** Na ordem em que o dia acontece: dormir à 1:00 é a última coisa, e não a primeira. */
+fun ordemNaRotina(tipo: TipoDeItem, hora: LocalTime?): Int =
+    when {
+        hora == null -> Int.MAX_VALUE
+        fechaODia(tipo, hora) -> hora.toSecondOfDay() + 24 * 3600
+        else -> hora.toSecondOfDay()
+    }
 
 @Composable
 private fun Cabecalho(

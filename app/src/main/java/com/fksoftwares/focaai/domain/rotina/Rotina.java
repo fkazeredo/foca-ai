@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.domain.rotina;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
@@ -39,6 +40,14 @@ public final class Rotina {
   public void ligarEm(LocalDate dia, boolean ligada) {
     if (ligada == previstaEm(dia)) excecoes.remove(dia);
     else excecoes.put(dia, ligada);
+  }
+
+  public void comoDeCostume(LocalDate dia) {
+    excecoes.remove(dia);
+  }
+
+  public boolean costumaValer(DayOfWeek dia) {
+    return dias.todoDia() || dias.dias().contains(dia);
   }
 
   public boolean desligadaEm(LocalDate dia) {

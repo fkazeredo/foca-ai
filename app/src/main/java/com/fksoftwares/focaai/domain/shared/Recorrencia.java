@@ -87,6 +87,11 @@ public final class Recorrencia {
     return tipo == Tipo.DIARIA;
   }
 
+  /** Todo dia ou em certos dias da semana. */
+  public boolean porDiaDaSemana() {
+    return tipo == Tipo.DIARIA || tipo == Tipo.SEMANAL;
+  }
+
   public boolean todoMes() {
     return tipo == Tipo.MENSAL;
   }

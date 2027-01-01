@@ -69,11 +69,10 @@ public final class Textos {
     return Locale.forLanguageTag(contexto.getString(R.string.idioma));
   }
 
-  /** Sem centavos quando o valor é redondo. */
+  /** Sempre com os centavos: o número não muda de forma enquanto a pessoa digita. */
   public static String dinheiro(Context contexto, Dinheiro valor) {
     var formato = NumberFormat.getCurrencyInstance(idioma(contexto));
     formato.setCurrency(Currency.getInstance(contexto.getString(R.string.moeda)));
-    if (valor.emCentavos() % 100 == 0) formato.setMaximumFractionDigits(0);
     return formato.format(valor.emCentavos() / 100.0);
   }
 }

@@ -6,7 +6,8 @@ import com.fksoftwares.focaai.domain.shared.Frase;
 
 /** Quantos minutos antes a notificação e o alarme chegam. Zero não avisa antes; a hora toca sempre. */
 public final class Antecedencia {
-  private static final int LIMITE = 720;
+  private static final int UM_DIA = 24 * 60;
+  private static final int LIMITE = 7 * UM_DIA;
   private static final Antecedencia PADRAO = new Antecedencia(10, 5);
   private static final Antecedencia NENHUMA = new Antecedencia(0, 0);
 
@@ -22,6 +23,18 @@ public final class Antecedencia {
 
   public static Antecedencia de(int notificacao, int alarme) {
     return new Antecedencia(notificacao, alarme);
+  }
+
+  public static Antecedencia emDias(int notificacao, int alarme) {
+    return new Antecedencia(notificacao * UM_DIA, alarme * UM_DIA);
+  }
+
+  public int notificacaoEmDias() {
+    return notificacao / UM_DIA;
+  }
+
+  public int alarmeEmDias() {
+    return alarme / UM_DIA;
   }
 
   public static Antecedencia padrao() {

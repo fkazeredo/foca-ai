@@ -7,6 +7,7 @@ import com.fksoftwares.focaai.domain.item.Vocabulario;
 public final class Portas {
   public ItemRepositoryPort itens;
   public RotinaRepositoryPort rotinas;
+  public FeriadoRepositoryPort feriados;
   public SessaoDeFocoRepositoryPort sessoes;
   public DistracaoRepositoryPort distracoes;
   public SaidaRepositoryPort saidas;
