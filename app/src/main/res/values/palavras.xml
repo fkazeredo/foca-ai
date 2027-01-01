@@ -11,7 +11,8 @@
     <string name="palavras_sono">"dormir|deitar|hora de dormir|ir para a cama"</string>
     <string name="palavras_lazer">"jogar|jogo|assistir|série|filme|parar de (?:jogar|assistir|ver)"</string>
     <string name="palavras_lista">"lista|mercado|mala"</string>
-    <string name="palavras_desejo">"quero (?:um|uma|comprar)|queria"</string>
+    <string name="palavras_desejo">"quero (?:comprar )?(?:um|uma|uns|umas)|quero comprar|queria(?: comprar)?(?: um| uma| uns| umas)?"</string>
+    <string name="palavras_comprar">"comprar(?: o| a| os| as| um| uma| uns| umas)?"</string>
     <string name="palavras_compromisso">"dentista|médic[oa]|consulta|exame|reunião|ensaio|show|aula|encontro|entrevista|voo"</string>
     <string name="palavras_marco">"começar o trabalho|expediente|fim do expediente"</string>
     <string name="palavras_refeicao">"almoço|almoçar|horário de almoço|hora d[oe] almoço|café da manhã|jantar|janta|ceia"</string>

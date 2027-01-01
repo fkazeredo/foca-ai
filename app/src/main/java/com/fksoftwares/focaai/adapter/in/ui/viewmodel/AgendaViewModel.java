@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.fksoftwares.focaai.application.port.in.Achado;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.Sobreposicao;
@@ -13,6 +14,7 @@ public final class AgendaViewModel {
   private final CasosDeUso casos;
   private final MutableLiveData<List<Dia>> dias = new MutableLiveData<>();
   private final MutableLiveData<List<Sobreposicao>> sobreposicoes = new MutableLiveData<>();
+  private final MutableLiveData<List<Achado>> achados = new MutableLiveData<>(List.of());
   private volatile Periodo aberto;
 
   AgendaViewModel(Ambiente ambiente, CasosDeUso casos) {
@@ -26,6 +28,14 @@ public final class AgendaViewModel {
 
   public LiveData<List<Sobreposicao>> sobreposicoes() {
     return sobreposicoes;
+  }
+
+  public LiveData<List<Achado>> achados() {
+    return achados;
+  }
+
+  public void procurar(String nome) {
+    ambiente.ler(() -> casos.agenda.procurar(nome), achados::postValue);
   }
 
   public void carregar(Periodo periodo) {

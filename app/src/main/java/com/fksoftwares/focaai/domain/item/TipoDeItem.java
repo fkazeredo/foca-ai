@@ -27,7 +27,6 @@ public enum TipoDeItem {
   REFEICAO(Grupo.CUIDAR),
   HIGIENE(Grupo.CUIDAR),
   LISTA(Grupo.PARA_DEPOIS),
-  DESEJO(Grupo.PARA_DEPOIS),
   IDEIA(Grupo.PARA_DEPOIS);
 
   /** O que se faz de novo e de novo. Cada um tem os seus campos, e o app chama do mesmo jeito. */
@@ -41,9 +40,9 @@ public enum TipoDeItem {
       EnumSet.of(
           COMPROMISSO, MARCO, REMEDIO, CUIDADO, ACORDAR, SONO, LAZER, PET, REFEICAO, HIGIENE);
   private static final Set<TipoDeItem> COM_DIA =
-      EnumSet.of(HABITO, ESTUDO, CASA, ACADEMIA, DATA_ESPECIAL, CONTA, ESPERANDO, DESEJO);
+      EnumSet.of(HABITO, ESTUDO, CASA, ACADEMIA, DATA_ESPECIAL, CONTA, ESPERANDO);
   private static final Set<TipoDeItem> FORA_DE_ROTINA =
-      EnumSet.of(DATA_ESPECIAL, CONTA, ESPERANDO, LISTA, DESEJO, IDEIA);
+      EnumSet.of(DATA_ESPECIAL, CONTA, ESPERANDO, LISTA, IDEIA);
 
   /** Têm um dia, e quem decide com quantos dias avisar é a pessoa. */
   private static final Set<TipoDeItem> COM_DIAS_DE_AVISO =
@@ -124,12 +123,12 @@ public enum TipoDeItem {
     return ocupaTempo() || this == REMEDIO || this == ACORDAR;
   }
 
-  /** Só fica anotado: não tem hora nem aviso. */
+  /** Só fica anotado: não tem hora nem aviso. Uma lista pode ter um dia, para aparecer nele. */
   public boolean ficaGuardado() {
     return GUARDADOS.contains(this);
   }
 
-  /** Na hora tocam a notificação e o alarme. Um desejo, uma lista ou uma ideia podem esperar. */
+  /** Na hora tocam a notificação e o alarme. Uma lista ou uma ideia podem esperar. */
   public boolean tocaNaHora() {
     return cabeEmRotina() || avisaComDias();
   }

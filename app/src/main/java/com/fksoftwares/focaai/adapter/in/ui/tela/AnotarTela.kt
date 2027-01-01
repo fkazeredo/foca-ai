@@ -15,12 +15,13 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -28,11 +29,14 @@ import androidx.compose.ui.unit.dp
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
+import com.fksoftwares.focaai.adapter.`in`.ui.tema.Par
+import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
 import com.fksoftwares.focaai.domain.item.Antecedencia
+import com.fksoftwares.focaai.domain.item.Compra
 import com.fksoftwares.focaai.domain.item.Detalhes
 import com.fksoftwares.focaai.domain.item.Grupo
 import com.fksoftwares.focaai.domain.item.Item
@@ -107,6 +111,9 @@ fun AnotarTela(
         cadastro,
         { nova -> ambiente.ajustes.mudar { it.comAntecedencia(nova) } },
         navegador::voltar,
+        aoDesejar =
+            if (editando == null) ({ navegador.trocar(rotaDoDesejo(rascunho.produto())) })
+            else null,
     ) {
         if (alcance != null)
             ambiente.item.editar(
@@ -122,7 +129,6 @@ fun AnotarTela(
                 envio,
                 editando?.let { Id.de(it) },
                 { rascunho.planos(cadastro) },
-                R.string.salvo,
                 navegador::voltar,
             )
     }
@@ -135,7 +141,14 @@ private const val ALCANCE = "alcance"
 fun rotaDeEdicao(item: ItemDoDia, alcance: Alcance) =
     "anotar/$ALCANCE/${item.id()}/${item.dia()}/$alcance"
 
-/** O formulário de um item. A tela de anotar e a da rotina usam o mesmo. */
+/** Uma vontade de comprar passa pelas perguntas, e não pelos itens do dia. */
+private fun rotaDoDesejo(produto: String) = "calma/nova/COMPRAR/${Uri.encode(produto)}"
+
+/**
+ * O formulário de um item. A tela de anotar e a da rotina usam o mesmo.
+ *
+ * @param aoDesejar nulo onde não cabe pensar em uma compra
+ */
 @Composable
 fun EditorDeItem(
     titulo: String,
@@ -144,6 +157,7 @@ fun EditorDeItem(
     cadastro: Cadastro,
     aoPadronizar: (Antecedencia) -> Unit,
     aoVoltar: () -> Unit,
+    aoDesejar: (() -> Unit)? = null,
     aoSalvar: () -> Unit,
 ) {
     var trocando by rememberSaveable { mutableStateOf(false) }
@@ -152,12 +166,17 @@ fun EditorDeItem(
     val escreveu = rascunho.texto.isNotBlank()
     val escolhendo = trocando || (!escreveu && rascunho.tipo == null)
     val naRotina = rascunho.rotina == NESTA_ROTINA
+    val compra = if (aoDesejar == null || escolhendo) Compra.NAO else rascunho.compra()
     BackHandler { if (trocando) trocando = false else aoVoltar() }
     PaginaInterna(
         titulo,
         { if (trocando) trocando = false else aoVoltar() },
         rodape = {
-            if (!escolhendo)
+            if (compra == Compra.DESEJO)
+                BotaoPrincipal(t(R.string.decidir_com_calma), Modifier.fillMaxWidth()) {
+                    aoDesejar?.invoke()
+                }
+            if (!escolhendo && compra == Compra.NAO)
                 BotaoPrincipal(
                     if (rascunho.faltaHora()) t(R.string.escolha_a_hora) else t(R.string.salvar),
                     Modifier.fillMaxWidth().alvo("salvar"),
@@ -179,13 +198,31 @@ fun EditorDeItem(
         }
         if (escolhendo) {
             if (!trocando) Apoio(t(R.string.escreva_e_o_tipo_aparece_sozinho))
-            Tipos(rascunho.tipo ?: tipo.takeIf { escreveu }, naRotina) {
+            Tipos(rascunho.tipo ?: tipo.takeIf { escreveu }, naRotina, aoDesejar) {
                 rascunho.tipo = it
                 trocando = false
             }
             return@PaginaInterna
         }
-        if (!rascunho.soEsteDia) TipoEscolhido(tipo) { trocando = true }
+        if (compra == Compra.PERGUNTAR) {
+            ReporOuDesejar({ rascunho.tipo = TipoDeItem.LEMBRETE }, { aoDesejar?.invoke() })
+            return@PaginaInterna
+        }
+        if (compra == Compra.DESEJO) {
+            TipoEscolhido(
+                Icons.Rounded.Savings,
+                cores.compra,
+                t(R.string.desejo),
+                t(R.string.tipo_desejo_explicado),
+            ) {
+                trocando = true
+            }
+            return@PaginaInterna
+        }
+        if (!rascunho.soEsteDia)
+            TipoEscolhido(tipo.icone(), tipo.par(), tipo.nome(), tipo.explicacao()) {
+                trocando = true
+            }
         CampoDeTexto(rascunho.descricao, t(R.string.descricao_opcional), linhas = 2) {
             rascunho.descricao = it
         }
@@ -196,26 +233,70 @@ fun EditorDeItem(
     }
 }
 
+/** "Comprar X" pode ser o pão que acabou ou uma vontade nova. Cada um tem o seu caminho. */
+@Composable
+private fun ReporOuDesejar(aoRepor: () -> Unit, aoDesejar: () -> Unit) {
+    Text(t(R.string.o_que_e_essa_compra), style = MaterialTheme.typography.titleMedium)
+    GrupoDeLinhas(
+        listOf(
+            Triple(
+                t(R.string.repor_algo_que_acabou),
+                t(R.string.vira_um_lembrete_com_hora_para),
+                aoRepor,
+            ),
+            Triple(
+                t(R.string.algo_novo),
+                t(R.string.passa_por_decidir_com_calma_e),
+                aoDesejar,
+            ),
+        )
+    ) { (nome, detalhe, aoTocar) ->
+        Linha(nome, detalhe = detalhe, aoTocar = aoTocar, fim = { Seta() })
+    }
+}
+
+/** O que dá para anotar: um tipo de item ou um desejo. */
+private class Alternativa(
+    val icone: ImageVector,
+    val par: Par,
+    val nome: String,
+    val escolhida: Boolean,
+    val aoTocar: () -> Unit,
+)
+
 @Composable
 private fun Tipos(
     escolhido: TipoDeItem?,
     naRotina: Boolean,
+    aoDesejar: (() -> Unit)?,
     aoEscolher: (TipoDeItem) -> Unit,
 ) {
     Grupo.entries.forEach { grupo ->
         val tipos = grupo.tipos().filter { !naRotina || it.cabeEmRotina() }
         if (tipos.isEmpty()) return@forEach
         Text(grupo.nome(), style = MaterialTheme.typography.titleSmall)
-        tipos.chunked(2).forEach { par ->
+        val blocos =
+            tipos.map { tipo ->
+                Alternativa(tipo.icone(), tipo.par(), tipo.nome(), tipo == escolhido) {
+                    aoEscolher(tipo)
+                }
+            }
+        val desejo =
+            if (grupo != Grupo.PARA_DEPOIS || aoDesejar == null) null
+            else
+                Alternativa(
+                    Icons.Rounded.Savings,
+                    cores.compra,
+                    t(R.string.desejo),
+                    false,
+                    aoDesejar,
+                )
+        (blocos + listOfNotNull(desejo)).chunked(2).forEach { par ->
             Row(
                 Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                par.forEach { tipo ->
-                    Bloco(tipo, tipo == escolhido, Modifier.weight(1f).fillMaxHeight()) {
-                        aoEscolher(tipo)
-                    }
-                }
+                par.forEach { Bloco(it, Modifier.weight(1f).fillMaxHeight()) }
                 if (par.size == 1) Spacer(Modifier.weight(1f))
             }
         }
@@ -223,36 +304,44 @@ private fun Tipos(
 }
 
 @Composable
-private fun Bloco(tipo: TipoDeItem, escolhido: Boolean, modifier: Modifier, aoTocar: () -> Unit) {
+private fun Bloco(alternativa: Alternativa, modifier: Modifier) {
     Surface(
-        aoTocar,
-        modifier.semantics { selected = escolhido },
+        alternativa.aoTocar,
+        modifier.semantics { selected = alternativa.escolhida },
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = if (escolhido) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        border =
+            if (alternativa.escolhida) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            else null,
     ) {
         Row(
             Modifier.heightIn(min = 64.dp).padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Selo(tipo.icone(), tipo.par())
-            Text(tipo.nome(), style = MaterialTheme.typography.titleSmall)
+            Selo(alternativa.icone, alternativa.par)
+            Text(alternativa.nome, style = MaterialTheme.typography.titleSmall)
         }
     }
 }
 
 @Composable
-private fun TipoEscolhido(tipo: TipoDeItem, aoTrocar: () -> Unit) {
+private fun TipoEscolhido(
+    icone: ImageVector,
+    par: Par,
+    nome: String,
+    explicacao: String,
+    aoTrocar: () -> Unit,
+) {
     Cartao(Modifier.alvo("tipo"), aoTocar = aoTrocar) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Selo(tipo.icone(), tipo.par())
+            Selo(icone, par)
             Column(Modifier.weight(1f)) {
-                Text(tipo.nome(), style = MaterialTheme.typography.titleMedium)
-                Apoio(tipo.explicacao())
+                Text(nome, style = MaterialTheme.typography.titleMedium)
+                Apoio(explicacao)
             }
             Icon(Icons.Rounded.ExpandMore, t(R.string.trocar_o_tipo))
         }
@@ -324,24 +413,12 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
         TipoDeItem.LISTA -> {
             Text(t(R.string.itens), style = MaterialTheme.typography.titleSmall)
             ListaDeEtapas(rascunho, t(R.string.adicionar_item))
-        }
-        TipoDeItem.DESEJO -> {
-            EscolhaDeValor(t(R.string.quanto_custa), rascunho.centavos, t(R.string.nao_sei)) {
-                rascunho.centavos = it
-            }
-            EscolhaEmLista(
-                Icons.Rounded.Update,
-                t(R.string.perguntar_de_novo),
-                listOf(
-                    Opcao(1, t(R.string.amanha)),
-                    Opcao(3, t(R.string.em_3_dias)),
-                    Opcao(7, t(R.string.em_1_semana)),
-                    Opcao(30, t(R.string.em_1_mes)),
-                ),
-                rascunho.esperar,
-            ) {
-                rascunho.esperar = it
-            }
+            EscolhaDeDia(
+                rascunho.diaDaLista(),
+                opcional = true,
+                aoEscolher = rascunho::escolherDiaDaLista,
+            )
+            Apoio(t(R.string.com_um_dia_ela_tambem_aparece))
         }
         TipoDeItem.IDEIA -> {}
     }
@@ -503,7 +580,7 @@ private fun Momento(rascunho: Rascunho, cadastro: Cadastro) {
                     t(R.string.amanha_sem_hora),
                     t(R.string.fica_em_hoje_amanha_sem_aviso),
                 ),
-                Opcao(SEM_DATA, t(R.string.sem_data), t(R.string.fica_em_tudo_ate_voce_escolher)),
+                Opcao(SEM_DATA, t(R.string.sem_data), t(R.string.fica_em_sem_data_em_hoje)),
             ),
         escolha,
     ) {

@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Support
-import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +49,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tela.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.application.port.`in`.Guardados.Parte
 import java.time.LocalDate
 
 /** O nome mais comprido da barra, para caber também com letra grande. */
@@ -64,10 +64,9 @@ private val Abas =
         Aba("rotinas", R.string.rotinas, Icons.Rounded.Repeat),
         Aba("apoio", R.string.apoio, Icons.Rounded.Support),
         Aba("relatorios", R.string.relatorios, Icons.Rounded.Insights),
-        Aba("tudo", R.string.tudo, Icons.Rounded.Widgets),
     )
 
-/** Quantas cabem na barra. As outras aparecem ao deslizar para o lado. */
+/** Com letra normal, todas cabem na barra. */
 private const val ABAS_A_VISTA = 5
 
 /** Barra de abas, botão de anotar e a tela atual. O tour usa esta mesma estrutura. */
@@ -75,7 +74,7 @@ private const val ABAS_A_VISTA = 5
 fun Estrutura(ambiente: Ambiente, navegador: Navegador, textoDoTour: String? = null) {
     val lugar = navegador.atual
     val recados = remember { SnackbarHostState() }
-    MostrarRecados(ambiente, recados)
+    MostrarRecados(ambiente, navegador, recados)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(recados) },
@@ -109,24 +108,37 @@ fun Estrutura(ambiente: Ambiente, navegador: Navegador, textoDoTour: String? = n
 }
 
 @Composable
-private fun MostrarRecados(ambiente: Ambiente, recados: SnackbarHostState) {
+private fun MostrarRecados(
+    ambiente: Ambiente,
+    navegador: Navegador,
+    recados: SnackbarHostState,
+) {
     val recado = ambiente.recado().observar()
     val contexto = LocalContext.current
     val desfazer = t(R.string.desfazer)
+    val ver = t(R.string.ver)
     LaunchedEffect(recado) {
         if (recado == null) return@LaunchedEffect
         val resposta =
             recados.showSnackbar(
                 recado.ler(contexto),
-                actionLabel = if (recado.desfazer() == null) null else desfazer,
+                actionLabel =
+                    when {
+                        recado.desfazer() != null -> desfazer
+                        recado.rota() != null -> ver
+                        else -> null
+                    },
                 duration = SnackbarDuration.Short,
             )
-        if (resposta == SnackbarResult.ActionPerformed) recado.desfazer().run()
+        if (resposta == SnackbarResult.ActionPerformed) {
+            recado.desfazer()?.run()
+            recado.rota()?.let(navegador::ir)
+        }
         ambiente.recadoVisto()
     }
 }
 
-/** Cinco abas à vista. Com letra grande, cada uma fica mais larga e a barra rola antes. */
+/** As cinco abas. Com letra grande, cada uma fica mais larga e a barra rola antes. */
 @Composable
 private fun BarraDeAbas(navegador: Navegador) {
     val rolagem = rememberScrollState()
@@ -169,7 +181,8 @@ private fun Tela(
     fun dia(indice: Int) = argumentos.getOrNull(indice)?.let(LocalDate::parse)
     when (lugar.nome) {
         "agenda" -> AgendaTela(ambiente, navegador, id)
-        "tudo" -> TudoTela(ambiente, navegador, id)
+        "procurar" -> ProcurarTela(ambiente, navegador)
+        "guardados" -> GuardadosTela(ambiente, navegador, Parte.valueOf(id!!))
         "rotinas" -> RotinasTela(ambiente, navegador)
         "rotina-form" ->
             RotinaForm(ambiente, navegador, id, duplicar = argumentos.getOrNull(1) == DUPLICAR)

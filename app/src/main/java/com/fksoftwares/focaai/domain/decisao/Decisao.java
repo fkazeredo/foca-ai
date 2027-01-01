@@ -23,6 +23,9 @@ public final class Decisao {
   /** Quantos dias uma pergunta fica em Hoje antes de se recolher. */
   private static final int DIAS_EM_HOJE = 3;
 
+  /** Quantos dias o app espera pela resposta de uma compra antes de encerrar o assunto. */
+  private static final int DIAS_PARA_RESPONDER = 7;
+
   private static final int DIAS_ATE_AVALIAR = 3;
   private static final int MINUTOS_DE_UM_DIA = 24 * 60;
   private static final LocalTime HORA_DE_AVALIAR = LocalTime.of(19, 0);
@@ -71,6 +74,7 @@ public final class Decisao {
   /** As mesmas perguntas outra vez, agora com o tempo que passou. */
   public void refletirDeNovo(Reflexao nova, LocalDateTime agora) {
     exigirAberta();
+    exigirQueTenhaEsperado(agora);
     diasEsperados = diasAte(agora);
     reflexao = Objects.requireNonNull(nova);
   }
@@ -91,12 +95,28 @@ public final class Decisao {
     return reflexao.dilema().caminho() == Caminho.RESPONDER && fase(agora) == Fase.EM_ESPERA;
   }
 
+  /** Uma compra espera pelo menos um dia. */
   public Registro esperar(int minutos, PlanoSeVoltar novoPlano, LocalDateTime agora) {
     exigirAberta();
+    exigir(!compra() || minutos >= EsperaDeCompra.UM_DIA, Frase.ERRO_ESPERA_CURTA);
     quando = agora.withSecond(0).withNano(0);
     voltarEm = quando.plusMinutes(minutos);
     plano = novoPlano;
     return registro(TipoDeRegistro.COMPRA_ADIADA, TipoDeRegistro.DECISAO_ADIADA);
+  }
+
+  /** Durante a espera dá para aumentar, e nunca para encurtar. */
+  public void esperarMais(int dias, LocalDateTime agora) {
+    exigir(compra() && fase(agora) == Fase.EM_ESPERA, Frase.ERRO_ESCOLHA_FEITA);
+    exigir(dias > 0, Frase.ERRO_ESPERA_CURTA);
+    voltarEm = voltarEm.plusDays(dias);
+  }
+
+  /** O fim da espera pergunta uma vez. Sem resposta em uma semana, a vontade passou. */
+  public Optional<Registro> deixarPassar(LocalDateTime agora) {
+    if (!compraSemResposta()) return Optional.empty();
+    var prazo = voltarEm.plusDays(DIAS_PARA_RESPONDER);
+    return agora.isBefore(prazo) ? Optional.empty() : Optional.of(naoFazer(prazo));
   }
 
   public Registro naoFazer(LocalDateTime agora) {
@@ -107,6 +127,7 @@ public final class Decisao {
 
   /** @param novaRazao por que fazer mesmo assim; pode ficar vazia quando faz sentido */
   public Registro fazer(String novaRazao, LocalDateTime agora) {
+    exigirQueTenhaEsperado(agora);
     encerrar(Escolha.FAZER, agora);
     razao = novaRazao.trim();
     voltarEm = agora.toLocalDate().plusDays(DIAS_ATE_AVALIAR).atTime(HORA_DE_AVALIAR);
@@ -141,9 +162,28 @@ public final class Decisao {
     return chegou && esperaAvaliacao() ? Fase.VALEU_A_PENA : Fase.GUARDADA;
   }
 
-  /** Sem resposta por alguns dias, a pergunta sai de Hoje e fica guardada em Apoio. */
+  /**
+   * Sem resposta por alguns dias, a pergunta sai de Hoje e fica guardada em Apoio. Uma compra só
+   * aparece quando a espera termina: ver o produto todo dia manteria a vontade acesa.
+   */
   public boolean apareceEmHoje(LocalDateTime agora) {
-    return fase(agora) != Fase.GUARDADA && agora.isBefore(voltarEm.plusDays(DIAS_EM_HOJE));
+    var fase = fase(agora);
+    return fase != Fase.GUARDADA
+        && !(compra() && fase == Fase.EM_ESPERA)
+        && agora.isBefore(voltarEm.plusDays(DIAS_EM_HOJE));
+  }
+
+  public boolean compra() {
+    return reflexao.dilema().caminho() == Caminho.COMPRAR;
+  }
+
+  /** Está esperando, ou a espera acabou e a pessoa ainda não respondeu. */
+  public boolean compraSemResposta() {
+    return compra() && escolha == Escolha.ESPERAR;
+  }
+
+  private void exigirQueTenhaEsperado(LocalDateTime agora) {
+    exigir(!compra() || fase(agora) != Fase.EM_ESPERA, Frase.ERRO_COMPRA_EM_ESPERA);
   }
 
   private void exigirAberta() {

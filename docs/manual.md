@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 2.2.1.
+Este manual descreve a versão 2.3.0.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -10,14 +10,11 @@ Para ler aqui no app, toque na engrenagem, no alto de qualquer aba, depois em **
 
 | Aba | O que mostra |
 | --- | --- |
-| Hoje | O que fazer agora, o que vem depois, o que falta confirmar, o remédio para comprar, os itens na mesma hora e a decisão que espera por você |
-| Agenda | **Próximos**, com dia, semana e mês, e **Histórico**, com o que já aconteceu |
+| Hoje | O que fazer agora, o que vem depois, o que falta confirmar, o remédio para comprar, os itens na mesma hora e a decisão que espera por você. Os botões **Listas**, **Ideias** e **Sem data** abrem o que não é de um dia |
+| Agenda | **Próximos**, com dia, semana e mês, e **Histórico**, com o que já aconteceu. A lupa acha qualquer item pelo nome |
 | Rotinas | O que se repete, com os dias em que vale e os itens de cada rotina |
 | Apoio | **O que você precisa agora?**, **Decidir com calma**, **Modo Rua**, suas regras e decisões anteriores |
 | Relatórios | O que estava planejado, o que foi feito e como isso mudou com o tempo |
-| Tudo | O que está em aberto, dividido por grupo e por tipo. Só aparecem os tipos que têm algo |
-
-**Tudo** fica ao lado das outras: deslize a barra de baixo para a esquerda.
 
 O botão **Anotar**, amarelo, no canto de baixo, está em todas as abas e serve para qualquer coisa nova.
 
@@ -51,8 +48,13 @@ O app reconhece dia, hora e tipo pelas palavras que você usa. Isso acontece no 
 | Acordar às 6h30 | Acordar, todo dia, às 6:30 |
 | Pagar internet | Conta |
 | Mercado: café, pão e leite | Lista com três itens |
-| Quero um fone novo | Desejo |
+| Quero um fone novo | Desejo, que passa por **Decidir com calma** |
+| Comprar um fone | O app pergunta: **Repor algo que acabou** ou **Algo novo** |
 | Enviar o orçamento | Tarefa |
+
+Em **Comprar**, repor é para o que faltou em casa, como pão ou pilha, e vira um lembrete. Algo novo é uma vontade, e vai para **Decidir com calma**. Para remédio, água e ração, o app não pergunta.
+
+Depois de salvar algo sem dia, um recado diz onde ele ficou, como **Guardado em Listas**. Toque em **Ver** para abrir.
 
 Almoço, academia e outros treinos já vêm com 1 hora. Café da manhã e jantar, com 30 minutos. Você muda em **Duração**.
 
@@ -88,8 +90,8 @@ Debaixo de uma hora entre 0:00 e 12:59 existe a caixa **De madrugada, no fim do 
 | Academia | Cuidar de mim | Treino | Dias, hora, duração, tempo para se arrumar, tempo até lá e o que levar |
 | Refeição | Cuidar de mim | Café, almoço, jantar ou lanche | Um ou mais horários e a duração |
 | Banho e higiene | Cuidar de mim | Banho, dentes e pele | Um ou mais horários e a duração |
-| Lista | Para depois | Itens para marcar | Os itens |
-| Desejo | Para depois | Algo para comprar que pode esperar | Quanto custa e quando perguntar de novo |
+| Lista | Para depois | Itens para marcar | Os itens e, se quiser, um dia |
+| Desejo | Para depois | Algo que você pensa em comprar | Abre **Decidir com calma**, com as perguntas e o tempo de espera |
 | Ideia | Para depois | Um registro para não esquecer | Só a descrição, se quiser |
 
 Alguns detalhes:
@@ -100,6 +102,7 @@ Alguns detalhes:
 - **Hábito** e **Estudo** têm um mínimo. **Mínimo** é o menor tamanho que você ainda considera feito, como "ler 1 página". Ele aparece no aviso.
 - **Remédio**, **Água, comida e pausa**, **Animal de estimação**, **Refeição** e **Banho e higiene** com mais de um horário viram um item para cada um.
 - O que se repete e é novo nunca começa no passado: se a hora de hoje já foi, começa na próxima vez.
+- **Lista** com um dia também aparece em **Hoje** naquele dia, em **Sem hora**. Ela não avisa e, se o dia passar, continua em **Listas**.
 - **Ideia** pode virar tarefa quando você quiser, na tela dela.
 
 ## O que vem primeiro
@@ -139,7 +142,7 @@ Tudo o que tem hora avisa três vezes:
 - Se você responde **Combinado** à notificação de antes, o alarme de antes não toca. O da hora toca sempre.
 - **Conta**, **Data especial** e **Esperando alguém** também têm notificação e alarme. Neles, você escolhe a hora em **Avisar às** e quanto antes cada um chega. Conta e Data especial começam com a notificação de 1 dia antes.
 - **Conta** sem resposta toca o alarme de novo no dia seguinte.
-- **Desejo** chega só como notificação, porque pode esperar. **Lista** e **Ideia** não avisam.
+- **Lista** e **Ideia** não avisam. Uma compra em espera avisa uma vez, no fim da espera.
 - Quando você pede para ser avisado em outro horário, só a hora nova toca.
 
 O alarme abre em tela cheia e toca até você responder ou parar o som. Parar o som não é responder: a notificação continua na barra.
@@ -188,7 +191,7 @@ As respostas estão na própria notificação. Quase sempre dá para resolver se
 | Acordar | Já levantei ou Mais 10 min | O alarme toca de novo a cada 5 minutos, por até 30 |
 | Água, comida e pausa e Hora de dormir | Já fiz ou mais tempo | Pergunta uma vez, 10 minutos depois |
 | Lazer | Toca para começar e, no fim da duração, para parar: Já parei ou Mais 10 min | Pergunta uma vez, 10 minutos depois da hora de parar |
-| Marco do dia e Desejo | Avisa | Não insiste |
+| Marco do dia | Avisa | Não insiste |
 
 **Agora não** pergunta quando avisar de novo. Se você já adiou antes, o app pergunta o que está impedindo e sugere um passo menor.
 
@@ -230,6 +233,14 @@ O dia aparece em uma linha do tempo: o que já passou, o que fazer agora e o que
 
 Deslize para o lado para mudar de dia. O título diz qual é: **Ontem**, **Hoje**, **Amanhã** e, depois, o dia da semana. Dá para ver até três semanas à frente. Tocar na aba **Hoje** volta para hoje.
 
+Abaixo do título de hoje ficam até três botões, com a quantidade de cada um. Eles não andam com a linha e só aparecem quando há algo guardado:
+
+| Botão | O que abre |
+| --- | --- |
+| Listas | As listas abertas, com ou sem dia. Os itens podem ser marcados ali mesmo |
+| Ideias | O que você anotou para não esquecer |
+| Sem data | O que ainda não tem dia, o que você tirou de um dia e o que anotou durante o foco |
+
 No meio da linha, o cartão azul mostra uma coisa só, nesta ordem:
 
 1. o foco que está correndo;
@@ -246,12 +257,12 @@ Na linha:
 
 Depois da linha:
 
-- **Sem hora:** o que é do dia, sem horário.
+- **Sem hora:** o que é do dia, sem horário. Com mais de cinco, **Ver todas** mostra o resto ali mesmo.
 - **Reorganizar o dia:** deixa você escolher o que vale no dia e a que horas. Em hoje, diz também quantos itens ficaram de outros dias.
 
 Acima da linha, só quando é o caso, ficam os avisos: o feriado, **Item repetido no dia**, **Itens na mesma hora** e **Itens muito perto**, uma decisão ou uma sugestão de regra, a rotina desligada hoje e o **Modo Rua**. Sem nenhum aviso, a tela já abre perto do cartão azul.
 
-A decisão vem uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. Responda ali mesmo ou toque nela para ver os seus motivos. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**. Quando não há decisão, pode aparecer ali uma sugestão de regra.
+A decisão vem uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou algo que você deixou para decidir depois. Uma compra só aparece quando a espera termina. Responda ali mesmo ou toque nela para ver os seus motivos. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**. Quando não há decisão, pode aparecer ali uma sugestão de regra.
 
 Toque no círculo para concluir. Toque de novo para reabrir. Toque no nome para abrir.
 
@@ -312,7 +323,7 @@ O que você resolve ali já vale em **Hoje** e na **Agenda**.
 
 Para avisar só do que importa:
 
-- Remédio, água, banho, animal de estimação, conta, data especial, desejo e o que espera alguém não entram: cabem no meio de qualquer coisa.
+- Remédio, água, banho, animal de estimação, conta, data especial e o que espera alguém não entram: cabem no meio de qualquer coisa.
 - Na mesma rotina, só aparece o que passa por cima do fim do outro. Itens seguidos, ou um dentro do outro, como o almoço no meio do expediente, são de propósito.
 - Tarefa, lembrete e refeição dentro de um marco com duração, como o expediente, também não entram.
 - O que você anotou para **depois de** um marco pode ficar perto dele.
@@ -336,6 +347,10 @@ Se um remédio for ficar sem lembrete, o app diz qual antes de você salvar.
 Em **Próximos**, o **Dia** mostra tudo em escala, com a duração de cada coisa. **Semana** e **Mês** servem para achar um dia. Se dois itens batem no dia aberto, o aviso aparece acima das horas.
 
 Em **Histórico**, ficam o tempo de foco, o que foi feito, iniciado, adiado, pulado e abandonado, cada registro com a hora. Com tempo registrado em pelo menos três dias, o app compara a duração estimada de uma tarefa com a real e sugere outra quando a diferença é grande. No menu, exporte em PDF ou planilha, ou abra **Diário e observações**.
+
+### Procurar
+
+Toque na lupa, no alto da **Agenda**, e escreva um pedaço do nome. Acento e maiúscula não fazem diferença. Aparece tudo o que você anotou com esse nome, de qualquer dia ou rotina. O que ainda vale vem primeiro, e o que já foi feito aparece riscado.
 
 ### Feriado ou folga
 
@@ -421,7 +436,7 @@ A técnica pode ser escolhida em quatro momentos:
 
 Durante o foco:
 
-- **Lembrou de outra coisa?** guarda uma anotação sem parar o tempo. Ela aparece em **Tudo**, no grupo **Fazer**.
+- **Lembrou de outra coisa?** guarda uma anotação sem parar o tempo. Ela aparece em **Hoje**, no botão **Sem data**, onde pode virar tarefa ou ser descartada.
 - As etapas da tarefa podem ser marcadas ali.
 - **Terminei** fecha o foco e conclui a tarefa.
 - O botão de parar pergunta onde você ficou. Essa frase aparece quando você voltar.
@@ -507,13 +522,36 @@ Um exemplo, com um fone de R$ 850 descoberto hoje, com outro que funciona, sem p
 
 ### O que dá para escolher
 
-- **Esperar até amanhã:** o app pergunta o que você vai fazer se a vontade voltar e guarda o plano com os seus motivos. No fim da espera, mostra tudo e pergunta se você ainda quer. Com uma regra sua, a espera segue o tempo dela. Uma resposta com prazo espera uma hora. O texto que você escreveu para responder alguém fica fechado até o fim da espera, e depois dá para copiar.
+- **Colocar em espera**, em uma compra: você escolhe o tempo. Veja **Compras em espera**.
+- **Esperar até amanhã**, nas outras: o app pergunta o que você vai fazer se a vontade voltar e guarda o plano com os seus motivos. No fim da espera, mostra tudo e pergunta se você ainda quer. Com uma regra sua, a espera segue o tempo dela. Uma resposta com prazo espera uma hora. O texto que você escreveu para responder alguém fica fechado até o fim da espera, e depois dá para copiar.
 - **Desistir:** entra no histórico como uma decisão tomada.
 - **Fazer mesmo assim:** se o app disse para esperar, ele pede o motivo por escrito. Se uma regra sua vale, ela aparece antes.
 
 Três dias depois de fazer, às 19:00, o app pergunta se valeu a pena. **Ainda não sei** repete a pergunta uma vez. Com três ou mais respostas, o seu histórico passa a aparecer no resultado.
 
 Quem responde **Não estou bem** não recebe mais perguntas. A tela oferece guardar a decisão para o dia seguinte, fazer uma pausa, ligar para alguém de confiança ou para o CVV, no 188.
+
+### Compras em espera
+
+O que você pensa em comprar não vira item do dia nem lista. Fica em espera, longe dos olhos, até a data que você escolher.
+
+1. Responda às perguntas e toque em **Colocar em espera**.
+2. Escolha o tempo: **1 dia**, **3 dias**, **7 dias**, **15 dias**, **1 mês**, **2 meses** ou **Outro prazo**, até 365 dias. O app marca uma sugestão pelo preço, e a escolha é sua. Se uma regra sua pede mais tempo, as opções começam no tempo dela.
+3. Diga o que você vai fazer se a vontade voltar antes.
+
+Durante a espera:
+
+- **Hoje** não mostra a compra. **Apoio** mostra só quantas há, em **Decisões**.
+- Dá para desistir ou tocar em **Esperar mais** quando quiser. Encurtar não dá.
+- Cabem três compras por vez. Para outra entrar, você escolhe qual das três deixa passar.
+
+No fim, o app pergunta uma vez se você ainda quer:
+
+- **Não quero mais** encerra, e a compra conta como uma que você deixou passar.
+- **Ainda quero** refaz as perguntas, agora com o tempo que passou. Dali você compra, espera de novo ou desiste.
+- Sem resposta em sete dias, o app entende que a vontade passou e encerra.
+
+Repor o que acabou, as listas e **Comprar remédio** não passam por aqui.
 
 ### De dentro de outro app
 
@@ -585,7 +623,7 @@ Mostra uma semana, um mês ou um ano, com setas para voltar e avançar. Os núme
 | Sono | A que horas você marcou que deitou e levantou, e a média dos dias em que anotou o sono no diário |
 | Humor e energia | O que você marcou no diário |
 | Foco e tempo | Tempo de foco, sessões, anotações feitas no meio e o tempo real perto do estimado |
-| Decisões e regras | Esperas, desistências, compras, gasto na rua, regras seguidas e exceções |
+| Decisões e regras | Esperas, decisões de não fazer, compras que você deixou passar, compras feitas e quantas valeram a pena, gasto na rua, regras seguidas e exceções |
 | Observações | O que você escreveu no diário |
 
 Como ler:
@@ -632,6 +670,12 @@ O widget mostra o próximo objetivo, com botões para anotar e para Decidir com 
 ## Vindo de outra versão
 
 Da 1.6.0 em diante, instale por cima: os seus dados continuam no app.
+
+Ao atualizar para a 2.3.0:
+
+- A aba **Tudo** deixa de existir. As listas, as ideias e o que está sem data ficam nos botões de **Hoje**. Para achar o resto pelo nome, use a lupa da **Agenda**.
+- Cada **Desejo** vira uma compra em espera, com a data que já tinha. Se você tem mais de três, todos continuam: o limite vale para os próximos.
+- Uma espera que já tinha terminado pergunta de novo, e os sete dias para responder contam da atualização.
 
 A 2.2.1 traz seis tipos novos: **Estudo**, **Rotinas de casa**, **Animal de estimação**, **Academia**, **Refeição** e **Banho e higiene**. O que você já anotou continua no tipo em que está. Para trocar, abra o item, toque no lápis e escolha outro tipo.
 

@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.Test;
 
 public class DecisaoTest {
@@ -100,7 +101,8 @@ public class DecisaoTest {
     var compra = responder(Caminho.COMPRAR, 850, PENSADO);
     var p = parecer.avaliar(compra, com(regra));
     assertEquals(Veredito.ESPERE, p.veredito());
-    assertEquals(3 * UM_DIA, p.minutosDeEspera());
+    assertEquals(3 * UM_DIA, p.minimoDeEspera());
+    assertEquals(7 * UM_DIA, p.minutosDeEspera());
     assertTrue(p.regra().isPresent());
     var depois = parecer.avaliar(compra, com(regra).tendoEsperado(3 * UM_DIA));
     assertEquals(Veredito.FAZ_SENTIDO, depois.veredito());
@@ -192,6 +194,51 @@ public class DecisaoTest {
     assertEquals(1, d.diasAte(fim));
     assertTrue(d.apareceEmHoje(fim.plusDays(2)));
     assertFalse(d.apareceEmHoje(fim.plusDays(3)));
+  }
+
+  @Test
+  public void quantoMaisCaroMaisTempoOAppSugere() {
+    var dias =
+        Stream.of(0, 90, 250, 850, 2500, 9000)
+            .map(reais -> parecer.avaliar(responder(Caminho.COMPRAR, reais, PENSADO), semNada()))
+            .peek(p -> assertEquals(UM_DIA, p.minimoDeEspera()))
+            .map(p -> p.minutosDeEspera() / UM_DIA)
+            .collect(Collectors.toList());
+    assertEquals(List.of(3, 1, 3, 7, 15, 30), dias);
+    assertTrue(EsperaDeCompra.DIAS.containsAll(dias));
+  }
+
+  @Test
+  public void aEsperaDeUmaCompraSoAumenta() {
+    var d = Decisao.sobre(responder(Caminho.COMPRAR, 850, IMPULSO), AGORA);
+    assertThrows(RegraVioladaException.class, () -> d.esperar(60, null, AGORA));
+    d.esperar(3 * UM_DIA, null, AGORA);
+    var amanha = AGORA.plusDays(1);
+    assertFalse(d.apareceEmHoje(amanha));
+    assertThrows(RegraVioladaException.class, () -> d.fazer("Quero", amanha));
+    assertThrows(RegraVioladaException.class, () -> d.refletirDeNovo(d.reflexao(), amanha));
+    assertThrows(RegraVioladaException.class, () -> d.esperarMais(-1, amanha));
+    d.esperarMais(15, amanha);
+    var fim = LocalDateTime.of(2027, 3, 19, 20, 15);
+    assertEquals(fim, d.voltarEm().orElseThrow());
+    assertTrue(d.apareceEmHoje(fim));
+    assertThrows(RegraVioladaException.class, () -> d.esperarMais(1, fim));
+    d.fazer("", fim);
+  }
+
+  @Test
+  public void semRespostaEmUmaSemanaAVontadePassou() {
+    var d = Decisao.sobre(responder(Caminho.COMPRAR, 850, IMPULSO), AGORA);
+    d.esperar(UM_DIA, null, AGORA);
+    var fim = d.voltarEm().orElseThrow();
+    assertTrue(d.deixarPassar(fim.plusDays(7).minusMinutes(1)).isEmpty());
+    var registro = d.deixarPassar(fim.plusDays(30)).orElseThrow();
+    assertEquals(TipoDeRegistro.COMPRA_DESCARTADA, registro.tipo());
+    assertEquals(fim.plusDays(7), registro.quando());
+    assertEquals(Decisao.Escolha.NAO_FAZER, d.escolha());
+    var resposta = Decisao.sobre(responder(Caminho.RESPONDER, 0, Alternativa.RAIVA), AGORA);
+    resposta.esperar(60, null, AGORA);
+    assertTrue(resposta.deixarPassar(AGORA.plusDays(30)).isEmpty());
   }
 
   @Test

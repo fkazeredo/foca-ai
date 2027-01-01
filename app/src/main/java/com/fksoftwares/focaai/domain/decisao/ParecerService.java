@@ -29,7 +29,8 @@ public final class ParecerService {
         veredito == Veredito.NAO_AGORA ? conclusao(reflexao) : null,
         contexto.regraAberta().map(Termos::texto).orElse(null),
         contexto.retrospecto.texto().orElse(null),
-        minutos(reflexao, contexto));
+        minutos(reflexao, contexto),
+        minimo(reflexao, contexto));
   }
 
   private List<Motivo> motivos(Reflexao reflexao, Contexto contexto) {
@@ -82,9 +83,22 @@ public final class ParecerService {
     }
   }
 
-  /** O que tem prazo espera uma hora; o resto, um dia ou o que a regra pedir. */
+  /**
+   * Uma compra espera conforme o preço; o que tem prazo, uma hora; o resto, um dia. Se a regra pedir
+   * mais, vale a regra.
+   */
   private int minutos(Reflexao reflexao, Contexto contexto) {
+    var dilema = reflexao.dilema();
+    if (dilema.caminho() == Caminho.COMPRAR)
+      return Math.max(EsperaDeCompra.sugeridaPara(dilema.valor()), minimo(reflexao, contexto));
     if (reflexao.tem(Alternativa.TEM_PRAZO)) return COM_PRAZO;
     return contexto.regraAberta().map(Termos::espera).orElse(UM_DIA);
+  }
+
+  /** Uma compra espera pelo menos um dia ou, se for mais, o que a regra da pessoa pede. */
+  public int minimo(Reflexao reflexao, Contexto contexto) {
+    if (reflexao.dilema().caminho() != Caminho.COMPRAR) return 0;
+    return Math.max(
+        EsperaDeCompra.UM_DIA, contexto.regraAberta().map(Termos::espera).orElse(0));
   }
 }

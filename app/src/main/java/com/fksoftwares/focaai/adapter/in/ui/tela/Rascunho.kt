@@ -5,6 +5,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
 import com.fksoftwares.focaai.domain.item.*
+import com.fksoftwares.focaai.domain.item.Compra
 import com.fksoftwares.focaai.domain.shared.Dinheiro
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.Madrugada
@@ -74,7 +75,6 @@ class Rascunho(private val vocabulario: Vocabulario) {
     var prioridade by mutableStateOf(Prioridade.NORMAL)
     var metodo by mutableStateOf<String?>(null)
     var centavos by mutableLongStateOf(0)
-    var esperar by mutableIntStateOf(1)
     var etapas by mutableStateOf<List<String>?>(null)
     var rotina by mutableStateOf<String?>(null)
     var antecedencia by mutableStateOf<Antecedencia?>(null)
@@ -97,6 +97,14 @@ class Rascunho(private val vocabulario: Vocabulario) {
         return if (rotina != null && !serve) TipoDeItem.LEMBRETE else lido.tipo()
     }
 
+    /** O que o texto diz sobre comprar. Escolher um tipo responde à dúvida. */
+    fun compra(): Compra =
+        if (id != null || duplicado || tipo != null || rotina != null) Compra.NAO
+        else entendido().compra()
+
+    /** O assunto de Decidir com calma, tirado do que já foi escrito. */
+    fun produto(): String = if (texto.isBlank()) "" else entendido().produto()
+
     /** Ao editar ou duplicar, o título fica como está; ao anotar, dia e hora saem dele. */
     fun titulo(): String =
         if ((id != null || duplicado) && tipoAtual() != TipoDeItem.LISTA) texto.trim()
@@ -112,6 +120,15 @@ class Rascunho(private val vocabulario: Vocabulario) {
                     if (tipoAtual() == TipoDeItem.ESPERANDO) LocalDate.now().plusDays(2)
                     else LocalDate.now()
                 )
+
+    /** Uma lista só tem dia se a pessoa quiser. Nele, ela também aparece em Hoje. */
+    fun diaDaLista(): LocalDate? =
+        if (quando == SEM_DATA) null else dia ?: entendido().data().orElse(null)
+
+    fun escolherDiaDaLista(novo: LocalDate?) {
+        dia = novo
+        quando = if (novo == null) SEM_DATA else ESCOLHER
+    }
 
     fun horaAtual(): LocalTime? = hora ?: entendido().hora().orElse(null)
 
@@ -219,7 +236,6 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 nenhum
                     .custando(Dinheiro.centavos(centavos))
                     .ate(if (repeticaoAtual() != NAO_REPETE) null else diaAtual())
-            TipoDeItem.DESEJO -> nenhum.custando(Dinheiro.centavos(centavos))
             TipoDeItem.HABITO,
             TipoDeItem.ESTUDO -> nenhum.durando(minutosAtuais()).anotando(nota)
             TipoDeItem.ACADEMIA ->
@@ -238,13 +254,9 @@ class Rascunho(private val vocabulario: Vocabulario) {
         if (rotina != null) return noDiaCom(hoje, hora)
         val repeticao = Recorrencia.de(repeticaoAtual())
         val manha = cadastro.ritmo.manha()
-        val noite = cadastro.ritmo.noite()
         return when (tipo) {
-            TipoDeItem.LISTA,
+            TipoDeItem.LISTA -> diaDaLista()?.let { Quando.noDia(it) } ?: Quando.semData()
             TipoDeItem.IDEIA -> Quando.semData()
-            TipoDeItem.DESEJO ->
-                if (esperar == 0) Quando.em(diaAtual(), hora ?: noite)
-                else Quando.em(LocalDate.now().plusDays(esperar.toLong()), noite)
             TipoDeItem.CONTA,
             TipoDeItem.COMPROMISSO,
             TipoDeItem.MARCO,
@@ -317,7 +329,6 @@ class Rascunho(private val vocabulario: Vocabulario) {
             prioridade.name,
             metodo,
             centavos,
-            esperar,
             etapas?.let { ArrayList(it) },
             rotina,
             antecedencia?.notificacao(),
@@ -354,7 +365,6 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 dia = plano.quando().dia().orElse(null)
                 hora = plano.quando().hora().orElse(null)
                 madrugada = plano.quando().madrugada().takeIf { it || cedo(hora) }
-                esperar = 0
                 quando =
                     plano.quando().depoisDe().map { DEPOIS_DE + it }.orElse(null)
                         ?: if (plano.quando().dia().isPresent) ESCOLHER else SEM_DATA
@@ -398,14 +408,13 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 prioridade = Prioridade.valueOf(v[13] as String)
                 metodo = v[14] as String?
                 centavos = v[15] as Long
-                esperar = v[16] as Int
-                etapas = v[17]?.let { textos(it) }
-                rotina = v[18] as String?
-                antecedencia = (v[19] as Int?)?.let { Antecedencia.de(it, v[20] as Int) }
-                descricao = v[21] as String
-                duplicado = v[22] as Boolean
-                madrugada = v[23] as Boolean?
-                soEsteDia = v[24] as Boolean
+                etapas = v[16]?.let { textos(it) }
+                rotina = v[17] as String?
+                antecedencia = (v[18] as Int?)?.let { Antecedencia.de(it, v[19] as Int) }
+                descricao = v[20] as String
+                duplicado = v[21] as Boolean
+                madrugada = v[22] as Boolean?
+                soEsteDia = v[23] as Boolean
             }
 
         private fun textos(salvo: Any?): List<String> =

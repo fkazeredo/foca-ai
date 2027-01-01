@@ -17,6 +17,8 @@ Este texto existe em dois arquivos, `AGENTS.md` e `CLAUDE.md`, e os dois são se
 - Tudo o que a pessoa faz, adia, pula ou abandona fica gravado, mesmo que nenhuma tela use ainda.
 - Relatório mostra fatos: sem nota, sem causa e sem zero no lugar de dado que falta. O que é pessoal só sai do app quando a pessoa marca.
 - Agenda e alarme são do próprio app. Nada lê nem escreve no calendário ou no relógio do aparelho.
+- Uma vontade de comprar passa por Decidir com calma e fica em espera. Nenhuma tela junta produtos, soma preços ou convida a comprar.
+- O que é guardado sem dia diz onde ficou e tem um caminho visível a partir de Hoje.
 - Notificações do Modo Rua não revelam o motivo.
 
 ## Código

@@ -171,9 +171,7 @@ public final class Item {
   public Registro concluir(LocalDate dia, LocalDateTime agora) {
     exigirAberto(dia);
     guardar(noDia(dia).respondido(Andamento.Estado.FEITO, agora));
-    var tipo =
-        tipo() == TipoDeItem.DESEJO ? TipoDeRegistro.COMPRA_FEITA : TipoDeRegistro.FEITO;
-    return registro(tipo, dia, agora).custando(plano(dia).detalhes().valor());
+    return registro(TipoDeRegistro.FEITO, dia, agora).custando(plano(dia).detalhes().valor());
   }
 
   public void reabrir(LocalDate dia) {
@@ -191,9 +189,7 @@ public final class Item {
   /** Desistir também é uma decisão, e entra no histórico. */
   public Registro soltar(LocalDateTime agora) {
     return registro(
-        tipo() == TipoDeItem.DESEJO
-            ? TipoDeRegistro.COMPRA_DESCARTADA
-            : TipoDeRegistro.ABANDONADO,
+        TipoDeRegistro.ABANDONADO,
         repete() ? agora.toLocalDate() : plano().quando().dia().orElse(agora.toLocalDate()),
         agora);
   }

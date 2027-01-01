@@ -77,7 +77,7 @@ private fun SemSessao(navegador: Navegador) {
     Text(t(R.string.nada_em_andamento), style = MaterialTheme.typography.headlineSmall)
     Apoio(t(R.string.o_foco_comeca_quando_voce_toca))
     BotaoPrincipal(t(R.string.ver_minhas_tarefas), Modifier.fillMaxWidth()) {
-        navegador.aba("tudo")
+        navegador.aba("hoje")
     }
 }
 

@@ -213,8 +213,8 @@ public class BancoTest {
     assertEquals(Dinheiro.reais(850), lida.reflexao().dilema().valor());
     assertEquals(PlanoSeVoltar.SAIR_DE_PERTO, lida.plano().orElseThrow());
     assertEquals(hoje.plusDays(1).atTime(10, 0), lida.voltarEm().orElseThrow());
-    lida.fazer("Preciso para o trabalho", hoje.atTime(11, 0));
-    lida.avaliar(Avaliacao.VALEU, hoje.plusDays(3).atTime(19, 0));
+    lida.fazer("Preciso para o trabalho", hoje.plusDays(1).atTime(11, 0));
+    lida.avaliar(Avaliacao.VALEU, hoje.plusDays(4).atTime(19, 0));
     repositorio.salvar(lida);
     assertEquals(Avaliacao.VALEU, repositorio.todas().get(0).avaliacao().orElseThrow());
   }
@@ -243,7 +243,7 @@ public class BancoTest {
     var antiga =
         retrato
             .tirar()
-            .replace("\"formato\":12", "\"formato\":5")
+            .replace("\"formato\":13", "\"formato\":5")
             .replace("\"ocorrencia\":[],", "")
             .replace(
                 "\"regra\":[]", "\"regra\":[{\"id\":\"antiga\",\"centavos\":5000,\"dias\":3}]");
@@ -294,7 +294,7 @@ public class BancoTest {
     var daA2 =
         retrato
             .tirar()
-            .replace("\"formato\":12", "\"formato\":9")
+            .replace("\"formato\":13", "\"formato\":9")
             .replace("\"titulo\":\"Vitamina\"", "\"titulo\":\"Vitamina\",\"quantidade\":0")
             .replace(
                 "\"remedio_em_falta\":[]",
@@ -511,6 +511,71 @@ public class BancoTest {
     contexto.deleteDatabase("atualizacao.db");
   }
 
+  private static void anotarDesejos(SupportSQLiteDatabase banco, LocalDate amanha) {
+    banco.execSQL(
+        DO_BANCO_11
+            + String.join(
+                ", ",
+                "('pedal', 'DESEJO', 'Pedal', '" + amanha + "', '19:00', 85000, 'Azul'" + RESTO,
+                "('cadeira', 'DESEJO', 'Cadeira', '2026-01-02', '19:00', 0, ''" + RESTO,
+                "('relogio', 'DESEJO', 'Relógio', '2026-01-02', '19:00', 9000, ''" + RESTO,
+                "('louca', 'TAREFA', 'Lavar a louça', NULL, NULL, 0, ''" + RESTO));
+    banco.execSQL(
+        "INSERT INTO andamento (item, dia, estado, respondidoEm, adiamentos, combinado) VALUES"
+            + " ('relogio', '1970-01-01', 'FEITO', '2026-01-03T10:00', 0, 0)");
+  }
+
+  private static final String DO_BANCO_11 =
+      "INSERT INTO item (id, tipo, titulo, dia, hora, centavos, descricao, recorrencia,"
+          + " notificacaoAntes, alarmeAntes, minutos, preparo, trajeto, nota, prioridade) VALUES ";
+
+  private static final String RESTO = ", 'NENHUMA', 0, 0, 0, 0, 0, '', 'NORMAL')";
+
+  private static void conferirDesejos(Banco banco, LocalDate amanha) {
+    var itens = new ItemRoomAdapter(banco).todos();
+    assertEquals(1, itens.size());
+    assertEquals("Lavar a louça", itens.get(0).titulo());
+    var decisoes = new DecisaoRoomAdapter(banco);
+    assertEquals(3, decisoes.todas().size());
+    var pedal = decisoes.buscar(Id.de("pedal")).orElseThrow();
+    assertEquals(amanha.atTime(19, 0), pedal.voltarEm().orElseThrow());
+    assertEquals(Dinheiro.reais(850), pedal.reflexao().dilema().valor());
+    assertEquals("Azul", pedal.reflexao().dilema().detalhe());
+    var agora = LocalDateTime.now();
+    assertEquals(Fase.EM_ESPERA, pedal.fase(agora));
+    var cadeira = decisoes.buscar(Id.de("cadeira")).orElseThrow();
+    assertEquals(Fase.FIM_DA_ESPERA, cadeira.fase(agora));
+    assertTrue(cadeira.deixarPassar(agora).isEmpty());
+    var relogio = decisoes.buscar(Id.de("relogio")).orElseThrow();
+    assertEquals(Decisao.Escolha.FAZER, relogio.escolha());
+    assertEquals(Fase.GUARDADA, relogio.fase(agora));
+  }
+
+  @Test
+  public void osDesejosViramComprasEmEsperaNaAtualizacao() {
+    Context contexto = ApplicationProvider.getApplicationContext();
+    contexto.deleteDatabase("atualizacao.db");
+    var amanha = LocalDate.now().plusDays(1);
+    var antes = Banco.abrir(contexto, "atualizacao.db");
+    var escrita = antes.getOpenHelper().getWritableDatabase();
+    anotarDesejos(escrita, amanha);
+    escrita.execSQL("PRAGMA user_version = 11");
+    antes.close();
+    var depois = Banco.abrir(contexto, "atualizacao.db");
+    conferirDesejos(depois, amanha);
+    depois.close();
+    contexto.deleteDatabase("atualizacao.db");
+  }
+
+  @Test
+  public void osDesejosDeUmBackupAnteriorTambemViramComprasEmEspera() {
+    var amanha = LocalDate.now().plusDays(1);
+    anotarDesejos(banco.getOpenHelper().getWritableDatabase(), amanha);
+    var retrato = new RetratoDoBanco(banco);
+    retrato.recolocar(retrato.tirar().replace("\"formato\":13", "\"formato\":12"));
+    conferirDesejos(banco, amanha);
+  }
+
   /** Até a versão 8, o item tinha uma coluna a mais. */
   private static void voltarAContarDoses(SupportSQLiteDatabase banco) {
     banco.execSQL("ALTER TABLE item ADD COLUMN `quantidade` INTEGER NOT NULL DEFAULT 0");
@@ -608,7 +673,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":12", "\"formato\":2")
+            .replace("\"formato\":13", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")

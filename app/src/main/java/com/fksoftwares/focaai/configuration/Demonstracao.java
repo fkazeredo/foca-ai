@@ -35,7 +35,8 @@ public final class Demonstracao {
     INICIO,
     ANOTADO,
     EM_FOCO,
-    COM_AVISOS
+    COM_AVISOS,
+    COM_GUARDADOS
   }
 
   /** @param anotacao o que a pessoa teria acabado de anotar */
@@ -47,6 +48,7 @@ public final class Demonstracao {
         null, plano(TipoDeItem.LEMBRETE, anotacao)
             .quando(Quando.em(hoje, LocalTime.of(18, 5)).depoisDe(marco(casos))));
     if (momento == Momento.COM_AVISOS) comAvisos(casos, hoje, idioma);
+    if (momento == Momento.COM_GUARDADOS) comGuardados(casos, idioma);
     if (momento == Momento.EM_FOCO) {
       var tarefa = casos.hoje.consultar().proximaAcao().orElseThrow().item();
       casos.foco.iniciar(
@@ -118,6 +120,19 @@ public final class Demonstracao {
         plano(TipoDeItem.COMPROMISSO, idioma.textos.ler(Texto.de(Frase.DEMO_COMPROMISSO_JUNTO)))
             .quando(Quando.em(hoje, LocalTime.of(14, 30)))
             .com(Detalhes.nenhum().durando(60)));
+  }
+
+  /** O que não é de um dia, para os botões de Hoje aparecerem. */
+  private static void comGuardados(CasosDeUso casos, Idioma idioma) {
+    Function<Frase, String> dizer = frase -> idioma.textos.ler(Texto.de(frase));
+    casos.itens.salvar(
+        null,
+        plano(TipoDeItem.LISTA, dizer.apply(Frase.DEMO_LISTA))
+            .comEtapas(
+                List.of(
+                    dizer.apply(Frase.DEMO_NA_LISTA_1), dizer.apply(Frase.DEMO_NA_LISTA_2))));
+    casos.itens.salvar(null, plano(TipoDeItem.IDEIA, dizer.apply(Frase.DEMO_IDEIA)));
+    casos.itens.salvar(null, plano(TipoDeItem.TAREFA, dizer.apply(Frase.DEMO_SEM_DATA)));
   }
 
   private static PlanoDeItem plano(TipoDeItem tipo, String titulo) {

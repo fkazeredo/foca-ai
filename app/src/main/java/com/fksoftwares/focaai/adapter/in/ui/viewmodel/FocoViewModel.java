@@ -143,7 +143,7 @@ public final class FocoViewModel {
         () -> casos.foco.anotar(texto),
         () -> {
           carregar();
-          ambiente.avisar(R.string.anotado_esta_em_tudo_na_parte);
+          ambiente.avisar(R.string.anotado_esta_em_sem_data_em);
         });
   }
 

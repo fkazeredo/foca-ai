@@ -2,6 +2,9 @@ package com.fksoftwares.focaai.domain.shared;
 
 import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
+import java.text.Normalizer;
+import java.util.Locale;
+
 public final class Titulo {
   public static final int LIMITE = 160;
   private final String texto;
@@ -19,6 +22,17 @@ public final class Titulo {
   /** A mesma coisa, mesmo com outra maiúscula ou um espaço a mais. */
   public boolean parecidoCom(Titulo outro) {
     return semEnfeites().equalsIgnoreCase(outro.semEnfeites());
+  }
+
+  /** "voo" acha "Vôo para Recife". */
+  public boolean tem(String pedaco) {
+    return semAcentos(texto).contains(semAcentos(pedaco.trim()));
+  }
+
+  private static String semAcentos(String texto) {
+    return Normalizer.normalize(texto, Normalizer.Form.NFD)
+        .replaceAll("\\p{M}", "")
+        .toLowerCase(Locale.ROOT);
   }
 
   private String semEnfeites() {

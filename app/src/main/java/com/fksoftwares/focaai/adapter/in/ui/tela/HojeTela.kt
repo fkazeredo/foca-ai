@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,19 +55,24 @@ private const val UMA_HORA = 60L
 fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
     LifecycleResumeEffect(ambiente) {
         ambiente.hoje.carregar()
+        ambiente.guardados.carregar()
         onPauseOrDispose {}
     }
     AtualizarComOTempo(ambiente)
     var adiando by remember { mutableStateOf<ItemDoDia?>(null) }
     val hoje = ambiente.hoje.estado().observar() ?: return
+    val guardados = ambiente.guardados.estado().observar()
     val dias = hoje.dias()
     val paginas =
         rememberPagerState(dias.indexOfFirst { it.data() == hoje.dia().data() }) { dias.size }
     PuxarParaAtualizar(ambiente.hoje::atualizar) {
         Column(Modifier.fillMaxSize()) {
             val aVista = dias[paginas.currentPage].data()
-            Box(Modifier.padding(start = Margem, end = Margem, top = 16.dp, bottom = 10.dp)) {
+            Column(Modifier.padding(start = Margem, end = Margem, top = 16.dp, bottom = 10.dp)) {
                 CabecalhoDeAba(aVista.titulo(), navegador, sobre = aVista.abaixoDoTitulo())
+                // O que está guardado não é de um dia: os botões são só de hoje.
+                if (guardados != null && aVista == hoje.dia().data())
+                    BotoesDoGuardado(guardados, navegador)
             }
             HorizontalPager(paginas, Modifier.weight(1f)) {
                 val dia = dias[it]
@@ -109,6 +115,7 @@ private fun DiaDeHoje(
     val semOutroHorario = hoje.remediosEmFalta().filter { hoje.horaDoRemedio(it).isEmpty }
     // Sem avisos no alto, a tela já abre perto do que fazer agora.
     val inicio = if (avisos.isEmpty()) maxOf(0, antes.size - 1) else 0
+    var todas by rememberSaveable { mutableStateOf(false) }
     Pagina(rememberLazyListState(inicio)) {
         if (avisos.isNotEmpty())
             item(key = "avisos") {
@@ -150,7 +157,7 @@ private fun DiaDeHoje(
                 )
             }
         }
-        semHora(hoje.semHora(), ambiente, navegador)
+        semHora(hoje.semHora(), todas, { todas = true }, ambiente, navegador)
         if (hoje.poucaEnergia())
             item(key = "pouca-energia") {
                 BotaoDeTexto(t(R.string.so_o_essencial_ate_amanha_mostrar)) {
@@ -168,6 +175,7 @@ private fun OutroDia(dia: Dia, hoje: Hoje, ambiente: Ambiente, navegador: Navega
     val passou = dia.data().isBefore(hoje.dia().data())
     val feriado = dia.feriado().orElse(null)
     val itens = dia.comHora()
+    var todas by rememberSaveable { mutableStateOf(false) }
     Pagina(rememberLazyListState()) {
         if (feriado != null)
             item(key = "feriado") {
@@ -197,7 +205,7 @@ private fun OutroDia(dia: Dia, hoje: Hoje, ambiente: Ambiente, navegador: Navega
                 )
             }
         }
-        semHora(dia.semHora(), ambiente, navegador)
+        semHora(dia.semHora(), todas, { todas = true }, ambiente, navegador)
         if (!passou)
             item(key = "reorganizar") {
                 Reorganizar(0, "reorganizar/${dia.data()}", navegador)
@@ -209,6 +217,8 @@ private fun chave(item: ItemDoDia) = "${item.id()}-${item.dia()}"
 
 private fun LazyListScope.semHora(
     itens: List<ItemDoDia>,
+    todas: Boolean,
+    aoVerTodas: () -> Unit,
     ambiente: Ambiente,
     navegador: Navegador,
 ) {
@@ -217,10 +227,11 @@ private fun LazyListScope.semHora(
         Secao(t(R.string.sem_hora), Modifier.padding(bottom = EntrePartes))
     }
     val abertos = itens.filter { it.aberto() }
-    val aVista = abertos.take(MAXIMO_SEM_HORA) + itens.filter { !it.aberto() }
+    val quantas = if (todas) abertos.size else MAXIMO_SEM_HORA
+    val aVista = abertos.take(quantas) + itens.filter { !it.aberto() }
     items(aVista, ::chave) { Momento(it, null, ambiente, navegador) }
-    if (abertos.size > MAXIMO_SEM_HORA)
-        item(key = "ver-todas") { BotaoDeTexto(t(R.string.ver_todas)) { navegador.aba("tudo") } }
+    if (abertos.size > quantas)
+        item(key = "ver-todas") { BotaoDeTexto(t(R.string.ver_todas), aoTocar = aoVerTodas) }
 }
 
 @Composable

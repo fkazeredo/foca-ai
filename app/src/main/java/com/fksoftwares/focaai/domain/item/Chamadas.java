@@ -47,7 +47,6 @@ final class Chamadas {
         chamar(Passo.ABERTURA, hora);
         chamar(Passo.PERGUNTA, noiteOuDepois(hora));
         break;
-      case DESEJO:
       case MARCO:
         chamar(Passo.ABERTURA, hora);
         break;

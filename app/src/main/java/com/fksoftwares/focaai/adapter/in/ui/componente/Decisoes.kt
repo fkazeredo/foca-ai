@@ -1,14 +1,20 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.componente
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.application.port.`in`.DecisaoEmPauta
 import com.fksoftwares.focaai.domain.decisao.Avaliacao
 import com.fksoftwares.focaai.domain.decisao.Caminho
 import com.fksoftwares.focaai.domain.decisao.Decisao
 import com.fksoftwares.focaai.domain.decisao.Dilema
+import com.fksoftwares.focaai.domain.decisao.EsperaDeCompra
 import com.fksoftwares.focaai.domain.decisao.Fase
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar
+import java.time.LocalDate
 
 @Composable
 fun Caminho.nome(): String =
@@ -95,4 +101,59 @@ fun DecisaoEmPauta.situacao(): String {
                 else -> t(R.string.voce_decidiu_fazer)
             }
     }
+}
+
+/** Durante a espera, o preço e o nome completo só manteriam a vontade acesa. */
+@Composable
+fun Decisao.resumo(): String {
+    val dilema = reflexao().dilema()
+    return if (compraSemResposta()) dilema.assunto().texto() else dilema.resumo()
+}
+
+@Composable
+private fun emDias(dias: Int): String =
+    when (dias) {
+        1 -> t(R.string.n_1_dia)
+        30 -> t(R.string.n_1_mes)
+        60 -> t(R.string.n_2_meses)
+        else -> t(R.string.x_dias, dias)
+    }
+
+/**
+ * Quanto tempo esperar, com o dia em que a pergunta volta.
+ *
+ * @param desde o dia em que a conta começa
+ * @param minimo o que a regra da pessoa pede, ou um dia
+ * @param sugerida a que o app recomenda, ou nula
+ */
+@Composable
+fun EscolhaDeEspera(
+    desde: LocalDate,
+    minimo: Int = 1,
+    sugerida: Int? = null,
+    aoEscolher: (Int) -> Unit,
+) {
+    var outro by rememberSaveable { mutableStateOf(false) }
+    val prontas = EsperaDeCompra.DIAS.filter { it >= minimo }
+    GrupoDeLinhas((prontas + minimo + listOfNotNull(sugerida)).distinct().sorted()) { dias ->
+        val volta = t(R.string.pergunta_de_novo_em_x, desde.plusDays(dias.toLong()).curto())
+        Linha(
+            emDias(dias),
+            detalhe = if (dias == sugerida) t(R.string.x_sugestao_pelo_preco, volta) else volta,
+            aoTocar = { aoEscolher(dias) },
+            fim = { Seta() },
+        )
+    }
+    BotaoDeTexto(t(R.string.outro_prazo)) { outro = true }
+    if (outro)
+        DialogoDeDias(
+            t(R.string.outro_prazo),
+            prontas,
+            minimo,
+            EsperaDeCompra.MAIOR_EM_DIAS,
+            { outro = false },
+        ) {
+            outro = false
+            aoEscolher(it)
+        }
 }

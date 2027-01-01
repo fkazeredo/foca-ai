@@ -18,7 +18,6 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Shower
 import androidx.compose.material.icons.rounded.SportsEsports
@@ -55,7 +54,6 @@ fun TipoDeItem.icone() =
         TipoDeItem.SONO -> Icons.Rounded.Bedtime
         TipoDeItem.LAZER -> Icons.Rounded.SportsEsports
         TipoDeItem.LISTA -> Icons.AutoMirrored.Rounded.FormatListBulleted
-        TipoDeItem.DESEJO -> Icons.Rounded.Savings
         TipoDeItem.IDEIA -> Icons.Rounded.Lightbulb
     }
 
@@ -102,7 +100,6 @@ fun TipoDeItem.nome(): String =
         TipoDeItem.SONO -> t(R.string.hora_de_dormir)
         TipoDeItem.LAZER -> t(R.string.lazer)
         TipoDeItem.LISTA -> t(R.string.lista)
-        TipoDeItem.DESEJO -> t(R.string.desejo)
         TipoDeItem.IDEIA -> t(R.string.ideia)
     }
 
@@ -129,7 +126,6 @@ fun TipoDeItem.explicacao(): String =
         TipoDeItem.SONO -> t(R.string.tipo_sono_explicado)
         TipoDeItem.LAZER -> t(R.string.tipo_lazer_explicado)
         TipoDeItem.LISTA -> t(R.string.tipo_lista_explicado)
-        TipoDeItem.DESEJO -> t(R.string.tipo_desejo_explicado)
         TipoDeItem.IDEIA -> t(R.string.tipo_ideia_explicado)
     }
 
@@ -147,7 +143,6 @@ fun TipoDeItem.verbo(): String =
         TipoDeItem.SONO -> t(R.string.ja_deitei)
         TipoDeItem.LAZER -> t(R.string.ja_parei)
         TipoDeItem.LISTA -> t(R.string.terminei_a_lista)
-        TipoDeItem.DESEJO -> t(R.string.decidi_comprar)
         TipoDeItem.IDEIA -> t(R.string.ja_usei)
         else -> t(R.string.ja_fiz)
     }

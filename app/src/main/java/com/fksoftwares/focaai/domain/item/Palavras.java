@@ -16,6 +16,7 @@ public enum Palavras {
   LAZER,
   LISTA,
   DESEJO,
+  COMPRAR,
   COMPROMISSO,
   MARCO,
   LEMBRETE,

@@ -28,7 +28,8 @@ public final class Ambiente extends ViewModel {
   public final DiaViewModel dia;
   public final RelatorioViewModel relatorio;
   public final SobreposicaoViewModel sobreposicoes;
-  public final TudoViewModel tudo;
+  public final GuardadosViewModel guardados;
+  public final RotinasViewModel rotinas;
   public final ItemViewModel item;
   public final FocoViewModel foco;
   public final CalmaViewModel calma;
@@ -48,7 +49,8 @@ public final class Ambiente extends ViewModel {
     dia = new DiaViewModel(this, casos);
     relatorio = new RelatorioViewModel(this, casos);
     sobreposicoes = new SobreposicaoViewModel(this, casos);
-    tudo = new TudoViewModel(this, casos);
+    guardados = new GuardadosViewModel(this, casos);
+    rotinas = new RotinasViewModel(this, casos);
     item = new ItemViewModel(this, casos);
     foco = new FocoViewModel(this, casos);
     calma = new CalmaViewModel(this, casos);
@@ -76,6 +78,11 @@ public final class Ambiente extends ViewModel {
     recado.postValue(Recado.de(desfazer, texto, argumentos));
   }
 
+  /** Diz onde o que foi anotado ficou, com o caminho para lá. */
+  void avisar(@StringRes int texto, String rota) {
+    recado.postValue(Recado.com(rota, texto));
+  }
+
   void recusar(RegraVioladaException recusa) {
     recado.postValue(Recado.recusa(recusa.motivo()));
   }
@@ -100,7 +107,8 @@ public final class Ambiente extends ViewModel {
           telaPrincipal.execute(aoConseguir);
           hoje.carregar();
           agenda.recarregar();
-          tudo.recarregar();
+          guardados.recarregar();
+          rotinas.recarregar();
         });
   }
 

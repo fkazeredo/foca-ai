@@ -37,10 +37,7 @@
     <string name="frase_feito">Feito</string>
     <string name="frase_em_10_min">Em 10 min</string>
     <string name="frase_em_30_min">Em 30 min</string>
-    <string name="frase_ainda_faz_sentido">Ainda faz sentido para você?</string>
-    <string name="frase_nao_quero_mais">Não quero mais</string>
     <string name="frase_esperar_mais">Esperar mais</string>
-    <string name="frase_decidi_comprar">Decidi comprar</string>
     <string name="frase_comecar">Começar</string>
     <string name="frase_me_ajuda">Preciso de ajuda</string>
     <string name="frase_ja_deu_o_primeiro_passo">Já deu o primeiro passo?</string>
@@ -367,6 +364,9 @@
     <string name="frase_erro_decisao_sumiu">Esta decisão não existe mais.</string>
     <string name="frase_erro_faltam_perguntas">Ainda há perguntas sem resposta.</string>
     <string name="frase_erro_escolha_feita">Esta decisão já foi tomada.</string>
+    <string name="frase_erro_espera_curta">Uma compra espera pelo menos um dia.</string>
+    <string name="frase_erro_compra_em_espera">Esta compra ainda está em espera.</string>
+    <string name="frase_erro_compras_demais">Já há %1$s compras em espera. Para esta entrar, uma precisa sair.</string>
     <string name="frase_erro_sem_avaliacao">Esta decisão não espera uma avaliação.</string>
     <string name="frase_erro_regra_repetida">Já existe uma regra para essa mesma situação.</string>
     <string name="frase_passo_abrir_conversa">Abrir a conversa com quem vai receber</string>
@@ -453,6 +453,11 @@
     <string name="frase_demo_compromisso_fora">Ensaio</string>
     <string name="frase_demo_compromisso_junto">Dentista</string>
     <string name="frase_demo_remedio">Vitamina</string>
+    <string name="frase_demo_lista">Mercado</string>
+    <string name="frase_demo_na_lista_1">Café</string>
+    <string name="frase_demo_na_lista_2">Pão</string>
+    <string name="frase_demo_ideia">Gravar um vídeo</string>
+    <string name="frase_demo_sem_data">Trocar a lâmpada</string>
     <string name="frase_demo_rotina">Trabalho</string>
     <string name="frase_demo_marco">Fim do expediente</string>
     <string name="frase_demo_feito">Enviar orçamento</string>
@@ -494,7 +499,9 @@
     <string name="frase_relatorio_estimado">Duração estimada: %1$s</string>
     <string name="frase_relatorio_esperas">Decisões em que você esperou</string>
     <string name="frase_relatorio_desistencias">Decisões de não fazer</string>
+    <string name="frase_relatorio_compras_que_passaram">Compras que você deixou passar</string>
     <string name="frase_relatorio_compras">Compras feitas</string>
+    <string name="frase_relatorio_compras_que_valeram">Compras que valeram a pena</string>
     <string name="frase_relatorio_gasto_na_rua">Gasto no Modo Rua</string>
     <string name="frase_relatorio_regras_seguidas">Regras seguidas</string>
     <string name="frase_relatorio_excecoes">Exceções abertas</string>

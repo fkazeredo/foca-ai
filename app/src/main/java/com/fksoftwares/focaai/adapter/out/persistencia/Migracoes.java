@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -105,6 +106,54 @@ final class Migracoes {
               "ALTER TABLE sobreposicao ADD COLUMN `juntos` INTEGER NOT NULL DEFAULT 0");
         }
       };
+
+  /** O tipo que só existiu até a 2.2. */
+  static final String DESEJO = "DESEJO";
+
+  /** O que a pessoa pensa em comprar deixou de ser um item e virou uma decisão em espera. */
+  static final Migration DE_11_PARA_12 =
+      new Migration(11, 12) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase banco) {
+          levarDesejos(banco, LocalDateTime.now());
+        }
+      };
+
+  /**
+   * Cada um volta a perguntar na data que já tinha. O identificador é o mesmo, para o histórico
+   * continuar ligado a ele. Serve para o banco aberto e para um backup do formato 12 ou anterior.
+   */
+  static void levarDesejos(SupportSQLiteDatabase banco, LocalDateTime instante) {
+    var agora = instante.withSecond(0).withNano(0).toString();
+    banco.execSQL(
+        "INSERT OR IGNORE INTO decisao (id, caminho, assunto, centavos, detalhe, respostas,"
+            + " escolha, quando, voltarEm, plano, razao, diasEsperados, avaliacao)"
+            + " SELECT i.id, 'COMPRAR', i.titulo, i.centavos, COALESCE(i.descricao, ''), '',"
+            + " CASE a.estado WHEN 'FEITO' THEN 'FAZER' WHEN 'PULADO' THEN 'NAO_FAZER'"
+            + " ELSE 'ESPERAR' END,"
+            + " COALESCE(a.respondidoEm, ?),"
+            + " CASE WHEN a.estado IN ('FEITO', 'PULADO') THEN NULL"
+            + " ELSE COALESCE(a.marcadoPara, i.dia || 'T' || COALESCE(i.hora, '19:00'), ?) END,"
+            + " NULL, '', 0, NULL"
+            + " FROM item i LEFT JOIN andamento a ON a.item = i.id AND a.dia = '"
+            + SEM_REPETICAO
+            + "' WHERE i.tipo = ?",
+        new Object[] {agora, agora, DESEJO});
+    var desejos = "(SELECT id FROM item WHERE tipo = '" + DESEJO + "')";
+    banco.execSQL("DELETE FROM andamento WHERE item IN " + desejos);
+    banco.execSQL("DELETE FROM etapa WHERE dono IN " + desejos);
+    banco.execSQL("DELETE FROM plano WHERE item IN " + desejos);
+    banco.execSQL("DELETE FROM item WHERE tipo = '" + DESEJO + "'");
+    perguntarDeNovo(banco, agora);
+  }
+
+  /** Uma compra sem resposta passou a se encerrar sozinha: a conta começa agora, e não antes. */
+  private static void perguntarDeNovo(SupportSQLiteDatabase banco, String agora) {
+    banco.execSQL(
+        "UPDATE decisao SET voltarEm = ? WHERE caminho = 'COMPRAR' AND escolha = 'ESPERAR'"
+            + " AND voltarEm < ?",
+        new Object[] {agora, agora});
+  }
 
   /** Só a 2.0.0 tinha estas tabelas. Quem vem de antes passa por aqui com elas vazias. */
   static void criarEstoque(SupportSQLiteDatabase banco) {

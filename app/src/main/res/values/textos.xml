@@ -45,6 +45,11 @@
         <item quantity="many">Restam %d exceções nesta semana.</item>
         <item quantity="other">Restam %d exceções nesta semana.</item>
     </plurals>
+    <plurals name="compras_em_espera">
+        <item quantity="one">%d compra em espera</item>
+        <item quantity="many">%d compras em espera</item>
+        <item quantity="other">%d compras em espera</item>
+    </plurals>
     <plurals name="regras_ligadas">
         <item quantity="one">%d regra ligada</item>
         <item quantity="many">%d regras ligadas</item>
@@ -55,7 +60,6 @@
     <string name="fechar">Fechar</string>
     <string name="hoje">Hoje</string>
     <string name="agenda">Agenda</string>
-    <string name="tudo">Tudo</string>
     <string name="rotinas">Rotinas</string>
     <string name="anotar">Anotar</string>
     <string name="desfazer">Desfazer</string>
@@ -133,7 +137,6 @@
     <string name="ja_deitei">Já deitei</string>
     <string name="ja_parei">Já parei</string>
     <string name="terminei_a_lista">Terminei a lista</string>
-    <string name="decidi_comprar">Decidi comprar</string>
     <string name="ja_usei">Já usei</string>
     <string name="ja_fiz">Já fiz</string>
     <string name="o_que_levar">O que levar</string>
@@ -202,10 +205,6 @@
     <string name="quero_dormir_as">Quero dormir às</string>
     <string name="itens">Itens</string>
     <string name="adicionar_item">Adicionar item</string>
-    <string name="perguntar_de_novo">Perguntar de novo</string>
-    <string name="em_3_dias">Em 3 dias</string>
-    <string name="em_1_semana">Em 1 semana</string>
-    <string name="em_1_mes">Em 1 mês</string>
     <string name="etapas">Etapas</string>
     <string name="adicionar_etapa">Adicionar etapa</string>
     <string name="prazo">Prazo</string>
@@ -309,6 +308,7 @@
     <string name="agora_nao">Agora não</string>
     <string name="ver_todas">Ver todas</string>
     <string name="esconder">Esconder</string>
+    <string name="ver">Ver</string>
     <string name="pulado_as_x">Pulado às %1$s</string>
     <string name="em_10_minutos">Em 10 minutos</string>
     <string name="em_30_minutos">Em 30 minutos</string>
@@ -390,10 +390,8 @@
     <string name="tempo_de_foco_o_que_foi">Tempo de foco, o que foi feito e o que foi adiado.</string>
     <string name="o_que_se_repete_fica_aqui">O que se repete fica aqui</string>
     <string name="cada_rotina_tem_seus_dias">Cada rotina tem seus dias</string>
-    <string name="comprar_cordas">Comprar cordas</string>
     <string name="avancar">Avançar</string>
     <string name="bloqueie_a_tela_o_aviso_toca">Bloqueie a tela. O aviso toca no próximo minuto.</string>
-    <string name="anotado_esta_em_tudo_na_parte">Anotado. Está em Tudo, na parte Fazer.</string>
     <string name="estimativa_atualizada">Estimativa atualizada</string>
     <string name="arquivo_salvo">Arquivo salvo</string>
     <string name="dia_alterado">Dia alterado</string>
@@ -454,7 +452,6 @@
     <string name="leva_quanto_tempo">Duração estimada</string>
     <string name="e_aqui">Sem trajeto</string>
     <string name="tempo_ate_la">Tempo de trajeto</string>
-    <string name="quanto_custa">Preço</string>
     <string name="sem_hora_o_app_nao_chama">Sem horário, não há avisos. Para receber avisos, escolha uma hora.</string>
     <string name="o_dia_mudou_o_plano_tambem">Ajustar o plano ao tempo que resta</string>
     <string name="tudo_junto_com_a_duracao_de">Todos os itens, com a duração de cada um.</string>
@@ -463,7 +460,6 @@
     <string name="cinco_minutos_ja_bastam">Cinco minutos bastam para começar</string>
     <string name="ou_escolha_pomodoro_flowtime_tempo_livre">Ou escolha Pomodoro, Flowtime, Livre ou Personalizado.</string>
     <string name="agora_e_com_voce">Fim da demonstração</string>
-    <string name="anote_aqui_e_continue_depois_ela">Anote aqui e continue. Depois, ela fica em Tudo.</string>
     <string name="ainda_da_para_gastar">Disponível</string>
     <string name="passou_em">Acima do limite</string>
     <string name="quanto_foi">Valor do gasto</string>
@@ -510,7 +506,6 @@
     <string name="fica_em_hoje_sem_aviso">Fica em Hoje, sem aviso.</string>
     <string name="amanha_sem_hora">Amanhã, sem hora</string>
     <string name="fica_em_hoje_amanha_sem_aviso">Fica em Hoje amanhã, sem aviso.</string>
-    <string name="fica_em_tudo_ate_voce_escolher">Fica em Tudo até você escolher um dia.</string>
     <string name="nenhuma">Nenhuma</string>
     <string name="dias">Dias</string>
     <string name="decisao_em_espera">Em espera. O app volta a perguntar na hora combinada.</string>
@@ -615,7 +610,6 @@
     <string name="criar_regra">Criar regra</string>
     <string name="editar_regra">Editar regra</string>
     <string name="qualquer_valor">Qualquer valor</string>
-    <string name="nada_aqui_ainda_o_que_cabe">Nada aqui ainda. O que cabe neste grupo:</string>
     <string name="decisao_adiada">Decisão adiada</string>
     <string name="decidiu_nao_fazer">Decidiu não fazer</string>
     <string name="decidiu_fazer">Decidiu fazer</string>
@@ -766,7 +760,6 @@
     <string name="cada_opcao_ja_faz_algo">Cada opção já faz algo</string>
     <string name="comecar_abre_o_foco_no_primeiro">Começar abre o foco no primeiro passo. Retomar volta para onde você parou.</string>
     <string name="antes_de_agir_por_impulso_2">Antes de agir por impulso</string>
-    <string name="diga_o_que_voce_esta_para">Diga o que você está para fazer. O app faz perguntas e mostra os fatos.</string>
     <string name="suas_regras_entram_na_frente">Suas regras entram na frente</string>
     <string name="algumas_ja_vem_ligadas_voce_muda">Algumas já vêm ligadas. Você muda, desliga ou cria outras.</string>
     <string name="ajustes_fica_no_topo">Ajustes fica no topo</string>
@@ -935,4 +928,43 @@
     <string name="juntar_os_avisos">Juntar os avisos</string>
     <string name="avisos_juntos">Avisos juntos</string>
     <string name="avisa_junto_com_x_quando_tocam">Avisa junto com %1$s, quando tocam na mesma hora.</string>
+    <string name="n_1_mes">1 mês</string>
+    <string name="n_2_meses">2 meses</string>
+    <string name="x_dias">%1$s dias</string>
+    <string name="pergunta_de_novo_em_x">Pergunta de novo em %1$s</string>
+    <string name="x_sugestao_pelo_preco">%1$s. Sugestão pelo preço</string>
+    <string name="outro_prazo">Outro prazo</string>
+    <string name="no_minimo_x">No mínimo %1$s</string>
+    <string name="o_que_e_essa_compra">O que é essa compra?</string>
+    <string name="repor_algo_que_acabou">Repor algo que acabou</string>
+    <string name="vira_um_lembrete_com_hora_para">Vira um lembrete, com hora para avisar.</string>
+    <string name="algo_novo">Algo novo</string>
+    <string name="passa_por_decidir_com_calma_e">Passa por Decidir com calma, e a compra espera.</string>
+    <string name="com_um_dia_ela_tambem_aparece">Com um dia, ela também aparece em Hoje nesse dia, sem avisar.</string>
+    <string name="fica_em_sem_data_em_hoje">Fica em Sem data, em Hoje, até você escolher um dia.</string>
+    <string name="voce_ja_tem_x_compras_em">Você já tem %1$s compras em espera</string>
+    <string name="para_esta_entrar_escolha_uma_para">Para esta entrar, escolha uma para deixar passar.</string>
+    <string name="colocar_em_espera">Colocar em espera</string>
+    <string name="nao_quero_mais">Não quero mais</string>
+    <string name="ainda_quero">Ainda quero</string>
+    <string name="esperar_mais">Esperar mais</string>
+    <string name="listas">Listas</string>
+    <string name="ideias">Ideias</string>
+    <string name="nada_guardado_aqui_agora">Nada guardado aqui agora.</string>
+    <string name="sem_dia_marcado">Sem dia marcado</string>
+    <string name="procurar_na_agenda">Procurar na agenda</string>
+    <string name="escreva_um_pedaco_do_nome">Escreva um pedaço do nome</string>
+    <string name="aparece_tudo_o_que_voce_anotou">Aparece tudo o que você anotou com esse nome, em qualquer dia.</string>
+    <string name="nenhum_item_com_esse_nome">Nenhum item com esse nome.</string>
+    <string name="anote_aqui_e_continue_depois_ela_2">Anote aqui e continue. Depois, ela fica em Sem data, em Hoje.</string>
+    <string name="ligar_para_o_caio">Ligar para o Caio</string>
+    <string name="anotado_esta_em_sem_data_em">Anotado. Está em Sem data, em Hoje.</string>
+    <string name="guardado_em_listas">Guardado em Listas</string>
+    <string name="guardado_em_ideias">Guardado em Ideias</string>
+    <string name="guardado_em_sem_data">Guardado em Sem data</string>
+    <string name="listas_e_ideias_ficam_aqui">Listas e ideias ficam aqui</string>
+    <string name="e_tambem_as_tarefas_sem_data">E também as tarefas sem data. Cada botão só aparece quando há algo guardado nele.</string>
+    <string name="a_lupa_acha_pelo_nome">A lupa acha pelo nome</string>
+    <string name="escreva_um_pedaco_do_nome_ela">Escreva um pedaço do nome. Ela procura em todos os dias e nas suas rotinas.</string>
+    <string name="diga_o_que_voce_esta_para_2">Diga o que você está para fazer. O app faz perguntas e mostra os fatos. Uma compra pode esperar de um dia a alguns meses.</string>
 </resources>

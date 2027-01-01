@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.application.usecase;
 import com.fksoftwares.focaai.application.port.in.ConsultarRelatorioPort;
 import com.fksoftwares.focaai.application.port.in.FecharDiasPort;
 import com.fksoftwares.focaai.application.port.out.ArquivoPort;
+import com.fksoftwares.focaai.application.port.out.DecisaoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.DiarioRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
@@ -45,6 +46,7 @@ public final class ConsultarRelatorioUseCase implements ConsultarRelatorioPort {
   private final RotinaRepositoryPort rotinas;
   private final DiarioRepositoryPort diario;
   private final RegraRepositoryPort regras;
+  private final DecisaoRepositoryPort decisoes;
   private final ArquivoPort arquivo;
   private final TextosPort textos;
   private final RelogioPort relogio;
@@ -59,6 +61,7 @@ public final class ConsultarRelatorioUseCase implements ConsultarRelatorioPort {
       RotinaRepositoryPort rotinas,
       DiarioRepositoryPort diario,
       RegraRepositoryPort regras,
+      DecisaoRepositoryPort decisoes,
       ArquivoPort arquivo,
       TextosPort textos,
       RelogioPort relogio) {
@@ -69,6 +72,7 @@ public final class ConsultarRelatorioUseCase implements ConsultarRelatorioPort {
     this.rotinas = rotinas;
     this.diario = diario;
     this.regras = regras;
+    this.decisoes = decisoes;
     this.arquivo = arquivo;
     this.textos = textos;
     this.relogio = relogio;
@@ -114,6 +118,10 @@ public final class ConsultarRelatorioUseCase implements ConsultarRelatorioPort {
             .collect(Collectors.toList()),
         regras.ocorrenciasDesde(periodo.inicio().atStartOfDay()).stream()
             .filter(vez -> periodo.contem(vez.quando().toLocalDate()))
+            .collect(Collectors.toList()),
+        decisoes.todas().stream()
+            .filter(decisao -> decisao.compra() && decisao.avaliacao().isPresent())
+            .filter(decisao -> periodo.contem(decisao.quando().toLocalDate()))
             .collect(Collectors.toList()),
         itens.todos(),
         desde);

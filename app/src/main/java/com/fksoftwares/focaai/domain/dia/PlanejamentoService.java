@@ -1,7 +1,6 @@
 package com.fksoftwares.focaai.domain.dia;
 
 import com.fksoftwares.focaai.domain.historico.Planejado;
-import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import java.util.List;
 import java.util.Optional;
@@ -11,7 +10,7 @@ import java.util.stream.Collectors;
 public final class PlanejamentoService {
   public List<Planejado> doDia(Dia dia, Rotinas rotinas) {
     return dia.itens().stream()
-        .filter(item -> item.tipo() != TipoDeItem.DESEJO && !item.tipo().ficaGuardado())
+        .filter(item -> !item.tipo().ficaGuardado())
         .filter(PlanejamentoService::eraDesteDia)
         .map(item -> planejado(item, rotinas))
         .collect(Collectors.toList());

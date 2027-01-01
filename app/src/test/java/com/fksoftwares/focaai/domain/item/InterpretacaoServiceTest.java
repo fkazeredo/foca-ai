@@ -20,7 +20,6 @@ public class InterpretacaoServiceTest {
     assertEquals(TipoDeItem.LEMBRETE, de("Ligar pro Caio e dar os parabéns").tipo());
     assertEquals(TipoDeItem.CONTA, de("Pagar a luz").tipo());
     assertEquals(TipoDeItem.REMEDIO, de("Tomar vitamina 8h").tipo());
-    assertEquals(TipoDeItem.DESEJO, de("Quero um pedal novo").tipo());
     assertEquals(TipoDeItem.LEMBRETE, de("Comprar pão").tipo());
     assertEquals(TipoDeItem.TAREFA, de("Montar a proposta").tipo());
     assertEquals(TipoDeItem.TAREFA, de("Malabarismo com aulas").tipo());
@@ -37,6 +36,25 @@ public class InterpretacaoServiceTest {
     assertEquals(TipoDeItem.COMPROMISSO, dentista.tipo());
     assertEquals(Optional.of(LocalDate.of(2027, 1, 8)), dentista.data());
     assertEquals(Optional.of(LocalTime.of(15, 30)), dentista.hora());
+  }
+
+  @Test
+  public void comprarPodeSerReporOuUmDesejo() {
+    assertEquals(Compra.DESEJO, de("Quero um pedal novo").compra());
+    assertEquals("Pedal novo", de("Quero um pedal novo").produto());
+    assertEquals("Cadeira", de("quero comprar uma cadeira").produto());
+    assertEquals(Compra.DESEJO, de("Quero um presente de aniversário").compra());
+    assertEquals(Compra.PERGUNTAR, de("Comprar um fone amanhã").compra());
+    assertEquals("Fone", de("Comprar um fone amanhã").produto());
+    for (var outro :
+        List.of(
+            "Comprar vitamina",
+            "Comprar a ração",
+            "Comprar ingresso do show",
+            "Mercado: café e pão",
+            "Ligar para a loja",
+            "Comprar"))
+      assertEquals(outro, outro.equals("Comprar") ? Compra.PERGUNTAR : Compra.NAO, de(outro).compra());
   }
 
   @Test

@@ -14,6 +14,8 @@ public final class Interpretacao {
   private final LocalTime hora;
   private final int minutos;
   private final List<String> itens;
+  private final Compra compra;
+  private final String produto;
 
   Interpretacao(
       TipoDeItem tipo,
@@ -22,7 +24,9 @@ public final class Interpretacao {
       LocalDate data,
       LocalTime hora,
       int minutos,
-      List<String> itens) {
+      List<String> itens,
+      Compra compra,
+      String produto) {
     this.tipo = tipo;
     this.reconheceu = reconheceu;
     this.titulo = titulo;
@@ -30,6 +34,8 @@ public final class Interpretacao {
     this.hora = hora;
     this.minutos = minutos;
     this.itens = List.copyOf(itens);
+    this.compra = compra;
+    this.produto = produto;
   }
 
   public TipoDeItem tipo() {
@@ -60,5 +66,14 @@ public final class Interpretacao {
 
   public List<String> itens() {
     return itens;
+  }
+
+  public Compra compra() {
+    return compra;
+  }
+
+  /** O que a pessoa pensa em comprar, sem o "quero" e sem o "comprar". */
+  public String produto() {
+    return produto;
   }
 }

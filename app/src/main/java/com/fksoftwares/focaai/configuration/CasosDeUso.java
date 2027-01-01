@@ -9,6 +9,7 @@ public final class CasosDeUso {
   public final ConsultarHojePort hoje;
   public final ConsultarAgendaPort agenda;
   public final GerenciarItensPort itens;
+  public final ConsultarGuardadosPort guardados;
   public final GerenciarRotinasPort rotinas;
   public final PersonalizarDiaPort dia;
   public final ComprarRemedioPort remedios;
@@ -69,8 +70,17 @@ public final class CasosDeUso {
     sobreposicoes =
         new ConferirSobreposicoesUseCase(
             p.itens, p.rotinas, p.sobreposicoes, programacao, p.relogio);
-    dias = new FecharDiasUseCase(p.itens, p.rotinas, p.planejados, p.relogio);
-    agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas, p.feriados);
+    dias = 
+        new FecharDiasUseCase(
+            p.itens,
+            p.rotinas,
+            p.planejados,
+            p.decisoes,
+            p.historico,
+            p.transacao,
+            p.relogio);
+    agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas, p.feriados, p.relogio);
+    guardados = new ConsultarGuardadosUseCase(p.itens, p.distracoes, p.relogio);
     regras = new GerenciarRegrasUseCase(p.regras, p.textos, p.decisoes, p.relogio);
     antesDeAgir = new AntesDeAgirUseCase(p.regras, p.textos, itens, p.relogio);
     decisoes =
@@ -115,6 +125,7 @@ public final class CasosDeUso {
             p.rotinas,
             p.diario,
             p.regras,
+            p.decisoes,
             p.arquivo,
             p.textos,
             p.relogio);

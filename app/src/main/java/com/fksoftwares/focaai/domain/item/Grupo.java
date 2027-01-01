@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** As divisões usadas para achar e anotar qualquer coisa. */
+/** As divisões da hora de anotar. */
 public enum Grupo {
   FAZER,
   AGENDA,
