@@ -408,7 +408,6 @@
     <string name="cada_rotina_tem_seus_dias">Cada rotina tem seus dias</string>
     <string name="comprar_cordas">Comprar cordas</string>
     <string name="avancar">Avançar</string>
-    <string name="backup_salvo">Backup salvo</string>
     <string name="dados_restaurados">Dados restaurados</string>
     <string name="bloqueie_a_tela_o_aviso_toca">Bloqueie a tela. O aviso toca no próximo minuto.</string>
     <string name="anotado_esta_em_tudo_na_parte">Anotado. Está em Tudo, na parte Fazer.</string>
@@ -805,4 +804,8 @@
     <string name="arquivo_escolhido_agora_digite_a_senha">Arquivo escolhido. Agora digite a senha usada para criar este backup.</string>
     <string name="senha_deste_backup">Senha deste backup</string>
     <string name="restaurar_este_backup">Restaurar este backup</string>
+    <string name="nenhum_backup_foi_criado">Nenhum backup foi criado</string>
+    <string name="backup_salvo_e_conferido">Backup salvo e conferido</string>
+    <string name="arquivo_x">Arquivo: %1$s</string>
+    <string name="antes_de_desinstalar_o_app_procure">Antes de desinstalar o app, procure por esse nome no app Arquivos ou no Drive.</string>
 </resources>

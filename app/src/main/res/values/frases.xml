@@ -183,6 +183,7 @@
     <string name="frase_erro_sem_foco">Nenhum foco em andamento</string>
     <string name="frase_erro_anotacao_sumiu">Essa anotação não existe mais</string>
     <string name="frase_erro_senha_ou_arquivo">Confira a senha e o arquivo. Seus dados não mudaram.</string>
+    <string name="frase_erro_copia_nao_conferiu">O arquivo não pôde ser conferido, então não conta como backup. Salve em Downloads.</string>
     <string name="frase_erro_nao_gravou">Não foi possível salvar nesse lugar. Escolha outra pasta.</string>
     <string name="frase_so_o_minimo">A versão mínima já conta: %1$s.</string>
     <string name="frase_cada_vez_conta">Cada vez conta, mesmo que seja curta.</string>

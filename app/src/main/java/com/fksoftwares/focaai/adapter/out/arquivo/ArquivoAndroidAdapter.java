@@ -12,6 +12,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.util.Arrays;
 
 /** Usa o seletor do sistema, então o app não pede acesso aos arquivos do aparelho. */
 public final class ArquivoAndroidAdapter implements ArquivoPort {
@@ -44,11 +45,24 @@ public final class ArquivoAndroidAdapter implements ArquivoPort {
 
   @Override
   public void criarCopia(String destino, char[] senha) {
+    var conteudo = retrato.tirar().getBytes(StandardCharsets.UTF_8);
     try (var saida = abrirSaida(destino)) {
-      cofre.trancar(retrato.tirar().getBytes(StandardCharsets.UTF_8), senha, saida);
+      cofre.trancar(conteudo, senha, saida);
     } catch (IOException | GeneralSecurityException erro) {
       throw naoGravou();
     }
+    conferir(destino, senha, conteudo);
+  }
+
+  /** Abre o arquivo que acabou de ser gravado. Só existe backup se ele voltar igual. */
+  private void conferir(String destino, char[] senha, byte[] conteudo) {
+    boolean igual;
+    try (var entrada = abrirEntrada(destino)) {
+      igual = Arrays.equals(conteudo, cofre.abrir(entrada, senha));
+    } catch (IOException | GeneralSecurityException | RuntimeException erro) {
+      igual = false;
+    }
+    RegraVioladaException.exigir(igual, Frase.ERRO_COPIA_NAO_CONFERIU);
   }
 
   @Override

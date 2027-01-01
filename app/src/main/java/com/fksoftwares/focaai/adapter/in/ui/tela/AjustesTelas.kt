@@ -7,6 +7,7 @@ import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
@@ -385,7 +386,7 @@ fun CopiaTela(ambiente: Ambiente, navegador: Navegador) {
     var senha by remember { mutableStateOf("") }
     val criar =
         rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) {
-            if (it != null) ambiente.ajustes.criarCopia(it.toString(), senha)
+            ambiente.ajustes.criarCopia(it?.toString())
         }
     PaginaInterna(t(R.string.backup), navegador::voltar) {
         Apoio(t(R.string.anote_a_senha_em_outro_lugar))
@@ -395,11 +396,31 @@ fun CopiaTela(ambiente: Ambiente, navegador: Navegador) {
             Modifier.fillMaxWidth(),
             ativo = senha.length >= TAMANHO_DA_SENHA,
         ) {
+            ambiente.ajustes.prepararCopia(senha)
             criar.launch("foca_ai_backup.foca")
         }
+        ambiente.ajustes.copiaConferida().observar()?.let { CopiaConferida(Uri.parse(it)) }
         Restauracao(ambiente, senha)
     }
 }
+
+/** Fica na tela, porque é disso que depende poder desinstalar sem perder nada. */
+@Composable
+private fun CopiaConferida(arquivo: Uri) {
+    val contexto = LocalContext.current
+    val nome = remember(arquivo) { nomeDoArquivo(contexto, arquivo) }
+    Destaque {
+        Text(t(R.string.backup_salvo_e_conferido), style = MaterialTheme.typography.titleMedium)
+        Text(t(R.string.arquivo_x, nome))
+        Text(t(R.string.antes_de_desinstalar_o_app_procure))
+    }
+}
+
+private fun nomeDoArquivo(contexto: Context, arquivo: Uri): String =
+    contexto.contentResolver
+        .query(arquivo, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        ?: arquivo.lastPathSegment.orEmpty()
 
 /** Primeiro o arquivo, depois a senha dele: o botão de escolher abre sempre. */
 @Composable

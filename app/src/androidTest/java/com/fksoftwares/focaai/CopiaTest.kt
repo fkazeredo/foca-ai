@@ -38,6 +38,8 @@ class CopiaTest {
     @get:Rule val tela = createComposeRule()
 
     private val restaurados = mutableListOf<Pair<String, String>>()
+    private val criados = mutableListOf<Pair<String, String>>()
+    private var escolhido: Uri? = Uri.parse(ARQUIVO)
 
     private val relogio =
         object : RelogioPort {
@@ -48,12 +50,16 @@ class CopiaTest {
 
     private val arquivos =
         object : ArquivoPort by ArquivoMemoriaAdapter() {
+            override fun criarCopia(destino: String, senha: CharArray) {
+                criados += destino to String(senha)
+            }
+
             override fun restaurarCopia(origem: String, senha: CharArray) {
                 restaurados += origem to String(senha)
             }
         }
 
-    /** Faz o papel do seletor do Android e devolve sempre o mesmo arquivo. */
+    /** Faz o papel do seletor do Android. */
     private val seletor =
         object : ActivityResultRegistryOwner {
             override val activityResultRegistry =
@@ -64,13 +70,12 @@ class CopiaTest {
                         input: I,
                         options: ActivityOptionsCompat?,
                     ) {
-                        dispatchResult(requestCode, Uri.parse(ARQUIVO))
+                        dispatchResult(requestCode, escolhido)
                     }
                 }
         }
 
-    @Test
-    fun oArquivoSeEscolheAntesDaSenha() {
+    private fun abrir() {
         val portas = PortasEmMemoria.silenciosas(relogio)
         portas.arquivo = arquivos
         val ambiente = Ambiente(CasosDeUso(portas), Runnable::run, Runnable::run)
@@ -81,6 +86,36 @@ class CopiaTest {
                 }
             }
         }
+    }
+
+    private fun criar() {
+        tela.onNodeWithText("Senha com pelo menos 10 caracteres").performTextInput("exemplo-1234")
+        tela.onNodeWithText("Criar backup").performScrollTo().performClick()
+        tela.waitForIdle()
+    }
+
+    @Test
+    fun oBackupConferidoFicaNaTelaComONomeDoArquivo() {
+        abrir()
+        criar()
+        assertEquals(listOf(ARQUIVO to "exemplo-1234"), criados)
+        tela.onNodeWithText("Backup salvo e conferido").assertExists()
+        tela.onNodeWithText("Arquivo: foca_ai_backup.foca").assertExists()
+        assertEquals("", tela.defeitosDeLayout().joinToString("\n"))
+    }
+
+    @Test
+    fun sairSemEscolherOLugarNaoCriaBackup() {
+        escolhido = null
+        abrir()
+        criar()
+        assertEquals(emptyList<Pair<String, String>>(), criados)
+        tela.onNodeWithText("Backup salvo e conferido").assertDoesNotExist()
+    }
+
+    @Test
+    fun oArquivoSeEscolheAntesDaSenha() {
+        abrir()
         tela.onNodeWithText("Escolher um backup").performScrollTo().performClick()
         tela.onNodeWithText("Restaurar este backup").assertIsNotEnabled()
         tela.onNodeWithText("Senha deste backup").performScrollTo().performTextInput("exemplo-1234")

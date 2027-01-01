@@ -53,6 +53,13 @@ public class ArquivosTest {
   }
 
   @Test
+  public void umLugarQueNaoGuardaOArquivoNaoContaComoBackup() {
+    assertThrows(
+        RegraVioladaException.class,
+        () -> arquivos.criarCopia("file:///dev/null", "senha-de-teste".toCharArray()));
+  }
+
+  @Test
   public void oPdfQuebraEmPaginasComTexto() throws Exception {
     arquivos.gravarPdf(destino, "Tarefa concluída às 15:07\n".repeat(150));
     try (var pdf =
