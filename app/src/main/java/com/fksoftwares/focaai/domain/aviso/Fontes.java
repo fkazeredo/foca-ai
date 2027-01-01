@@ -2,10 +2,12 @@ package com.fksoftwares.focaai.domain.aviso;
 
 import com.fksoftwares.focaai.domain.decisao.Decisao;
 import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
+import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.shared.Ritmo;
 import com.fksoftwares.focaai.domain.saida.Saida;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -61,6 +63,10 @@ public final class Fontes {
 
   public Fontes faltando(List<String> remedios) {
     return new Fontes(itens, rotinas, sessao, saida, decisoes, ritmo, remedios);
+  }
+
+  Dia dia(LocalDate data) {
+    return new Dia(data, itens, rotinas);
   }
 
   boolean emFoco(Item item) {

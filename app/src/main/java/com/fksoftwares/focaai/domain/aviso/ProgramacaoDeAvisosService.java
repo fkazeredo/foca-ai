@@ -7,6 +7,7 @@ import com.fksoftwares.focaai.domain.foco.SessaoDeFoco;
 import com.fksoftwares.focaai.domain.item.Chamada;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.Passo;
+import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.saida.Lembrete;
 import com.fksoftwares.focaai.domain.saida.Saida;
@@ -17,8 +18,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -32,8 +35,16 @@ public final class ProgramacaoDeAvisosService {
   public List<Aviso> programar(Fontes fontes, LocalDateTime agora) {
     var avisos = new ArrayList<Aviso>();
     var reservados = reservados(fontes, agora);
+    var dias = new HashMap<LocalDate, Dia>();
     for (var item : fontes.itens)
-      if (!fontes.emFoco(item)) doItem(item, fontes, agora, reservados, avisos);
+      if (!fontes.emFoco(item))
+        doItem(
+            item,
+            dia -> dias.computeIfAbsent(dia, fontes::dia).tem(item),
+            fontes,
+            agora,
+            reservados,
+            avisos);
     fontes.sessao.ifPresent(sessao -> daSessao(sessao, avisos));
     fontes.saida.ifPresent(saida -> daSaida(saida, agora, avisos));
     for (var decisao : fontes.decisoes) daDecisao(decisao, avisos);
@@ -50,6 +61,7 @@ public final class ProgramacaoDeAvisosService {
    */
   private void doItem(
       Item item,
+      Predicate<LocalDate> aparece,
       Fontes fontes,
       LocalDateTime agora,
       List<ItemDoDia> reservados,
@@ -57,7 +69,7 @@ public final class ProgramacaoDeAvisosService {
     int encontrados = 0;
     var proximaConta = LocalDateTime.MAX;
     for (var dia : dias(item, agora)) {
-      if (!item.pendente(dia, fontes.rotinas)) continue;
+      if (!item.pendente(dia, fontes.rotinas) || !aparece.test(dia)) continue;
       boolean sobra = encontrados >= OCORRENCIAS;
       if (sobra && dia.minusDays(diasAntes(item)).isAfter(proximaConta.toLocalDate())) return;
       var limite = proximaConta;
@@ -73,7 +85,7 @@ public final class ProgramacaoDeAvisosService {
                 item.id(),
                 dia,
                 chamada.passo(),
-                item.titulo(),
+                item.titulo(dia),
                 chamada.quando(),
                 intensidade(item.tipo(), chamada.passo())));
       if (!futuras.isEmpty() && ++encontrados == OCORRENCIAS)
@@ -105,17 +117,22 @@ public final class ProgramacaoDeAvisosService {
 
   /** Quantos dias antes da hora o item pode começar a chamar. */
   private static int diasAntes(Item item) {
-    var antecedencia = item.plano().antecedencia();
-    var detalhes = item.plano().detalhes();
+    return item.planos().todos().stream()
+        .mapToInt(ProgramacaoDeAvisosService::diasAntes)
+        .max()
+        .orElseThrow();
+  }
+
+  private static int diasAntes(PlanoDeItem plano) {
     int minutos =
-        Math.max(antecedencia.notificacao(), antecedencia.alarme())
-            + detalhes.trajeto()
-            + detalhes.preparo();
+        Math.max(plano.antecedencia().notificacao(), plano.antecedencia().alarme())
+            + plano.detalhes().trajeto()
+            + plano.detalhes().preparo();
     return minutos / Tempo.UM_DIA + 1;
   }
 
   private List<LocalDate> dias(Item item, LocalDateTime agora) {
-    if (!item.plano().repete()) return item.plano().quando().dia().map(List::of).orElse(List.of());
+    if (!item.repete()) return item.plano().quando().dia().map(List::of).orElse(List.of());
     var ontem = agora.toLocalDate().minusDays(1);
     return Stream.iterate(ontem, dia -> dia.plusDays(1))
         .limit(DIAS_A_FRENTE + diasAntes(item))
@@ -126,7 +143,7 @@ public final class ProgramacaoDeAvisosService {
   private List<ItemDoDia> reservados(Fontes fontes, LocalDateTime agora) {
     var hoje = agora.toLocalDate();
     return Stream.of(hoje.minusDays(1), hoje, hoje.plusDays(1))
-        .flatMap(dia -> new Dia(dia, fontes.itens, fontes.rotinas).itens().stream())
+        .flatMap(dia -> fontes.dia(dia).itens().stream())
         .filter(item -> item.tipo() == TipoDeItem.COMPROMISSO && item.termina().isPresent())
         .collect(Collectors.toList());
   }

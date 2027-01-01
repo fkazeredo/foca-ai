@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.application.port.in;
 
+import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Acao;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
@@ -18,6 +19,15 @@ public interface GerenciarItensPort {
   /** Sem identificador, anota algo novo. */
   Id salvar(Id id, PlanoDeItem plano);
 
+  /**
+   * Para o que se repete: muda só um dia, dele em diante ou todos. O que aparece junto com ele no
+   * dia, por ser igual, muda também.
+   */
+  void editar(Id id, LocalDate dia, Alcance alcance, PlanoDeItem plano);
+
+  /** Como ele aparece neste dia, com os iguais a ele. */
+  Optional<ItemDoDia> noDia(Id id, LocalDate dia);
+
   void concluir(Id id, LocalDate dia);
 
   void reabrir(Id id, LocalDate dia);
@@ -30,7 +40,7 @@ public interface GerenciarItensPort {
   /** Sai de todos os dias. Devolve como desfazer. */
   Runnable excluir(Id id);
 
-  /** Para o que se repete: só um dia, dele em diante ou todos. Devolve como desfazer. */
+  /** Para o que se repete: só um dia, dele em diante ou todos, com os iguais. Devolve como desfazer. */
   Runnable excluir(Id id, LocalDate dia, Alcance alcance);
 
   void alternarEtapa(Id id, LocalDate dia, int indice);

@@ -54,7 +54,7 @@ fun ComecarTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: Local
             Apoio(t(R.string.isso_ja_foi_resolvido))
             return@PaginaInterna
         }
-        if (item.item().descricao().isNotEmpty()) Apoio(item.item().descricao())
+        if (item.descricao().isNotEmpty()) Apoio(item.descricao())
         item.proximoPasso().orElse(null)?.let { Apoio(t(R.string.proximo_passo_x, it)) }
         Secao(t(R.string.como_voce_quer_trabalhar))
         ListaDeMetodos(metodo) { escolhido = it.codigo() }

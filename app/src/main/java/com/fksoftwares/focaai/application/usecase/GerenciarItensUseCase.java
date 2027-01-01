@@ -9,6 +9,8 @@ import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.TextosPort;
 import com.fksoftwares.focaai.application.port.out.TransacaoPort;
+import com.fksoftwares.focaai.domain.dia.Dia;
+import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.item.Acao;
@@ -90,14 +92,61 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
   }
 
   @Override
+  public Optional<ItemDoDia> noDia(Id id, LocalDate dia) {
+    return new Dia(dia, itens.todos(), new Rotinas(rotinas.todas()))
+        .com(id)
+        .or(() -> itens.buscar(id).map(item -> new ItemDoDia(item, dia)));
+  }
+
+  @Override
+  public void editar(Id id, LocalDate dia, Alcance alcance, PlanoDeItem plano) {
+    transacao.executar(
+        () -> {
+          for (var item : juntos(id, dia)) {
+            boolean escolhido = item.id().equals(id);
+            if (escolhido || plano.repete())
+              editar(item, dia, alcance, escolhido ? plano : plano.nosDiasDe(item.plano()));
+            else tirar(item, dia, alcance);
+          }
+          historico.registrar(
+              Registro.de(TipoDeRegistro.ALTERADO, plano.titulo().texto(), relogio.agora())
+                  .sobre(id)
+                  .doDia(dia)
+                  .sobreUm(plano.tipo().name()));
+        });
+    avisos.programar();
+  }
+
+  private void editar(Item item, LocalDate dia, Alcance alcance, PlanoDeItem plano) {
+    if (alcance == Alcance.SO_ESTE_DIA) item.revisarSoEm(dia, plano);
+    else if (alcance == Alcance.TODOS || !item.temAntesDe(dia))
+      item.revisar(plano.rotina().isPresent() ? plano.estreando(relogio.agora()) : plano);
+    else if (item.continuaCom(plano)) item.revisarAPartirDe(dia, plano);
+    else {
+      item.encerrar(dia, relogio.agora());
+      itens.salvar(Item.novo(plano));
+    }
+    itens.salvar(item);
+  }
+
+  /** O item e os iguais a ele: para a pessoa, são um só. */
+  private List<Item> juntos(Id id, LocalDate dia) {
+    return noDia(id, dia)
+        .orElseThrow(() -> new RegraVioladaException(Frase.ERRO_ITEM_SUMIU))
+        .todos();
+  }
+
+  @Override
   public void concluir(Id id, LocalDate dia) {
     var agora = relogio.agora();
+    var marcos = juntos(id, dia).stream().map(Item::id).collect(Collectors.toList());
     transacao.executar(
         () -> {
           registrar(id, item -> item.concluir(dia, agora));
           var todas = new Rotinas(rotinas.todas());
           for (var outro : itens.todos())
-            if (outro.liberarApos(id, dia, agora, todas)) itens.salvar(outro);
+            for (var marco : marcos)
+              if (outro.liberarApos(marco, dia, agora, todas)) itens.salvar(outro);
         });
     avisos.programar();
   }
@@ -151,7 +200,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     var titulo = textos.ler(Texto.de(Frase.REMARCAR_ITEM, item.titulo()));
     itens.salvar(
         Item.paraRemarcar(new Titulo(titulo), agora.toLocalDate().plusDays(1).atTime(preferencias.ler().ritmo().manha())));
-    if (item.plano().repete()) registrar(item.id(), i -> i.pular(dia, agora));
+    if (item.repete()) registrar(item.id(), i -> i.pular(dia, agora));
     else soltar(item);
   }
 
@@ -177,29 +226,36 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
 
   @Override
   public Runnable excluir(Id id, LocalDate dia, Alcance alcance) {
-    var item = exigir(id);
-    var antes = item.copia();
-    var agora = relogio.agora();
-    Registro registro;
-    if (alcance == Alcance.SO_ESTE_DIA) registro = item.tirarDoDia(dia, agora);
-    else if (alcance == Alcance.ESTE_E_OS_PROXIMOS && item.temAntesDe(dia))
-      registro = item.encerrar(dia, agora);
-    else registro = item.registro(TipoDeRegistro.EXCLUIDO, dia, agora);
-    boolean fica = alcance == Alcance.SO_ESTE_DIA || item.terminou(dia);
+    var juntos = juntos(id, dia);
+    var antes = juntos.stream().map(Item::copia).collect(Collectors.toList());
+    var tipo =
+        alcance == Alcance.SO_ESTE_DIA ? TipoDeRegistro.FORA_DO_DIA : TipoDeRegistro.EXCLUIDO;
+    var registro = exigir(id).registro(tipo, dia, relogio.agora());
     transacao.executar(
         () -> {
-          if (fica) itens.salvar(item);
-          else itens.excluir(id);
+          for (var item : juntos) tirar(item, dia, alcance);
           historico.registrar(registro);
         });
     avisos.programar();
     return () -> desfazer(antes, registro);
   }
 
-  private void desfazer(Item antes, Registro registro) {
+  private void tirar(Item item, LocalDate dia, Alcance alcance) {
+    var agora = relogio.agora();
+    if (alcance == Alcance.SO_ESTE_DIA) item.tirarDoDia(dia, agora);
+    else if (alcance == Alcance.ESTE_E_OS_PROXIMOS && item.temAntesDe(dia))
+      item.encerrar(dia, agora);
+    else {
+      itens.excluir(item.id());
+      return;
+    }
+    itens.salvar(item);
+  }
+
+  private void desfazer(List<Item> antes, Registro registro) {
     transacao.executar(
         () -> {
-          itens.salvar(antes);
+          antes.forEach(itens::salvar);
           historico.excluir(registro.id());
         });
     avisos.programar();

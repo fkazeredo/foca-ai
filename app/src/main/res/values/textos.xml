@@ -775,7 +775,6 @@
     <string name="mostrar_a_senha">Mostrar a senha</string>
     <string name="x_copia">%1$s (cópia)</string>
     <string name="duplicar_rotina">Duplicar rotina</string>
-    <string name="x_tambem_vale_x_o_que">%1$s também vale: %2$s. O que estiver nas duas avisa duas vezes.</string>
     <string name="arquivo_escolhido_agora_digite_a_senha">Arquivo escolhido. Agora digite a senha usada para criar este backup.</string>
     <string name="senha_deste_backup">Senha deste backup</string>
     <string name="restaurar_este_backup">Restaurar este backup</string>
@@ -894,7 +893,6 @@
     <string name="x_e_x">%1$s e %2$s</string>
     <string name="no_mesmo_dia_cabem_varias_toque">No mesmo dia cabem várias. Toque no cartão para ver os itens, editar ou duplicar. Sem dias, ela fica guardada para quando você escolher.</string>
     <string name="dois_itens_na_mesma_hora">Dois itens na mesma hora?</string>
-    <string name="o_app_olha_os_proximos_dias">O app olha os próximos dias e avisa. Toque para mudar a hora de um ou dizer que está certo assim.</string>
     <string name="comprado_x">Comprado: %1$s</string>
     <string name="comprar_remedio">Comprar remédio</string>
     <string name="marque_o_que_esta_faltando">Marque o que está faltando</string>
@@ -909,4 +907,14 @@
     <string name="os_itens_dela_nao_tocam">Os itens dela não tocam.</string>
     <string name="seu_dia_em_uma_linha_do">Seu dia em uma linha do tempo</string>
     <string name="o_que_voce_anotou_ja_esta">O que você anotou já está aqui, na hora certa. Toque no círculo quando terminar. Deslize para o lado para ver ontem e os próximos dias.</string>
+    <string name="so_este_dia_x">Só este dia: %1$s</string>
+    <string name="de_x_em_diante">De %1$s em diante</string>
+    <string name="editar_quais_dias">Editar quais dias?</string>
+    <string name="o_que_passou_continua_como_foi">O que passou continua como foi</string>
+    <string name="os_dias_ja_concluidos_nao_mudam">Os dias já concluídos não mudam</string>
+    <string name="item_repetido_no_dia">Item repetido no dia</string>
+    <string name="este_item_foi_anotado_mais_de">Este item foi anotado mais de uma vez neste dia. O que você mudar aqui vale em todas.</string>
+    <string name="x_tambem_vale_x_o_que_2">%1$s também vale: %2$s. O que for igual nas duas aparece e avisa uma vez só.</string>
+    <string name="o_mesmo_item_aparece_duas_vezes">O mesmo item aparece duas vezes neste dia.</string>
+    <string name="o_app_olha_os_proximos_dias_2">O app olha os próximos dias e avisa. Toque para mudar um deles, só naquele dia ou em todos, ou dizer que está certo assim.</string>
 </resources>

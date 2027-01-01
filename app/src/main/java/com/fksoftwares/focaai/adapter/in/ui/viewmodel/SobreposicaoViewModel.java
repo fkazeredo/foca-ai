@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.adapter.in.ui.viewmodel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
+import com.fksoftwares.focaai.domain.dia.Conflito;
 import com.fksoftwares.focaai.domain.dia.Sobreposicao;
 import com.fksoftwares.focaai.domain.historico.Periodo;
 import java.time.LocalDate;
@@ -32,8 +33,8 @@ public final class SobreposicaoViewModel {
         lista::postValue);
   }
 
-  public void aceitar(Sobreposicao sobreposicao, LocalDate dia) {
+  public void aceitar(Conflito conflito, LocalDate dia) {
     ambiente.fazer(
-        () -> casos.sobreposicoes.aceitar(sobreposicao), () -> carregar(dia));
+        () -> conflito.pares().forEach(casos.sobreposicoes::aceitar), () -> carregar(dia));
   }
 }

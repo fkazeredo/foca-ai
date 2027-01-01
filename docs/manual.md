@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 2.1.0.
+Este manual descreve a versão 2.2.0.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -242,7 +242,7 @@ Depois da linha:
 - **Sem hora:** o que é do dia, sem horário.
 - **Reorganizar o dia:** deixa você escolher o que vale no dia e a que horas. Em hoje, diz também quantos itens ficaram de outros dias.
 
-Acima da linha, só quando é o caso, ficam os avisos: o feriado, **Itens na mesma hora** e **Itens muito perto**, uma decisão ou uma sugestão de regra, a rotina desligada hoje e o **Modo Rua**. Sem nenhum aviso, a tela já abre perto do cartão azul.
+Acima da linha, só quando é o caso, ficam os avisos: o feriado, **Item repetido no dia**, **Itens na mesma hora** e **Itens muito perto**, uma decisão ou uma sugestão de regra, a rotina desligada hoje e o **Modo Rua**. Sem nenhum aviso, a tela já abre perto do cartão azul.
 
 A decisão vem uma por vez: o fim de uma espera, a pergunta **Valeu a pena?** ou uma compra em espera. Responda ali mesmo ou toque nela para ver os seus motivos. Sem resposta em três dias, ela sai de Hoje e fica em **Apoio**. Quando não há decisão, pode aparecer ali uma sugestão de regra.
 
@@ -250,9 +250,23 @@ Toque no círculo para concluir. Toque de novo para reabrir. Toque no nome para 
 
 Hoje se atualiza sozinha: quando você muda alguma coisa e a cada minuto, enquanto está aberta. Se algo parecer parado, puxe a tela para baixo. O app refaz os avisos e lê tudo de novo.
 
-O dia vira à meia-noite, e a lista passa a ser a do dia que começou. O que você marcou como **De madrugada, no fim do dia** e ainda não tocou fica só no cartão azul, até a hora dele.
+O dia vira à meia-noite, e a lista passa a ser a do dia que começou. O que você já respondeu da noite anterior fica em ontem. O que você marcou como **De madrugada, no fim do dia** e ainda não tocou fica só no cartão azul, até a hora dele.
 
 **Estou com pouca energia**, em **Apoio**, deixa só o que tem hora, o que você escolheu fazer primeiro, o que está no prazo e o que tem consequências se for adiado. No dia seguinte, tudo volta sozinho.
+
+### Editar
+
+Toque no lápis, na tela do item. No que se repete, o app pergunta antes quais dias mudam:
+
+| Opção | O que acontece |
+| --- | --- |
+| Só este dia | Muda só a data aberta, como um almoço que hoje é às 13:00. Os outros dias continuam |
+| Este e os próximos | Muda dali em diante. O que passou continua como foi |
+| Todos os dias | Muda todos, inclusive os que você tinha editado separadamente. Os dias já concluídos não mudam |
+
+Só este dia já vem marcado, quando o item está em aberto nessa data. Nele dá para mudar o nome, a descrição, a hora, a duração, as etapas e os avisos. O tipo, a repetição e a rotina são os mesmos dos outros dias.
+
+A mudança vale em **Hoje**, na **Agenda**, nos avisos e nos alarmes.
 
 ### Excluir
 
@@ -266,13 +280,21 @@ O dia vira à meia-noite, e a lista passa a ser a do dia que começou. O que voc
 
 Só este dia já vem marcado, quando o item está em aberto nessa data.
 
+### O mesmo item duas vezes
+
+Quando duas rotinas que valem no mesmo dia têm o mesmo item, com o mesmo tipo, nome, hora e duração, ele aparece uma vez só e toca uma vez só. Concluir, editar ou excluir vale em todas. A tela do item avisa quando isso acontece.
+
+Se só a hora ou a duração for diferente, e os horários ficarem a até três horas um do outro, o app mostra **Item repetido no dia**. É você quem escolhe qual fica. Isso vale também para remédio.
+
 ### Itens na mesma hora
 
 O app olha hoje e os próximos seis dias e avisa quando dois itens acontecem ao mesmo tempo ou ficam a menos de 15 minutos um do outro. O tempo de se arrumar e o trajeto entram na conta.
 
 1. Toque no aviso, em **Hoje** ou no dia, na **Agenda**.
-2. Veja cada par, com as horas e quanto tempo os dois ficam juntos.
-3. Toque em um deles para mudar a hora ou o dia. Ou toque em **Está certo assim**, e o app não fala mais desse par nesses horários.
+2. Veja os itens, com as horas e quanto tempo ficam juntos. Um item que bate com vários aparece uma vez só.
+3. Toque em um deles para editar ou excluir, só naquele dia ou em todos. Ou toque em **Está certo assim**, e o app não fala mais deles nesses horários.
+
+O que você resolve ali já vale em **Hoje** e na **Agenda**.
 
 Para avisar só do que importa:
 
@@ -351,7 +373,7 @@ Serve para um dia quase igual a outro, como uma sexta em que você dorme mais ta
 
 Os itens da cópia são novos: mudar um deles não mexe no da outra rotina. O histórico não é copiado.
 
-Se um dia ficar nas duas rotinas, o formulário mostra qual é. Nesse dia, o que é igual avisa duas vezes. Para a sexta ser só da cópia, edite a original e desmarque a sexta.
+Se um dia ficar nas duas rotinas, o formulário mostra qual é. Nesse dia, o que é igual nas duas aparece e avisa uma vez só. Para a sexta ser só da cópia, edite a original e desmarque a sexta.
 
 ### Um exemplo
 
@@ -596,6 +618,8 @@ O widget mostra o próximo objetivo, com botões para anotar e para Decidir com 
 ## Vindo de outra versão
 
 Da 1.6.0 em diante, instale por cima: os seus dados continuam no app.
+
+Ao atualizar para a 2.2.0, o que estava igual em duas rotinas passa a aparecer uma vez só no dia. Nada é apagado das rotinas.
 
 Ao atualizar para a 2.1.0:
 

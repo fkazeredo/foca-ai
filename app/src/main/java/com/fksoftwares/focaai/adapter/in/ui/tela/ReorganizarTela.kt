@@ -122,7 +122,7 @@ private fun DeOutroDia(
     aoMover: () -> Unit,
 ) {
     val hoje = item.dia()
-    val era = item.item().plano().quando().dia().orElse(hoje)
+    val era = item.plano().quando().dia().orElse(hoje)
     Cartao {
         Text(item.titulo(), style = MaterialTheme.typography.titleMedium)
         Apoio(t(R.string.era_de_x, era.curto().lowercase()))

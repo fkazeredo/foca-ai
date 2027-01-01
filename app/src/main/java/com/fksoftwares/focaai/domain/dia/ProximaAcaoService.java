@@ -42,7 +42,7 @@ public final class ProximaAcaoService {
 
   /** Sem estimativa, a tarefa pode ao menos começar. */
   private boolean cabe(ItemDoDia item, LocalDateTime agora, Optional<LocalDateTime> livreAte) {
-    int minutos = item.item().plano().detalhes().minutos();
+    int minutos = item.plano().detalhes().minutos();
     return livreAte.isEmpty()
         || minutos <= Duration.between(agora, livreAte.get()).toMinutes();
   }

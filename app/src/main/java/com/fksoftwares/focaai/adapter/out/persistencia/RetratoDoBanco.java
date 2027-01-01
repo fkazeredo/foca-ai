@@ -21,7 +21,7 @@ import java.util.Map;
 
 /** Copia todas as tabelas para um texto e as recoloca no lugar. */
 public final class RetratoDoBanco {
-  private static final int FORMATO = 10;
+  private static final int FORMATO = 11;
 
   /** O da versão 1.2, o mais antigo que ainda pode ser restaurado. */
   private static final int FORMATO_MAIS_ANTIGO = 2;
@@ -29,6 +29,7 @@ public final class RetratoDoBanco {
   private static final List<String> TABELAS =
       List.of(
           "item",
+          "plano",
           "remedio_em_falta",
           "sobreposicao",
           "andamento",
@@ -98,6 +99,8 @@ public final class RetratoDoBanco {
   }
 
   private void atualizar(JsonObject tabelas, int formato) {
+    tabelas.add("plano", new JsonArray());
+    if (formato == 10) return;
     tabelas.add("remedio_em_falta", new JsonArray());
     for (var item : tabelas.getAsJsonArray("item")) item.getAsJsonObject().remove("quantidade");
     if (formato == 9) return;

@@ -6,6 +6,7 @@ import com.fksoftwares.focaai.domain.item.Antecedencia;
 import com.fksoftwares.focaai.domain.item.Detalhes;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
+import com.fksoftwares.focaai.domain.item.Planos;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
 import com.fksoftwares.focaai.domain.shared.Dinheiro;
@@ -15,8 +16,10 @@ import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -33,6 +36,8 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
   public List<Item> todos() {
     var andamentos =
         banco.itens().andamentos().stream().collect(Collectors.groupingBy(linha -> linha.item));
+    var planos =
+        banco.itens().planos().stream().collect(Collectors.groupingBy(linha -> linha.item));
     var etapas =
         banco.etapas().todas().stream().collect(Collectors.groupingBy(linha -> linha.dono));
     return banco.itens().todos().stream()
@@ -40,6 +45,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
             linha ->
                 paraDominio(
                     linha,
+                    planos.getOrDefault(linha.id, List.of()),
                     andamentos.getOrDefault(linha.id, List.of()),
                     etapas.getOrDefault(linha.id, List.of())))
         .collect(Collectors.toList());
@@ -51,13 +57,19 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
         .map(
             linha ->
                 paraDominio(
-                    linha, banco.itens().andamentos(linha.id), banco.etapas().de(linha.id)));
+                    linha,
+                    banco.itens().planos(linha.id),
+                    banco.itens().andamentos(linha.id),
+                    banco.etapas().de(linha.id)));
   }
 
   @Override
   public void salvar(Item item) {
     var andamentos = new ArrayList<Tabelas.AndamentoLinha>();
-    var etapas = new ArrayList<>(roteiro(item));
+    var planos = new ArrayList<Tabelas.PlanoDeDiasLinha>();
+    var etapas = new ArrayList<>(roteiro(item.id(), ROTEIRO, item.plano()));
+    guardar(item.id(), Tabelas.PlanoDeDiasLinha.ATE, item.planos().anteriores(), planos, etapas);
+    guardar(item.id(), Tabelas.PlanoDeDiasLinha.SO, item.planos().soNoDia(), planos, etapas);
     for (var andamento : item.andamentos()) {
       andamentos.add(paraLinha(item.id(), andamento));
       etapas.addAll(Colunas.linhas(item.id(), andamento.dia().toString(), andamento.etapas()));
@@ -65,6 +77,8 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     banco.runInTransaction(
         () -> {
           banco.itens().gravar(paraLinha(item));
+          banco.itens().excluirPlanos(item.id().valor());
+          banco.itens().gravarPlanos(planos);
           banco.itens().excluirAndamentos(item.id().valor());
           banco.itens().gravar(andamentos);
           banco.etapas().excluirDe(item.id().valor());
@@ -72,8 +86,26 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
         });
   }
 
-  private List<Tabelas.EtapaLinha> roteiro(Item item) {
-    return Colunas.linhas(item.id(), ROTEIRO, Etapas.de(item.plano().etapas()));
+  private static void guardar(
+      Id item,
+      String alcance,
+      Map<LocalDate, PlanoDeItem> deDias,
+      List<Tabelas.PlanoDeDiasLinha> planos,
+      List<Tabelas.EtapaLinha> etapas) {
+    deDias.forEach(
+        (dia, plano) -> {
+          var linha = new Tabelas.PlanoDeDiasLinha();
+          linha.item = item.valor();
+          linha.alcance = alcance;
+          linha.valeEm = dia.toString();
+          preencher(linha, plano);
+          planos.add(linha);
+          etapas.addAll(roteiro(item, linha.grupo(), plano));
+        });
+  }
+
+  private static List<Tabelas.EtapaLinha> roteiro(Id item, String grupo, PlanoDeItem plano) {
+    return Colunas.linhas(item, grupo, Etapas.de(plano.etapas()));
   }
 
   @Override
@@ -81,6 +113,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     banco.runInTransaction(
         () -> {
           banco.itens().excluir(id.valor());
+          banco.itens().excluirPlanos(id.valor());
           banco.itens().excluirAndamentos(id.valor());
           banco.etapas().excluirDe(id.valor());
         });
@@ -88,11 +121,15 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
 
   private Item paraDominio(
       Tabelas.ItemLinha linha,
+      List<Tabelas.PlanoDeDiasLinha> planos,
       List<Tabelas.AndamentoLinha> andamentos,
       List<Tabelas.EtapaLinha> etapas) {
     return new Item(
         Id.de(linha.id),
-        plano(linha, Colunas.etapas(etapas, ROTEIRO).textos()),
+        Planos.reconstituir(
+            plano(linha, Colunas.etapas(etapas, ROTEIRO).textos()),
+            deDias(planos, Tabelas.PlanoDeDiasLinha.ATE, etapas),
+            deDias(planos, Tabelas.PlanoDeDiasLinha.SO, etapas)),
         Colunas.data(linha.primeiraEm),
         Colunas.data(linha.ultimoDia),
         andamentos.stream()
@@ -100,7 +137,17 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
             .collect(Collectors.toList()));
   }
 
-  private PlanoDeItem plano(Tabelas.ItemLinha linha, List<String> etapas) {
+  private Map<LocalDate, PlanoDeItem> deDias(
+      List<Tabelas.PlanoDeDiasLinha> planos, String alcance, List<Tabelas.EtapaLinha> etapas) {
+    return planos.stream()
+        .filter(linha -> linha.alcance.equals(alcance))
+        .collect(
+            Collectors.toMap(
+                linha -> Colunas.data(linha.valeEm),
+                linha -> plano(linha, Colunas.etapas(etapas, linha.grupo()).textos())));
+  }
+
+  private PlanoDeItem plano(Tabelas.PlanoLinha linha, List<String> etapas) {
     return PlanoDeItem.de(TipoDeItem.valueOf(linha.tipo), new Titulo(linha.titulo))
             .quando(
                 Quando.reconstituir(
@@ -119,7 +166,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     return coluna == null ? null : Id.de(coluna);
   }
 
-  private Detalhes detalhes(Tabelas.ItemLinha linha) {
+  private Detalhes detalhes(Tabelas.PlanoLinha linha) {
     return Detalhes.nenhum()
         .durando(linha.minutos)
         .saindo(linha.preparo, linha.trajeto)
@@ -145,12 +192,18 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
   }
 
   private Tabelas.ItemLinha paraLinha(Item item) {
-    var plano = item.plano();
-    var detalhes = plano.detalhes();
     var linha = new Tabelas.ItemLinha();
     linha.id = item.id().valor();
-    linha.tipo = item.tipo().name();
-    linha.titulo = item.titulo();
+    linha.ultimoDia = Colunas.texto(item.ultimoDia().orElse(null));
+    linha.primeiraEm = Colunas.texto(item.primeiraEm().orElse(null));
+    preencher(linha, item.plano());
+    return linha;
+  }
+
+  private static void preencher(Tabelas.PlanoLinha linha, PlanoDeItem plano) {
+    var detalhes = plano.detalhes();
+    linha.tipo = plano.tipo().name();
+    linha.titulo = plano.titulo().texto();
     linha.dia = Colunas.texto(plano.quando().dia().orElse(null));
     linha.hora = Colunas.texto(plano.quando().hora().orElse(null));
     linha.madrugada = plano.quando().madrugada();
@@ -168,9 +221,6 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     linha.centavos = detalhes.valor().emCentavos();
     linha.prioridade = detalhes.prioridade().name();
     linha.metodo = detalhes.metodo().map(MetodoDeFoco::codigo).orElse(null);
-    linha.ultimoDia = Colunas.texto(item.ultimoDia().orElse(null));
-    linha.primeiraEm = Colunas.texto(item.primeiraEm().orElse(null));
-    return linha;
   }
 
   private Tabelas.AndamentoLinha paraLinha(Id item, Andamento andamento) {

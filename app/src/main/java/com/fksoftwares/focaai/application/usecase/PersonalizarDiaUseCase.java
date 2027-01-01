@@ -10,12 +10,14 @@ import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.TransacaoPort;
+import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.shared.Feriado;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -68,7 +70,7 @@ public final class PersonalizarDiaUseCase implements PersonalizarDiaPort {
             rotinas.salvar(rotina);
           }
           for (var item : consultar(dia).itensCom(escolhas.rotinas()))
-            aplicar(item.item(), dia, escolhas);
+            aplicar(item, escolhas);
         });
     avisos.programar();
     return new EscolhasDoDia(
@@ -97,16 +99,23 @@ public final class PersonalizarDiaUseCase implements PersonalizarDiaPort {
             });
   }
 
-  private void aplicar(Item item, LocalDate dia, EscolhasDoDia escolhas) {
-    boolean jaEstavaFora = item.fora(dia);
+  /** A escolha vale para todos os iguais. O histórico conta uma vez. */
+  private void aplicar(ItemDoDia escolhido, EscolhasDoDia escolhas) {
+    boolean fora = escolhas.fora().contains(escolhido.id());
+    var hora = Optional.ofNullable(escolhas.horas().get(escolhido.id()));
+    if (fora && !escolhido.item().fora(escolhido.dia()))
+      historico.registrar(
+          escolhido
+              .item()
+              .registro(TipoDeRegistro.FORA_DO_DIA, escolhido.dia(), relogio.agora()));
+    for (var item : escolhido.todos()) aplicar(item, escolhido.dia(), fora, hora);
+  }
+
+  private void aplicar(Item item, LocalDate dia, boolean fora, Optional<LocalDateTime> hora) {
+    if (!item.aberto(dia) && !item.fora(dia)) return;
     item.voltarAoDia(dia);
-    var hora = escolhas.horas().get(item.id());
-    if (!item.horaDesteDia(dia).equals(Optional.ofNullable(hora)))
-      if (hora != null || item.horaDesteDia(dia).isPresent()) item.mudarAHora(dia, hora);
-    if (escolhas.fora().contains(item.id())) {
-      var registro = item.tirarDoDia(dia, relogio.agora());
-      if (!jaEstavaFora) historico.registrar(registro);
-    }
+    if (!item.horaDesteDia(dia).equals(hora)) item.mudarAHora(dia, hora.orElse(null));
+    if (fora) item.tirarDoDia(dia, relogio.agora());
     itens.salvar(item);
   }
 

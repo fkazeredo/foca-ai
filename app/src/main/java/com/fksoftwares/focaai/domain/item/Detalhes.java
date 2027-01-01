@@ -8,6 +8,7 @@ import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Prioridade;
 import com.fksoftwares.focaai.domain.shared.Tempo;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.Optional;
 
 /** Campos que só alguns tipos usam. O que não foi informado fica neutro. */
@@ -144,5 +145,29 @@ public final class Detalhes {
 
   public Optional<MetodoDeFoco> metodo() {
     return Optional.ofNullable(metodo);
+  }
+
+  @Override
+  public boolean equals(Object outro) {
+    if (!(outro instanceof Detalhes)) return false;
+    var outros = (Detalhes) outro;
+    return descricao.equals(outros.descricao)
+        && mesmoTempo(outros)
+        && nota.equals(outros.nota)
+        && Objects.equals(prazo, outros.prazo)
+        && valor.equals(outros.valor)
+        && prioridade == outros.prioridade
+        && Objects.equals(metodo, outros.metodo);
+  }
+
+  /** Dura o mesmo e pede o mesmo tempo antes. */
+  public boolean mesmoTempo(Detalhes outros) {
+    return minutos == outros.minutos && preparo == outros.preparo && trajeto == outros.trajeto;
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(
+        descricao, minutos, preparo, trajeto, nota, prazo, valor, prioridade, metodo);
   }
 }

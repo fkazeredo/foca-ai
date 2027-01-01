@@ -2,6 +2,7 @@ package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -12,6 +13,7 @@ import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
 import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
+import com.fksoftwares.focaai.domain.dia.Conflito
 import com.fksoftwares.focaai.domain.dia.Sobreposicao
 import java.time.LocalDate
 
@@ -20,9 +22,12 @@ import java.time.LocalDate
 fun LinhaDasSobreposicoes(pares: List<Sobreposicao>, rota: String, navegador: Navegador) =
     GrupoDeLinhas(porTipo(pares)) { AvisoDeSobreposicao(it, rota, navegador) }
 
-/** O que bate e o que só está perto são avisos diferentes. */
-fun porTipo(pares: List<Sobreposicao>): List<List<Sobreposicao>> =
-    pares.partition { it.juntos() }.toList().filter { it.isNotEmpty() }
+/** O que se repete, o que bate e o que só está perto são avisos diferentes. */
+fun porTipo(pares: List<Sobreposicao>): List<List<Sobreposicao>> {
+    val (repetidos, outros) = pares.partition { it.repetido() }
+    val (juntos, perto) = outros.partition { it.juntos() }
+    return listOf(repetidos, juntos, perto).filter { it.isNotEmpty() }
+}
 
 /** @param pares todos do mesmo tipo; o primeiro aparece por inteiro */
 @Composable
@@ -31,9 +36,17 @@ fun AvisoDeSobreposicao(pares: List<Sobreposicao>, rota: String, navegador: Nave
     val nomes = t(R.string.x_e_x, par.primeiro().titulo(), par.segundo().titulo())
     val mais = contar(R.plurals.e_mais_pares, pares.size - 1).takeIf { pares.size > 1 }
     LinhaDeAviso(
-        if (par.juntos()) Icons.Rounded.Layers else Icons.Rounded.Compress,
-        if (par.juntos()) cores.compromisso else cores.alarme,
-        if (par.juntos()) t(R.string.itens_na_mesma_hora) else t(R.string.itens_muito_perto),
+        when {
+            par.repetido() -> Icons.Rounded.ContentCopy
+            par.juntos() -> Icons.Rounded.Layers
+            else -> Icons.Rounded.Compress
+        },
+        if (par.repetido() || par.juntos()) cores.compromisso else cores.alarme,
+        when {
+            par.repetido() -> t(R.string.item_repetido_no_dia)
+            par.juntos() -> t(R.string.itens_na_mesma_hora)
+            else -> t(R.string.itens_muito_perto)
+        },
         listOfNotNull(
                 "$nomes, ${par.dia().curto().noMeioDaFrase()}. ${par.explicacao()}",
                 mais?.replaceFirstChar { it.uppercase() }?.plus("."),
@@ -55,10 +68,10 @@ fun SobreposicoesTela(ambiente: Ambiente, navegador: Navegador, dia: LocalDate?)
         if (pares.isEmpty())
             Vazio(t(R.string.tudo_certo), t(R.string.nenhum_item_bate_com_outro_nesses))
         else Apoio(t(R.string.toque_em_um_item_para_mudar_2))
-        pares.forEach { par ->
-            Secao(par.dia().curto())
-            Text(par.explicacao(), style = MaterialTheme.typography.titleSmall)
-            GrupoDeLinhas(listOf(par.primeiro(), par.segundo())) { item ->
+        Conflito.juntar(pares).forEach { conflito ->
+            Secao(conflito.dia().curto())
+            Explicacoes(conflito.pares())
+            GrupoDeLinhas(conflito.itens()) { item ->
                 Linha(
                     item.titulo(),
                     detalhe =
@@ -72,13 +85,28 @@ fun SobreposicoesTela(ambiente: Ambiente, navegador: Navegador, dia: LocalDate?)
                     fim = { Seta() },
                 )
             }
-            BotaoDeTexto(t(R.string.esta_certo_assim)) { ambiente.sobreposicoes.aceitar(par, dia) }
+            BotaoDeTexto(t(R.string.esta_certo_assim)) {
+                ambiente.sobreposicoes.aceitar(conflito, dia)
+            }
         }
     }
 }
 
+/** Com mais de um par, cada explicação diz de quais itens fala. */
+@Composable
+private fun Explicacoes(pares: List<Sobreposicao>) =
+    pares.forEach { par ->
+        val explicacao = par.explicacao()
+        val nomes = t(R.string.x_e_x, par.primeiro().titulo(), par.segundo().titulo())
+        Text(
+            if (pares.size == 1) explicacao else "$nomes: ${explicacao.noMeioDaFrase()}",
+            style = MaterialTheme.typography.titleSmall,
+        )
+    }
+
 @Composable
 private fun Sobreposicao.explicacao(): String {
+    if (repetido()) return t(R.string.o_mesmo_item_aparece_duas_vezes)
     val quanto = duracao(minutos())
     val motivo =
         when {

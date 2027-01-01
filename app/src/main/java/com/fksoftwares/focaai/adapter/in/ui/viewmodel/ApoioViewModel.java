@@ -78,7 +78,7 @@ public final class ApoioViewModel {
     else
       ambiente.foco.comecar(
           tarefa,
-          tarefa.item().plano().detalhes().metodo().orElse(casos.preferencias.ler().metodo()),
+          tarefa.plano().detalhes().metodo().orElse(casos.preferencias.ler().metodo()),
           abrirFoco);
   }
 

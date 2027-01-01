@@ -656,11 +656,48 @@ class FluxoTest {
         app.waitUntil(20_000) { noDia(dia).isNotEmpty() }
     }
 
+    @Test
+    fun editarSoEsteDiaDeixaOsOutrosComoEstavam() {
+        comecar()
+        val dia = LocalDate.now().plusDays(3)
+        val id =
+            casos()
+                .itens
+                .salvar(
+                    null,
+                    PlanoDeItem.de(TipoDeItem.LEMBRETE, Titulo("Regar as plantas"))
+                        .quando(
+                            Quando.em(LocalDate.now(), LocalTime.of(20, 0))
+                                .repetindo(Recorrencia.diaria())
+                        ),
+                )
+        abrirPorFora("item/$id/$dia")
+        esperar("Regar as plantas")
+        app.onNodeWithContentDescription("Editar").performClick()
+        esperar("Editar quais dias?")
+        semDefeitos()
+        fotografar("fluxo-editar-alcance")
+        app.onNodeWithText("Editar").performClick()
+        esperar("Salvar")
+        app.waitForIdle()
+        app.onNodeWithText("Só este dia: ", substring = true).assertExists()
+        semDefeitos()
+        fotografar("fluxo-editar-so-este-dia")
+        app.onNodeWithText("Regar as plantas").performTextReplacement("Regar a horta")
+        fecharTeclado()
+        app.onNodeWithText("Salvar").performClick()
+        fun noDia(data: LocalDate) =
+            casos().agenda.consultar(Periodo.dia(data)).single().itens().map { it.titulo() }
+        app.waitUntil(20_000) { noDia(dia) == listOf("Regar a horta") }
+        assertEquals(listOf("Regar as plantas"), noDia(dia.plusDays(1)))
+        esperar("Regar a horta")
+    }
+
     private fun duplicarParaSexta() {
         tocar("Duplicar rotina")
         esperar("Trabalho (cópia)")
         app.onNodeWithContentDescription("sexta-feira").performScrollTo().performClick()
-        esperar("Trabalho também vale: sex. O que estiver nas duas avisa duas vezes.")
+        esperar("Trabalho também vale: sex. O que for igual nas duas aparece e avisa uma vez só.")
         semDefeitos()
         fotografar("fluxo-rotina-duplicada")
         app.onNodeWithText("Trabalho (cópia)").performScrollTo().performTextReplacement("Sexta")

@@ -34,7 +34,7 @@ public final class ReplanejarDiaUseCase implements ReplanejarDiaPort {
             .map(item -> new ItemDoDia(item, hoje));
     var deHoje =
         Stream.concat(dia.faltaConfirmar(agora).stream(), dia.quandoDer().stream())
-            .filter(item -> !item.item().plano().repete());
+            .filter(item -> !item.item().repete());
     return new Replanejamento(
         agora, dia.livreAte(agora), Stream.concat(deAntes, deHoje).collect(Collectors.toList()));
   }

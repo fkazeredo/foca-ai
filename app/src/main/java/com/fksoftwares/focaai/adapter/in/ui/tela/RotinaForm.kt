@@ -189,7 +189,7 @@ private fun DiasEmComum(original: Rotina, codigo: String) {
     if (comuns.isEmpty()) return
     val quais = Recorrencia.nosDias(comuns).daRotina().noMeioDaFrase()
     Apoio(
-        t(R.string.x_tambem_vale_x_o_que, original.nome().texto(), quais)
+        t(R.string.x_tambem_vale_x_o_que_2, original.nome().texto(), quais)
     )
 }
 

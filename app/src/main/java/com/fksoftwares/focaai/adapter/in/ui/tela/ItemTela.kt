@@ -30,15 +30,12 @@ import java.time.temporal.TemporalAdjusters
 @Composable
 fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDate) {
     LaunchedEffect(id, dia) { ambiente.item.abrir(Id.de(id), dia) }
-    val item = ambiente.item.aberto().observar()?.takeIf { it.id().valor() == id }
+    val item = ambiente.item.aberto().observar()?.takeIf { it.tem(Id.de(id)) }
     PaginaInterna(
         item?.tipo()?.nome().orEmpty(),
         navegador::voltar,
         acoes = {
-            if (item != null)
-                IconButton({ navegador.ir("anotar/editar/$id") }) {
-                    Icon(Icons.Rounded.Edit, t(R.string.editar))
-                }
+            if (item != null) BotaoDeEditar(item, navegador)
         },
     ) {
         if (item == null) return@PaginaInterna
@@ -52,11 +49,11 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
                 Apoio((listOf(quando(item)) + item.detalhes()).joinToString(", "))
             }
         }
-        if (item.item().descricao().isNotEmpty())
+        if (item.descricao().isNotEmpty())
             Cartao {
-                Text(item.item().descricao(), style = MaterialTheme.typography.bodyLarge)
+                Text(item.descricao(), style = MaterialTheme.typography.bodyLarge)
             }
-        val nota = item.item().plano().detalhes().nota()
+        val nota = item.plano().detalhes().nota()
         val rotulo = item.tipo().rotuloDaNota()
         if (nota.isNotEmpty() && rotulo != null)
             Cartao {
@@ -65,8 +62,10 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
             }
         if (item.tipo() == TipoDeItem.HABITO) SemanaDoHabito(item)
         if (item.aberto()) Aberto(item, ambiente, navegador) else Respondido(item, ambiente)
-        if (item.item().plano().repete())
-            ExcluirAte(t(R.string.excluir), alcances(item)) {
+        if (item.repetido())
+            Apoio(t(R.string.este_item_foi_anotado_mais_de))
+        if (item.item().repete())
+            ExcluirAte(t(R.string.excluir), alcancesDeExcluir(item)) {
                 ambiente.item.excluir(item, it, navegador::voltar)
             }
         else
@@ -78,7 +77,7 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
 
 @Composable
 private fun quando(item: ItemDoDia): String {
-    val quando = item.item().plano().quando()
+    val quando = item.plano().quando()
     val comeca = item.comeca().orElse(null)
     return when {
         quando.dia().isEmpty -> t(R.string.sem_data)
@@ -143,9 +142,9 @@ private fun Aberto(item: ItemDoDia, ambiente: Ambiente, navegador: Navegador) {
         BotaoSuave(t(R.string.virar_tarefa), Modifier.fillMaxWidth()) {
             navegador.trocar("anotar/editar/${item.id()}/TAREFA")
         }
-    if (item.comeca().isPresent)
+    if (item.comeca().isPresent && item.dia() <= LocalDate.now())
         BotaoDeTexto(t(R.string.mudar_a_hora)) { adiando = true }
-    if (item.item().plano().repete())
+    if (item.item().repete())
         BotaoDeTexto(t(R.string.pular_so_hoje)) { ambiente.item.pular(item, navegador::voltar) }
     Chamadas(item, ambiente)
     if (adiando)
@@ -208,22 +207,48 @@ fun ListaDeChamadas(
         )
     }
 
-/** Só oferece tirar um dia quando o item está em aberto nele. */
+/** O que se repete pergunta quais dias mudam, do mesmo jeito que ao excluir. */
 @Composable
-private fun alcances(item: ItemDoDia): List<Opcao<Alcance>> =
+private fun BotaoDeEditar(item: ItemDoDia, navegador: Navegador) {
+    var escolhendo by remember { mutableStateOf(false) }
+    IconButton({
+        if (item.item().repete()) escolhendo = true
+        else navegador.ir("anotar/editar/${item.id()}")
+    }) {
+        Icon(Icons.Rounded.Edit, t(R.string.editar))
+    }
+    if (escolhendo)
+        DialogoDeAlcance(
+            t(R.string.editar_quais_dias),
+            t(R.string.editar),
+            alcances(
+                item,
+                t(R.string.o_que_passou_continua_como_foi),
+                t(R.string.os_dias_ja_concluidos_nao_mudam),
+            ),
+            { escolhendo = false },
+        ) {
+            escolhendo = false
+            navegador.ir(rotaDeEdicao(item, it))
+        }
+}
+
+@Composable
+private fun alcancesDeExcluir(item: ItemDoDia) =
+    alcances(
+        item,
+        t(R.string.o_que_passou_continua_na_agenda),
+        t(R.string.os_dias_que_passaram_tambem_saem),
+    )
+
+/** Só oferece mexer em um dia quando o item está em aberto nele. */
+@Composable
+private fun alcances(item: ItemDoDia, proximos: String, todos: String): List<Opcao<Alcance>> =
     listOfNotNull(
         Opcao(Alcance.SO_ESTE_DIA, t(R.string.so_este_dia), item.dia().curto())
             .takeIf { item.item().cabeEm(item.dia()) && item.aberto() },
-        Opcao(
-            Alcance.ESTE_E_OS_PROXIMOS,
-            t(R.string.este_e_os_proximos),
-            t(R.string.o_que_passou_continua_na_agenda),
-        ),
-        Opcao(
-            Alcance.TODOS,
-            t(R.string.todos_os_dias),
-            t(R.string.os_dias_que_passaram_tambem_saem),
-        ),
+        Opcao(Alcance.ESTE_E_OS_PROXIMOS, t(R.string.este_e_os_proximos), proximos),
+        Opcao(Alcance.TODOS, t(R.string.todos_os_dias), todos),
     )
 
 @Composable
@@ -247,28 +272,46 @@ private fun explicacao(tipo: TipoDeItem, passo: Passo): String =
         else -> t(R.string.uma_ultima_chance_no_dia)
     }
 
-/** O que se repete pergunta até onde vai. A primeira opção, a menor, já vem marcada. */
 @Composable
 fun <T> ExcluirAte(texto: String, opcoes: List<Opcao<T>>, aoConfirmar: (T) -> Unit) {
     var aberto by remember { mutableStateOf(false) }
     BotaoDeTexto(texto, perigo = true) { aberto = true }
-    if (!aberto) return
+    if (aberto)
+        DialogoDeAlcance(
+            "$texto?",
+            t(R.string.excluir),
+            opcoes,
+            { aberto = false },
+            perigo = true,
+        ) {
+            aberto = false
+            aoConfirmar(it)
+        }
+}
+
+/** O que se repete pergunta até onde vai. A primeira opção, a menor, já vem marcada. */
+@Composable
+private fun <T> DialogoDeAlcance(
+    titulo: String,
+    confirmar: String,
+    opcoes: List<Opcao<T>>,
+    aoFechar: () -> Unit,
+    perigo: Boolean = false,
+    aoConfirmar: (T) -> Unit,
+) {
     var escolhida by remember { mutableStateOf(opcoes.first().valor) }
     AlertDialog(
-        onDismissRequest = { aberto = false },
-        title = { Text("$texto?") },
+        onDismissRequest = aoFechar,
+        title = { Text(titulo) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ListaDeOpcoes(opcoes, escolhida) { escolhida = it }
             }
         },
         confirmButton = {
-            BotaoDeTexto(t(R.string.excluir), perigo = true) {
-                aberto = false
-                aoConfirmar(escolhida)
-            }
+            BotaoDeTexto(confirmar, perigo = perigo) { aoConfirmar(escolhida) }
         },
-        dismissButton = { BotaoDeTexto(t(R.string.cancelar)) { aberto = false } },
+        dismissButton = { BotaoDeTexto(t(R.string.cancelar), aoTocar = aoFechar) },
     )
 }
 

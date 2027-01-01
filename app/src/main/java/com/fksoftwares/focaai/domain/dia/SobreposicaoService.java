@@ -10,9 +10,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Encontra o que bate na mesma hora ou fica perto demais. */
+/** Encontra o que bate na mesma hora, fica perto demais ou está no dia duas vezes. */
 public final class SobreposicaoService {
   private static final int MINUTOS_PERTO = 15;
+
+  /** Mais longe do que isto, o mesmo nome em duas rotinas costuma ser outra vez, e não repetição. */
+  private static final int MINUTOS_DE_UMA_REPETICAO = 180;
 
   /** Tomam segundos ou só avisam: cabem no meio de qualquer coisa. */
   private static final Set<TipoDeItem> NAO_ATRAPALHAM =
@@ -33,7 +36,6 @@ public final class SobreposicaoService {
     var emOrdem =
         itens.stream()
             .filter(item -> item.aberto() && item.comeca().isPresent())
-            .filter(item -> !NAO_ATRAPALHAM.contains(item.tipo()))
             .sorted(
                 Comparator.comparing(ItemDoDia::inicio)
                     .thenComparing(ItemDoDia::ocupaAte, Comparator.reverseOrder())
@@ -43,9 +45,18 @@ public final class SobreposicaoService {
     for (int i = 0; i < emOrdem.size(); i++)
       for (int j = i + 1; j < emOrdem.size(); j++) {
         var par = new Sobreposicao(emOrdem.get(i), emOrdem.get(j));
-        if (atrapalha(par) && !aceitas.contains(par.chave())) encontradas.add(par);
+        if ((repete(par) || atrapalha(par)) && !aceitas.contains(par.chave()))
+          encontradas.add(par);
       }
     return encontradas;
+  }
+
+  private static boolean repete(Sobreposicao par) {
+    return par.repetido() && distancia(par) <= MINUTOS_DE_UMA_REPETICAO;
+  }
+
+  private static long distancia(Sobreposicao par) {
+    return Duration.between(par.primeiro().inicio(), par.segundo().inicio()).toMinutes();
   }
 
   /**
@@ -55,6 +66,7 @@ public final class SobreposicaoService {
   private boolean atrapalha(Sobreposicao par) {
     var um = par.primeiro();
     var outro = par.segundo();
+    if (NAO_ATRAPALHAM.contains(um.tipo()) || NAO_ATRAPALHAM.contains(outro.tipo())) return false;
     if (um.id().equals(outro.id()) || um.esperaPor(outro) || outro.esperaPor(um)) return false;
     if (par.umDentroDoOutro()
         && um.tipo() == TipoDeItem.MARCO
@@ -62,8 +74,7 @@ public final class SobreposicaoService {
     if (!par.juntos()
         && Duration.between(um.ocupaAte(), outro.inicio()).toMinutes() >= MINUTOS_PERTO)
       return false;
-    var rotina = um.item().plano().rotina();
-    boolean mesmaRotina = rotina.isPresent() && rotina.equals(outro.item().plano().rotina());
+    boolean mesmaRotina = par.mesmaRotina() && um.plano().rotina().isPresent();
     return !mesmaRotina || (par.juntos() && !par.umDentroDoOutro());
   }
 }

@@ -19,12 +19,12 @@ public final class PlanejamentoService {
 
   /** O que ficou de outro dia e foi feito neste continua no plano do dia em que estava. */
   private static boolean eraDesteDia(ItemDoDia item) {
-    var plano = item.item().plano();
+    var plano = item.plano();
     return plano.repete() || plano.quando().dia().equals(Optional.of(item.dia()));
   }
 
   private Planejado planejado(ItemDoDia item, Rotinas rotinas) {
-    var plano = item.item().plano();
+    var plano = item.plano();
     return new Planejado(
         item.dia(),
         item.id(),

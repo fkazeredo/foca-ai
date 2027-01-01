@@ -77,7 +77,7 @@ private fun LazyListScope.anotadas(tudo: Tudo, ambiente: Ambiente) {
 private fun emAberto(tipo: TipoDeItem, tudo: Tudo): List<Item> =
     tudo.itens
         .filter {
-            it.tipo() == tipo && (it.plano().repete() || it.aberto(tudo.hoje) || it.fora(tudo.hoje))
+            it.tipo() == tipo && (it.repete() || it.aberto(tudo.hoje) || it.fora(tudo.hoje))
         }
         .sortedWith(
             compareBy(
@@ -124,7 +124,7 @@ private fun LazyListScope.doTipo(
 }
 
 private fun diaParaAbrir(item: Item, tudo: Tudo): LocalDate =
-    if (item.plano().repete()) tudo.hoje else item.plano().quando().dia().orElse(tudo.hoje)
+    if (item.repete()) tudo.hoje else item.plano().quando().dia().orElse(tudo.hoje)
 
 @Composable
 private fun quando(item: Item, tudo: Tudo): String {
