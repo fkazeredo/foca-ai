@@ -3,7 +3,7 @@ package com.fksoftwares.focaai.domain.shared;
 import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
 public final class Titulo {
-  private static final int LIMITE = 160;
+  public static final int LIMITE = 160;
   private final String texto;
 
   public Titulo(String texto) {

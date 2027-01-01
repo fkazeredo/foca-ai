@@ -71,6 +71,11 @@ public final class CalmaViewModel {
     ambiente.ler(() -> casos.decisoes.buscar(decisao).orElse(null), aberta::postValue);
   }
 
+  /** O parecer de uma decisão nunca aparece na seguinte. */
+  public void esquecerParecer() {
+    parecer.setValue(null);
+  }
+
   /** @param decisao nula quando é uma decisão nova */
   public void avaliar(Id decisao, Reflexao reflexao) {
     parecer.setValue(null);
@@ -78,42 +83,49 @@ public final class CalmaViewModel {
   }
 
   public void esperar(
-      Id decisao, Reflexao reflexao, int horas, PlanoSeVoltar plano, Runnable depois) {
-    guardar(
+      String envio,
+      Id decisao,
+      Reflexao reflexao,
+      int horas,
+      PlanoSeVoltar plano,
+      Runnable depois) {
+    ambiente.umaVez(
+        envio,
         () -> casos.decisoes.esperar(decisao, reflexao, horas, plano),
-        R.string.decisao_em_espera,
-        depois);
+        avisando(R.string.decisao_em_espera, depois));
   }
 
-  public void naoFazer(Id decisao, Reflexao reflexao, Runnable depois) {
-    guardar(
-        () -> casos.decisoes.naoFazer(decisao, reflexao), R.string.decisao_guardada, depois);
+  public void naoFazer(String envio, Id decisao, Reflexao reflexao, Runnable depois) {
+    ambiente.umaVez(
+        envio,
+        () -> casos.decisoes.naoFazer(decisao, reflexao),
+        avisando(R.string.decisao_guardada, depois));
   }
 
-  public void fazer(Id decisao, Reflexao reflexao, String razao, Runnable depois) {
-    guardar(
-        () -> casos.decisoes.fazer(decisao, reflexao, razao), R.string.decisao_guardada, depois);
+  public void fazer(
+      String envio, Id decisao, Reflexao reflexao, String razao, Runnable depois) {
+    ambiente.umaVez(
+        envio,
+        () -> casos.decisoes.fazer(decisao, reflexao, razao),
+        avisando(R.string.decisao_guardada, depois));
   }
 
   public void desistir(Id decisao, Runnable depois) {
-    guardar(() -> casos.decisoes.desistir(decisao), R.string.decisao_guardada, depois);
+    ambiente.fazer(
+        () -> casos.decisoes.desistir(decisao), avisando(R.string.decisao_guardada, depois));
   }
 
   public void responder(Id decisao, Avaliacao avaliacao, Runnable depois) {
-    guardar(
-        () ->
-            casos.decisoes.responder(decisao, avaliacao).ifPresent(regraSugerida::postValue),
-        R.string.resposta_guardada,
-        depois);
+    ambiente.fazer(
+        () -> casos.decisoes.responder(decisao, avaliacao).ifPresent(regraSugerida::postValue),
+        avisando(R.string.resposta_guardada, depois));
   }
 
-  private void guardar(Runnable acao, @StringRes int recado, Runnable depois) {
-    ambiente.fazer(
-        acao,
-        () -> {
-          ambiente.avisar(recado);
-          depois.run();
-        });
+  private Runnable avisando(@StringRes int recado, Runnable depois) {
+    return () -> {
+      ambiente.avisar(recado);
+      depois.run();
+    };
   }
 
   public void excluir(Id decisao, Runnable depois) {

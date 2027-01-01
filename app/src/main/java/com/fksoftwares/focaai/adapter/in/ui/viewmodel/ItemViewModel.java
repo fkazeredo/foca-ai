@@ -11,6 +11,7 @@ import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** Um item aberto na tela e o que dá para fazer com ele. */
 public final class ItemViewModel {
@@ -60,9 +61,16 @@ public final class ItemViewModel {
     cadastro.setValue(null);
   }
 
-  public void salvar(Id id, List<PlanoDeItem> planos, @StringRes int recado, Runnable aoSalvar) {
-    ambiente.fazer(
-        () -> planos.forEach(plano -> casos.itens.salvar(id, plano)),
+  /** Os planos são montados na hora de gravar: uma recusa vira recado, e não uma falha. */
+  public void salvar(
+      String envio,
+      Id id,
+      Supplier<List<PlanoDeItem>> planos,
+      @StringRes int recado,
+      Runnable aoSalvar) {
+    ambiente.umaVez(
+        envio,
+        () -> planos.get().forEach(plano -> casos.itens.salvar(id, plano)),
         () -> {
           ambiente.avisar(recado);
           aoSalvar.run();

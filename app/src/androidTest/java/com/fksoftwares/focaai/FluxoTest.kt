@@ -5,6 +5,8 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.provider.Settings
+import android.view.WindowInsets
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -40,11 +42,31 @@ class FluxoTest {
 
     /** Entre uma tela e outra pode não haver nada para consultar, e isso também é esperar. */
     private fun esperar(texto: String) =
-        app.waitUntil(20_000) {
-            app.onAllNodesWithText(texto)
-                .fetchSemanticsNodes(atLeastOneRootRequired = false)
-                .isNotEmpty()
+        try {
+            app.waitUntil(20_000) {
+                app.onAllNodesWithText(texto)
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                    .isNotEmpty()
+            }
+        } catch (demorou: ComposeTimeoutException) {
+            throw AssertionError("Não apareceu: $texto. Na tela: ${textosNaTela()}", demorou)
         }
+
+    private fun textosNaTela() =
+        app.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
+            .fetchSemanticsNodes(atLeastOneRootRequired = false)
+            .flatMap { it.config[SemanticsProperties.Text] }
+            .joinToString(" | ")
+
+    /** O rodapé anda enquanto o teclado entra ou sai, e um toque nessa hora se perde. */
+    private fun fecharTeclado() {
+        val janela = app.activity.window
+        app.runOnUiThread { janela.insetsController?.hide(WindowInsets.Type.ime()) }
+        app.waitUntil(20_000) {
+            janela.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) != true
+        }
+        app.waitForIdle()
+    }
 
     /** O nome aparece no menu e, só depois de ler o dia, também no título. */
     private fun hojeAberto() =
@@ -146,6 +168,7 @@ class FluxoTest {
         app.onNodeWithText("Quando").performScrollTo().performClick()
         esperar("Hoje, sem hora")
         app.onNodeWithText("Hoje, sem hora").performClick()
+        fecharTeclado()
         app.onNodeWithText("Salvar").performClick()
         esperar("Já fiz")
         app.onAllNodesWithText("Separar material").onFirst().assertExists()
@@ -210,6 +233,7 @@ class FluxoTest {
         app.onNodeWithContentDescription("Tirar Reunião da equipe")
             .performScrollTo()
             .performClick()
+        fecharTeclado()
         app.onNodeWithText("Salvar rotina").performClick()
         esperar("Editar rotina")
         app.onNodeWithText("Almoço").assertExists()
@@ -290,6 +314,42 @@ class FluxoTest {
         fotografar("fluxo-calma-em-espera")
         assertEquals(Fase.EM_ESPERA, casos().decisoes.decisoes().first().fase())
         casos().decisoes.decisoes().forEach { casos().decisoes.excluir(it.decisao().id()) }
+    }
+
+    @Test
+    fun doisToquesGuardamUmaDecisaoSo() {
+        comecar()
+        compraPorImpulso()
+        tocar("Esperar até amanhã")
+        esperar("Reler os meus motivos aqui")
+        app.onNodeWithText("Reler os meus motivos aqui").performScrollTo().performTouchInput {
+            doubleClick()
+        }
+        esperar("Uma ideia para agora")
+        assertEquals(1, casos().decisoes.decisoes().size)
+        casos().decisoes.decisoes().forEach { casos().decisoes.excluir(it.decisao().id()) }
+    }
+
+    @Test
+    fun umTextoLongoDemaisNaoFechaOApp() {
+        val longo = "Revisar ".repeat(30)
+        comecar()
+        app.onNodeWithText("Apoio").performClick()
+        tocar("Decidir com calma")
+        tocar("Comprar algo")
+        esperar("O que é?")
+        app.onNodeWithText("O que é?").performTextInput(longo)
+        tocar("Continuar")
+        esperar("Como você está agora?")
+        repeat(3) { app.onNodeWithContentDescription("Voltar").performClick() }
+        esperar("Uma ideia para agora")
+        app.onAllNodesWithText("Anotar").onFirst().performClick()
+        esperar("Escreva em uma frase")
+        app.onNodeWithText("Escreva em uma frase").performTextInput(longo)
+        esperar("Descrição (opcional)")
+        fecharTeclado()
+        app.onNodeWithText("Salvar").performClick()
+        esperar("Use um título com até 160 letras")
     }
 
     @Test

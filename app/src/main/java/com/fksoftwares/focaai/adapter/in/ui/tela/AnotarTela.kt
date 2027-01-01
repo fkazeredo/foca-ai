@@ -65,6 +65,7 @@ fun AnotarTela(
                 if (tipo != null) this.tipo = TipoDeItem.valueOf(tipo)
             }
         }
+    val envio = novoEnvio()
     LaunchedEffect(textoDoTour) { if (textoDoTour != null) rascunho.texto = textoDoTour }
     EditorDeItem(
         if (editando == null) t(R.string.anotar) else t(R.string.editar),
@@ -74,8 +75,9 @@ fun AnotarTela(
         navegador::voltar,
     ) {
         ambiente.item.salvar(
+            envio,
             editando?.let { Id.de(it) },
-            rascunho.planos(cadastro),
+            { rascunho.planos(cadastro) },
             R.string.salvo,
             navegador::voltar,
         )

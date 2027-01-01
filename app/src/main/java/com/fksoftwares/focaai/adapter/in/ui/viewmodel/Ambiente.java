@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -15,6 +17,7 @@ import java.util.function.Supplier;
 public final class Ambiente extends ViewModel {
   private final Executor segundoPlano;
   private final Executor telaPrincipal;
+  private final Set<String> enviados = ConcurrentHashMap.newKeySet();
   private final MutableLiveData<Recado> recado = new MutableLiveData<>();
 
   public final HojeViewModel hoje;
@@ -72,6 +75,25 @@ public final class Ambiente extends ViewModel {
           }
           telaPrincipal.execute(aoConseguir);
         });
+  }
+
+  /**
+   * Grava uma vez só, mesmo com dois toques seguidos. Se for recusado, dá para tentar de novo.
+   *
+   * @param envio identifica a visita à tela que está gravando
+   */
+  void umaVez(String envio, Runnable acao, Runnable aoConseguir) {
+    if (!enviados.add(envio)) return;
+    fazer(
+        () -> {
+          try {
+            acao.run();
+          } catch (RuntimeException falha) {
+            enviados.remove(envio);
+            throw falha;
+          }
+        },
+        aoConseguir);
   }
 
   <T> void ler(Supplier<T> consulta, Consumer<T> destino) {

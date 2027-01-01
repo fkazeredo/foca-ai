@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 1.5.0.
+Este manual descreve a versão 1.5.1.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 

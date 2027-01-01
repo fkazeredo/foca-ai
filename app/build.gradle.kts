@@ -4,7 +4,7 @@ plugins {
     id("com.android.application") version "9.2.0"
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
 }
-val versao = "1.5.0"
+val versao = "1.5.1"
 val chave: String? = System.getenv("FOCA_CHAVE")
 val sufixo: String = System.getenv("FOCA_SUFIXO").orEmpty()
 

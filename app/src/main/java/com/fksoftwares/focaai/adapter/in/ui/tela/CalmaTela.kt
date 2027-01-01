@@ -72,6 +72,7 @@ fun CalmaTela(ambiente: Ambiente, navegador: Navegador, decisao: String?) {
         detalhe = dilema.detalhe()
         caminho = dilema.caminho()
     }
+    val envio = novoEnvio()
     fun pausar(minutos: Int) {
         ambiente.calma.registrarPausa()
         fimDaPausa = System.currentTimeMillis() + minutos * 60_000L
@@ -98,7 +99,9 @@ fun CalmaTela(ambiente: Ambiente, navegador: Navegador, decisao: String?) {
             return@PaginaInterna
         }
         if (!perguntando) {
-            CampoDeTexto(assunto, atual.perguntaDoAssunto(), ditado = true) { assunto = it }
+            CampoDeTexto(assunto, atual.perguntaDoAssunto(), ditado = true) {
+                assunto = it.take(Titulo.LIMITE)
+            }
             if (atual.envolveDinheiro())
                 EscolhaDeValor(t(R.string.quanto_custa_2), valor) { valor = it }
             atual.perguntaDoDetalhe()?.let { pergunta ->
@@ -120,12 +123,14 @@ fun CalmaTela(ambiente: Ambiente, navegador: Navegador, decisao: String?) {
         when {
             reflexao.naoEstaBem() ->
                 Acolher({ pausar(5) }) {
-                    ambiente.calma.esperar(id, reflexao, UM_DIA, null, navegador::voltar)
+                    ambiente.calma.esperar(envio, id, reflexao, UM_DIA, null, navegador::voltar)
                 }
             !reflexao.terminou() ->
                 Pergunta(reflexao) { respostas = ArrayList(respostas + it.name) }
             else ->
-                Decidir(ambiente, navegador, id, reflexao, complemento) { complemento = it }
+                Decidir(ambiente, navegador, envio, id, reflexao, complemento) {
+                    complemento = it
+                }
         }
     }
 }
@@ -174,22 +179,31 @@ private fun Pergunta(reflexao: Reflexao, aoResponder: (Alternativa) -> Unit) {
 private fun Decidir(
     ambiente: Ambiente,
     navegador: Navegador,
+    envio: String,
     id: Id?,
     reflexao: Reflexao,
     complemento: Complemento?,
     aoComplementar: (Complemento) -> Unit,
 ) {
     LaunchedEffect(reflexao.respostas()) { ambiente.calma.avaliar(id, reflexao) }
+    DisposableEffect(ambiente) { onDispose { ambiente.calma.esquecerParecer() } }
     val parecer = ambiente.calma.parecer().observar() ?: return
     val fechar = { navegador.voltar() }
     when (complemento) {
         Complemento.PLANO ->
             EscolherPlano {
-                ambiente.calma.esperar(id, reflexao, parecer.horasDeEspera(), it, fechar)
+                ambiente.calma.esperar(
+                    envio,
+                    id,
+                    reflexao,
+                    parecer.horasDeEspera(),
+                    it,
+                    fechar,
+                )
             }
         Complemento.RAZAO ->
             DizerPorQue(reflexao.dilema().caminho()) {
-                ambiente.calma.fazer(id, reflexao, it, fechar)
+                ambiente.calma.fazer(envio, id, reflexao, it, fechar)
             }
         null -> {
             Apoio(reflexao.dilema().resumo())
@@ -198,10 +212,10 @@ private fun Decidir(
                 parecer,
                 reflexao.dilema().caminho(),
                 aoEsperar = { aoComplementar(Complemento.PLANO) },
-                aoNaoFazer = { ambiente.calma.naoFazer(id, reflexao, fechar) },
+                aoNaoFazer = { ambiente.calma.naoFazer(envio, id, reflexao, fechar) },
                 aoFazer = {
                     if (parecer.veredito() == Veredito.FAZ_SENTIDO)
-                        ambiente.calma.fazer(id, reflexao, "", fechar)
+                        ambiente.calma.fazer(envio, id, reflexao, "", fechar)
                     else aoComplementar(Complemento.RAZAO)
                 },
             )
