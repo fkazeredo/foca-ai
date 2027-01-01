@@ -19,6 +19,9 @@ public final class AvisosMemoriaAdapter implements AgendadorDeAvisosPort, Notifi
   public void mostrar(Aviso aviso, Mensagem mensagem) {}
 
   @Override
+  public void calar() {}
+
+  @Override
   public void retirar(Id item) {}
 
   @Override

@@ -53,7 +53,7 @@ import java.time.LocalTime
 /**
  * Anotar qualquer coisa. Escrever já basta: o app sugere o tipo e mostra só os campos dele.
  *
- * @param argumentos vazio, "tipo/NOME", "dia/DATA", "editar/ID", com o novo tipo no fim se ele for
+ * @param argumentos vazio, "tipo/NOME", "dia/DATA", "sem-data", "editar/ID", com o novo tipo no fim se ele for
  *   mudar, ou "alcance/ID/DATA/ALCANCE" para o que se repete
  */
 @Composable
@@ -91,6 +91,10 @@ fun AnotarTela(
                 } ?: Rascunho(palavras)
             rascunho.apply {
                 if (tipo != null) this.tipo = TipoDeItem.valueOf(tipo)
+                if (argumentos.firstOrNull() == SEM_DATA) {
+                    this.tipo = TipoDeItem.TAREFA
+                    quando = SEM_DATA
+                }
                 if (argumentos.firstOrNull() == "dia") {
                     this.dia = LocalDate.parse(valor)
                     quando = ESCOLHER

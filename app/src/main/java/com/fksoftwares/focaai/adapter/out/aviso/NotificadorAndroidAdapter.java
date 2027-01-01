@@ -114,6 +114,23 @@ public final class NotificadorAndroidAdapter implements NotificadorPort {
     publicar(codigo, notificacao);
   }
 
+  /** A mesma notificação volta pelo canal sem som: sair da barra é o que faz o toque parar. */
+  @Override
+  public void calar() {
+    for (var ativa : notificacoes.getActiveNotifications()) {
+      var tocando = ativa.getNotification();
+      if (!tocando.getChannelId().startsWith(ALARMES)) continue;
+      notificacoes.cancel(ativa.getId());
+      var quieta =
+          Notification.Builder.recoverBuilder(contexto, tocando)
+              .setChannelId(DISCRETOS)
+              .setFullScreenIntent(null, false)
+              .build();
+      quieta.flags &= ~Notification.FLAG_INSISTENT;
+      publicar(ativa.getId(), quieta);
+    }
+  }
+
   /** A notificação fica na barra em silêncio, para o assunto não se perder se o pop-up fechar. */
   private void abrir(Aviso aviso, Mensagem mensagem) {
     var quieto = aviso.em(aviso.passo().orElseThrow(), aviso.quando(), Intensidade.DISCRETO);

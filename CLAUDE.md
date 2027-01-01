@@ -13,6 +13,7 @@ Este texto existe em dois arquivos, `AGENTS.md` e `CLAUDE.md`, e os dois são se
 - Editar ou apagar o que se repete pergunta o alcance e começa pelo menor. Toda exclusão de item ou rotina tem Desfazer.
 - A tela se atualiza sozinha depois de uma mudança. Nenhuma ação termina sem um resultado visível.
 - O dia vira à meia-noite, como no calendário. Quem diz que uma hora é a madrugada do fim do dia é a pessoa, na caixa que existe de 0:00 a 12:59. O app pode sugerir, nunca decidir.
+- Nenhum som ou vibração escapa do Não perturbe. Um jeito novo de avisar passa pelo mesmo lugar que os outros.
 - Aviso que se repete precisa ter como ser resolvido ou dispensado na própria tela.
 - Tudo o que a pessoa faz, adia, pula ou abandona fica gravado, mesmo que nenhuma tela use ainda.
 - Relatório mostra fatos: sem nota, sem causa e sem zero no lugar de dado que falta. O que é pessoal só sai do app quando a pessoa marca.

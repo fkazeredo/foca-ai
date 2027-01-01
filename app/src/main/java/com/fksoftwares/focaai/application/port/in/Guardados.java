@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.application.port.in;
 
+import com.fksoftwares.focaai.domain.decisao.ComprasEmEspera;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.foco.Distracao;
 import com.fksoftwares.focaai.domain.item.Item;
@@ -18,7 +19,8 @@ public final class Guardados {
   public enum Parte {
     LISTAS,
     IDEIAS,
-    SEM_DATA;
+    SEM_DATA,
+    DESEJOS;
 
     /** Onde o que se anota assim vai ficar. Vazio quando ele já aparece em um dia. */
     public static Optional<Parte> de(TipoDeItem tipo, boolean temDia) {
@@ -33,10 +35,16 @@ public final class Guardados {
   private final List<ItemDoDia> ideias;
   private final List<ItemDoDia> semData;
   private final List<Distracao> distracoes;
+  private final ComprasEmEspera desejos;
 
-  private Guardados(LocalDate hoje, Collection<Item> itens, List<Distracao> distracoes) {
+  private Guardados(
+      LocalDate hoje,
+      Collection<Item> itens,
+      List<Distracao> distracoes,
+      ComprasEmEspera desejos) {
     this.hoje = hoje;
     this.distracoes = distracoes;
+    this.desejos = desejos;
     listas = os(itens, item -> item.tipo() == TipoDeItem.LISTA);
     ideias = os(itens, item -> item.tipo() == TipoDeItem.IDEIA);
     semData =
@@ -47,8 +55,11 @@ public final class Guardados {
 
   /** @param distracoes o que foi anotado durante o foco e ainda não virou nada */
   public static Guardados de(
-      LocalDate hoje, Collection<Item> itens, List<Distracao> distracoes) {
-    return new Guardados(hoje, itens, distracoes);
+      LocalDate hoje,
+      Collection<Item> itens,
+      List<Distracao> distracoes,
+      ComprasEmEspera desejos) {
+    return new Guardados(hoje, itens, distracoes, desejos);
   }
 
   /** O que tem dia vem antes, do mais próximo para o mais distante. */
@@ -67,14 +78,17 @@ public final class Guardados {
     return hoje;
   }
 
+  /** Os desejos não são itens: eles estão em {@link #desejos()}. */
   public List<ItemDoDia> itens(Parte parte) {
     switch (parte) {
       case LISTAS:
         return listas;
       case IDEIAS:
         return ideias;
-      default:
+      case SEM_DATA:
         return semData;
+      default:
+        return List.of();
     }
   }
 
@@ -82,7 +96,12 @@ public final class Guardados {
     return distracoes;
   }
 
+  public ComprasEmEspera desejos() {
+    return desejos;
+  }
+
   public int quantos(Parte parte) {
+    if (parte == Parte.DESEJOS) return desejos.todas().size();
     return itens(parte).size() + (parte == Parte.SEM_DATA ? distracoes.size() : 0);
   }
 }

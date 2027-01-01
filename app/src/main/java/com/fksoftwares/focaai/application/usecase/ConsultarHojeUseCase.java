@@ -104,6 +104,7 @@ public final class ConsultarHojeUseCase implements ConsultarHojePort {
             .collect(Collectors.toList()),
         todas.desligadasEm(data),
         faltas.todos(),
-        sobreposicoes.proximas());
+        sobreposicoes.proximas(),
+        escolhas.silencio(agora));
   }
 }

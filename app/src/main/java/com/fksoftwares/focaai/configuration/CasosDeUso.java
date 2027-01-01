@@ -28,6 +28,7 @@ public final class CasosDeUso {
   public final AjustarPreferenciasPort preferencias;
   public final GuardarCopiaPort copia;
   public final ProgramarAvisosPort programarAvisos;
+  public final SilenciarAvisosPort silencio;
   public final ResponderAvisosPort responderAvisos;
 
   /** O que o app reconhece enquanto a pessoa escreve. */
@@ -51,7 +52,7 @@ public final class CasosDeUso {
     itens =
         new GerenciarItensUseCase(
             p.itens, p.rotinas, p.historico, p.relogio, p.transacao, programacao, p.textos,
-            p.preferencias);
+            p.preferencias, p.notificador);
     rotinas =
         new GerenciarRotinasUseCase(
             p.rotinas, p.itens, p.historico, p.relogio, p.transacao, programacao);
@@ -80,7 +81,8 @@ public final class CasosDeUso {
             p.transacao,
             p.relogio);
     agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas, p.feriados, p.relogio);
-    guardados = new ConsultarGuardadosUseCase(p.itens, p.distracoes, p.relogio);
+    guardados = 
+        new ConsultarGuardadosUseCase(p.itens, p.distracoes, p.decisoes, p.relogio);
     regras = new GerenciarRegrasUseCase(p.regras, p.textos, p.decisoes, p.relogio);
     antesDeAgir = new AntesDeAgirUseCase(p.regras, p.textos, itens, p.relogio);
     decisoes =
@@ -132,6 +134,7 @@ public final class CasosDeUso {
     diario = new RegistrarDiarioUseCase(p.diario, p.arquivo, p.relogio, p.textos);
     preferencias = new AjustarPreferenciasUseCase(p.preferencias, programacao);
     copia = new GuardarCopiaUseCase(p.arquivo, programacao, p.preferencias, p.relogio);
+    silencio = new SilenciarAvisosUseCase(p.preferencias, programacao, p.notificador, p.relogio);
     responderAvisos =
         new ResponderAvisosUseCase(
             programacao, itens, antesDeAgir, p.rotinas, p.preferencias, p.notificador, p.relogio, p.vocabulario);

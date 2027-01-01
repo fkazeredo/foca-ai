@@ -45,11 +45,6 @@
         <item quantity="many">Restam %d exceções nesta semana.</item>
         <item quantity="other">Restam %d exceções nesta semana.</item>
     </plurals>
-    <plurals name="compras_em_espera">
-        <item quantity="one">%d compra em espera</item>
-        <item quantity="many">%d compras em espera</item>
-        <item quantity="other">%d compras em espera</item>
-    </plurals>
     <plurals name="regras_ligadas">
         <item quantity="one">%d regra ligada</item>
         <item quantity="many">%d regras ligadas</item>
@@ -950,7 +945,6 @@
     <string name="esperar_mais">Esperar mais</string>
     <string name="listas">Listas</string>
     <string name="ideias">Ideias</string>
-    <string name="nada_guardado_aqui_agora">Nada guardado aqui agora.</string>
     <string name="sem_dia_marcado">Sem dia marcado</string>
     <string name="procurar_na_agenda">Procurar na agenda</string>
     <string name="escreva_um_pedaco_do_nome">Escreva um pedaço do nome</string>
@@ -963,8 +957,42 @@
     <string name="guardado_em_ideias">Guardado em Ideias</string>
     <string name="guardado_em_sem_data">Guardado em Sem data</string>
     <string name="listas_e_ideias_ficam_aqui">Listas e ideias ficam aqui</string>
-    <string name="e_tambem_as_tarefas_sem_data">E também as tarefas sem data. Cada botão só aparece quando há algo guardado nele.</string>
     <string name="a_lupa_acha_pelo_nome">A lupa acha pelo nome</string>
     <string name="escreva_um_pedaco_do_nome_ela">Escreva um pedaço do nome. Ela procura em todos os dias e nas suas rotinas.</string>
     <string name="diga_o_que_voce_esta_para_2">Diga o que você está para fazer. O app faz perguntas e mostra os fatos. Uma compra pode esperar de um dia a alguns meses.</string>
+    <string name="desejos">Desejos</string>
+    <string name="nenhuma_lista_aberta">Nenhuma lista aberta</string>
+    <string name="mercado_mala_ou_qualquer_coisa_para">Mercado, mala ou qualquer coisa para marcar. Com um dia, ela também aparece nele.</string>
+    <string name="nova_lista">Nova lista</string>
+    <string name="nenhuma_ideia_guardada">Nenhuma ideia guardada</string>
+    <string name="um_registro_para_nao_esquecer_nao">Um registro para não esquecer. Não avisa, e pode virar tarefa depois.</string>
+    <string name="anotar_uma_ideia">Anotar uma ideia</string>
+    <string name="nada_sem_data">Nada sem data</string>
+    <string name="tarefas_que_ainda_nao_tem_dia">Tarefas que ainda não têm dia e o que você anotou durante o foco.</string>
+    <string name="nenhum_desejo_em_espera">Nenhum desejo em espera</string>
+    <string name="o_que_voce_pensa_em_comprar">O que você pensa em comprar espera aqui. O app pergunta de novo na data que você escolher.</string>
+    <string name="pensar_em_uma_compra">Pensar em uma compra</string>
+    <string name="x_em_espera_o_app_pergunta">%1$s em espera. O app pergunta de novo na data de cada um.</string>
+    <string name="x_de_x_em_espera_o">%1$s de %2$s em espera. O app pergunta de novo na data de cada um.</string>
+    <string name="e_tambem_as_tarefas_sem_data_2">E também as tarefas sem data e o que você pensa em comprar. O número diz quantos há em cada um.</string>
+    <string name="guardado_em_desejos">Guardado em Desejos</string>
+    <string name="nao_perturbe">Não perturbe</string>
+    <string name="desligado">Desligado</string>
+    <string name="os_avisos_chegam_sem_som">Os avisos chegam sem som.</string>
+    <string name="desligar">Desligar</string>
+    <string name="nao_perturbe_ligado">Não perturbe ligado</string>
+    <string name="nao_perturbe_ate_x">Não perturbe até %1$s</string>
+    <string name="nao_perturbe_ate_x_x">Não perturbe até %1$s, %2$s</string>
+    <string name="ligar">Ligar</string>
+    <string name="nenhum_som_e_nenhuma_vibracao_deste">Nenhum som e nenhuma vibração deste app. Os avisos continuam chegando, em silêncio.</string>
+    <string name="fica_ligado_ate_voce_desligar_acordar">Fica ligado até você desligar. Acordar e remédio também ficam sem som.</string>
+    <string name="no_fim_o_app_diz_o">No fim, o app diz o que passou da hora. Acordar e remédio também ficam sem som.</string>
+    <string name="ate_que_horas">Até que horas?</string>
+    <string name="ate_outra_hora">Até outra hora</string>
+    <string name="ate_eu_desligar">Até eu desligar</string>
+    <string name="vao_chegar_em_silencio">Vão chegar em silêncio</string>
+    <string name="nenhum_alarme_marcado_para_esse_tempo">Nenhum alarme marcado para esse tempo.</string>
+    <string name="nao_perturbe_desligado">Não perturbe desligado</string>
+    <string name="silencio_quando_voce_precisar">Silêncio quando você precisar</string>
+    <string name="o_sino_liga_o_nao_perturbe">O sino liga o Não perturbe. Nada faz som nem vibra, e os avisos continuam chegando.</string>
 </resources>

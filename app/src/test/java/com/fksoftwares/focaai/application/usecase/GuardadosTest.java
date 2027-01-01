@@ -4,7 +4,12 @@ import static org.junit.Assert.*;
 
 import com.fksoftwares.focaai.application.port.in.Achado;
 import com.fksoftwares.focaai.application.port.in.Guardados.Parte;
+import com.fksoftwares.focaai.domain.decisao.Caminho;
+import com.fksoftwares.focaai.domain.decisao.Dilema;
+import com.fksoftwares.focaai.domain.decisao.EsperaDeCompra;
+import com.fksoftwares.focaai.domain.decisao.Reflexao;
 import com.fksoftwares.focaai.domain.item.*;
+import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.Titulo;
@@ -41,6 +46,18 @@ public class GuardadosTest {
     assertEquals(2, c.app.guardados.consultar().quantos(Parte.SEM_DATA));
     c.app.itens.concluir(lampada, hoje);
     assertTrue(guardados(Parte.SEM_DATA).isEmpty());
+  }
+
+  @Test
+  public void oDesejoEmEsperaContaEmDesejosAteTerResposta() {
+    var fone = new Dilema(Caminho.COMPRAR, new Titulo("Fone"), Dinheiro.reais(850), "");
+    c.app.decisoes.esperar(null, Reflexao.sobre(fone), 7 * EsperaDeCompra.UM_DIA, null);
+    var resposta = new Dilema(Caminho.RESPONDER, new Titulo("Caio"), Dinheiro.ZERO, "");
+    c.app.decisoes.esperar(null, Reflexao.sobre(resposta), 60, null);
+    assertEquals(1, c.app.guardados.consultar().quantos(Parte.DESEJOS));
+    assertTrue(c.app.guardados.consultar().itens(Parte.DESEJOS).isEmpty());
+    c.app.decisoes.desistir(c.app.guardados.consultar().desejos().todas().get(0).id());
+    assertEquals(0, c.app.guardados.consultar().quantos(Parte.DESEJOS));
   }
 
   @Test

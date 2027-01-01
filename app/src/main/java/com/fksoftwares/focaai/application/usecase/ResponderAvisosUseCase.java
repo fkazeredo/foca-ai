@@ -65,8 +65,25 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
 
   @Override
   public void entregar(Aviso aviso) {
-    if (aindaPrevisto(aviso) && !resumir(aviso)) mostrar(aviso);
+    if (aindaPrevisto(aviso)) {
+      if (aviso.tipo() == TipoDeAviso.FIM_DO_SILENCIO) contarOQuePassou();
+      else if (!resumir(aviso)) mostrar(aviso);
+    }
     programacao.programar();
+  }
+
+  /** Só fala quando há algo: o que chegou a hora durante o silêncio e continua sem resposta. */
+  private void contarOQuePassou() {
+    var silencio = preferencias.ler().silencio().orElseThrow();
+    var nomes =
+        doDia().itens().stream()
+            .filter(item -> item.aberto() && item.comeca().filter(silencio::cobre).isPresent())
+            .map(ItemDoDia::titulo)
+            .distinct()
+            .collect(Collectors.joining(", "));
+    if (!nomes.isEmpty())
+      mostrar(
+          Aviso.geral(TipoDeAviso.FIM_DO_SILENCIO, nomes, agora(), Intensidade.LEMBRETE));
   }
 
   /** Refaz a conta no instante do aviso: se o plano mudou, ele não aparece mais. */
@@ -92,15 +109,18 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
 
   private List<ItemDoDia> esperandoResposta() {
     var agora = relogio.agora();
-    var dia = Dia.deAgora(
-            agora,
-            itens.listar(),
-            new Rotinas(rotinas.todas()),
-            preferencias.ler().ritmo().manha());
-    return dia.itens().stream()
+    return doDia().itens().stream()
         .filter(item -> item.aberto() && item.tipo().pedeResposta())
         .filter(item -> item.comeca().filter(hora -> hora.isBefore(agora)).isPresent())
         .collect(Collectors.toList());
+  }
+
+  private Dia doDia() {
+    return Dia.deAgora(
+        agora(),
+        itens.listar(),
+        new Rotinas(rotinas.todas()),
+        preferencias.ler().ritmo().manha());
   }
 
   @Override
@@ -218,7 +238,10 @@ public final class ResponderAvisosUseCase implements ResponderAvisosPort {
     return relogio.agora();
   }
 
+  /** Tudo o que chega à pessoa passa por aqui: é onde o Não perturbe vale. */
   private void mostrar(Aviso aviso) {
-    conversar(aviso).ifPresent(mensagem -> notificador.mostrar(aviso, mensagem));
+    boolean emSilencio = preferencias.ler().silencio(agora()).isPresent();
+    var entregue = emSilencio ? aviso.calado() : aviso;
+    conversar(entregue).ifPresent(mensagem -> notificador.mostrar(entregue, mensagem));
   }
 }

@@ -4,6 +4,7 @@ import com.fksoftwares.focaai.application.port.in.GerenciarItensPort;
 import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
 import com.fksoftwares.focaai.application.port.out.HistoricoRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.NotificadorPort;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
@@ -42,6 +43,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
   private final ProgramarAvisosPort avisos;
   private final TextosPort textos;
   private final PreferenciasPort preferencias;
+  private final NotificadorPort notificador;
   private final AdiamentoService adiamento = new AdiamentoService();
 
   public GerenciarItensUseCase(
@@ -52,7 +54,8 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
       TransacaoPort transacao,
       ProgramarAvisosPort avisos,
       TextosPort textos,
-      PreferenciasPort preferencias) {
+      PreferenciasPort preferencias,
+      NotificadorPort notificador) {
     this.itens = itens;
     this.rotinas = rotinas;
     this.historico = historico;
@@ -61,6 +64,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     this.avisos = avisos;
     this.textos = textos;
     this.preferencias = preferencias;
+    this.notificador = notificador;
   }
 
   @Override
@@ -148,6 +152,7 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
             for (var marco : marcos)
               if (outro.liberarApos(marco, dia, agora, todas)) itens.salvar(outro);
         });
+    tirarDaBarra(marcos, dia);
     avisos.programar();
   }
 
@@ -188,6 +193,12 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
     else if (acao == Acao.PULAR) responder(() -> registrar(id, i -> i.pular(dia, agora)));
     else if (acao == Acao.SOLTAR) responder(() -> soltar(item));
     else if (acao == Acao.REMARCAR) responder(() -> remarcar(item, dia));
+    if (acao != Acao.NENHUMA) tirarDaBarra(List.of(id), dia);
+  }
+
+  /** O que foi resolvido dentro do app para de tocar e sai das notificações. O futuro não avisou. */
+  private void tirarDaBarra(List<Id> resolvidos, LocalDate dia) {
+    if (!dia.isAfter(hoje())) resolvidos.forEach(notificador::retirar);
   }
 
   private void responder(Runnable mudanca) {
@@ -236,6 +247,9 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
           for (var item : juntos) tirar(item, dia, alcance);
           historico.registrar(registro);
         });
+    tirarDaBarra(
+        juntos.stream().map(Item::id).collect(Collectors.toList()),
+        alcance == Alcance.TODOS ? hoje() : dia);
     avisos.programar();
     return () -> desfazer(antes, registro);
   }

@@ -101,7 +101,7 @@ val Passos =
         ),
         Passo(
             R.string.listas_e_ideias_ficam_aqui,
-            R.string.e_tambem_as_tarefas_sem_data,
+            R.string.e_tambem_as_tarefas_sem_data_2,
             "guardados",
             ComGuardados,
         ),
@@ -181,6 +181,12 @@ val Passos =
             R.string.relatorios_mostra_a_sua_evolucao,
             R.string.o_que_estava_planejado_e_o,
             "aba-relatorios",
+            Hoje,
+        ),
+        Passo(
+            R.string.silencio_quando_voce_precisar,
+            R.string.o_sino_liga_o_nao_perturbe,
+            "silencio",
             Hoje,
         ),
         Passo(

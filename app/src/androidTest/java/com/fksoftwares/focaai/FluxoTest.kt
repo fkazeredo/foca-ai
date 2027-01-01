@@ -142,6 +142,7 @@ class FluxoTest {
         casos().itens.listar().forEach { casos().itens.excluir(it.id()) }
         casos().decisoes.decisoes().forEach { casos().decisoes.excluir(it.decisao().id()) }
         casos().foco.distracoes().forEach { casos().foco.descartarDistracao(it.id()) }
+        casos().silencio.desligar()
     }
 
     private fun casos() = FocaAiApplication.de(app.activity).casos()
@@ -871,9 +872,12 @@ class FluxoTest {
         tocar("15 dias")
         tocar("Reler os meus motivos aqui")
         esperar("O que você precisa agora?")
-        val emEspera = hasText("1 compra em espera")
-        app.onNode(hasScrollToNodeAction()).performScrollToNode(emEspera)
-        app.onNode(emEspera).performClick()
+        abrirAba("Hoje")
+        esperar("Desejos")
+        app.onNodeWithText("Desejos").performClick()
+        esperar("1 de 3 em espera. O app pergunta de novo na data de cada um.")
+        semDefeitos()
+        fotografar("fluxo-desejos")
         esperar("Fone")
         app.onNodeWithText("Fone").performClick()
         esperar("Não quero mais")
@@ -942,7 +946,12 @@ class FluxoTest {
     @Test
     fun oQueNaoTemDiaFicaNosBotoesDeHoje() {
         comecar()
-        app.onNodeWithText("Listas 1").assertDoesNotExist()
+        app.onNodeWithText("Listas").performClick()
+        esperar("Nenhuma lista aberta")
+        semDefeitos()
+        fotografar("fluxo-listas-vazias")
+        app.onNodeWithContentDescription("Voltar").performClick()
+        esperarHoje()
         app.onAllNodesWithText("Anotar").onFirst().performClick()
         esperar("Escreva em uma frase")
         app.onNodeWithText("Escreva em uma frase").performTextInput("Mercado: café, pão")
@@ -960,11 +969,11 @@ class FluxoTest {
         semDefeitos()
         fotografar("fluxo-listas")
         app.onNodeWithContentDescription("Voltar").performClick()
-        esperar("Listas 1")
+        app.waitUntil(20_000) { botaoCom("Listas", 1) }
         fotografar("fluxo-hoje-com-listas")
-        app.onNodeWithText("Listas 1").performClick()
+        app.onNodeWithText("Listas").performClick()
         tocar("Terminei a lista")
-        esperar("Nada guardado aqui agora.")
+        esperar("Nenhuma lista aberta")
     }
 
     @Test
@@ -994,12 +1003,15 @@ class FluxoTest {
         abrirAba("Apoio")
         esperar("O que você precisa agora?")
         abrirAba("Hoje")
-        val botao = app.onAllNodesWithText("Sem data ", substring = true)
-        app.waitUntil(20_000) {
-            botao.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
-        }
-        botao.onFirst().performClick()
+        app.waitUntil(20_000) { botaoCom("Sem data", 1) }
+        app.onNodeWithText("Sem data").performClick()
     }
+
+    /** O botão de Hoje junta o nome e a quantidade. */
+    private fun botaoCom(nome: String, quantos: Int) =
+        app.onAllNodes(hasText(nome) and hasText("$quantos"))
+            .fetchSemanticsNodes(atLeastOneRootRequired = false)
+            .isNotEmpty()
 
     @Test
     fun umTextoLongoDemaisNaoFechaOApp() {
@@ -1180,6 +1192,44 @@ class FluxoTest {
         app.waitUntil(20_000) {
             casos().itens.listar().any { it.titulo() == "Teste de aviso" && !it.aberto(diaDe(it)) }
         }
+    }
+
+    /** O canal de uma notificação é o que decide se ela toca. */
+    private fun canais(titulo: String) =
+        app.activity
+            .getSystemService(NotificationManager::class.java)
+            .activeNotifications
+            .map { it.notification }
+            .filter { it.extras.getString(Notification.EXTRA_TITLE) == titulo }
+            .map { it.channelId }
+
+    @Test
+    fun oNaoPerturbeCalaOQueTocaEOQueAindaVaiTocar() {
+        comecar()
+        val tocando = lembrete(Passo.ABERTURA, Intensidade.ALARME)
+        mostrar(tocando)
+        app.waitUntil(20_000) { canais("Regar as plantas") == listOf("alarmes") }
+        app.onNodeWithContentDescription("Não perturbe").performClick()
+        esperar("Até eu desligar")
+        semDefeitos()
+        fotografar("fluxo-nao-perturbe")
+        tocar("Até eu desligar")
+        app.onNodeWithText("Ligar").performClick()
+        esperar("Os avisos chegam sem som.")
+        app.waitUntil(20_000) { canais("Regar as plantas") == listOf("discretos") }
+        semDefeitos()
+        fotografar("fluxo-nao-perturbe-em-hoje")
+        val hora = LocalTime.now().plusMinutes(1).withSecond(0).withNano(0)
+        val proximo =
+            PlanoDeItem.de(TipoDeItem.REMEDIO, Titulo("Vitamina"))
+                .quando(Quando.em(LocalDateTime.now().plusMinutes(1).toLocalDate(), hora))
+                .avisando(Antecedencia.nenhuma())
+        casos().itens.salvar(null, proximo)
+        app.waitUntil(100_000) { canais("Vitamina").isNotEmpty() }
+        assertEquals(listOf("discretos"), canais("Vitamina"))
+        app.onNodeWithText("Desligar").performClick()
+        esperar("Não perturbe desligado")
+        assertTrue(casos().silencio.atual().isEmpty)
     }
 
     @Test

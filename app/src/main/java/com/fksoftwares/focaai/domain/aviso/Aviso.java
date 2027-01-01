@@ -85,6 +85,13 @@ public final class Aviso {
     return new Aviso(tipo, item, dia, novo, titulo, agora, nova, juntos);
   }
 
+  /** O que tocaria fica só na barra. Uma conversa já não faz barulho, e continua aparecendo. */
+  public Aviso calado() {
+    return intensidade == Intensidade.CONVERSA
+        ? this
+        : new Aviso(tipo, item, dia, passo, titulo, quando, Intensidade.DISCRETO, juntos);
+  }
+
   /** Dois avisos com a mesma chave são o mesmo aviso. */
   public String chave() {
     var deste =

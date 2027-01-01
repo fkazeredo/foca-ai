@@ -352,6 +352,21 @@ public class CobrancaTest {
   }
 
   @Test
+  public void resolverDentroDoAppTiraANotificacaoDaBarra() {
+    var plano =
+        PlanoDeItem.de(TipoDeItem.LEMBRETE, new Titulo("Regar as plantas"))
+            .quando(Quando.em(hoje, LocalTime.of(15, 0)).repetindo(Recorrencia.diaria()));
+    var feito = c.app.itens.salvar(null, plano);
+    c.app.itens.concluir(feito, hoje.plusDays(1));
+    assertTrue(c.retirados.isEmpty());
+    c.app.itens.concluir(feito, hoje);
+    assertTrue(c.retirados.contains(feito));
+    var excluido = c.app.itens.salvar(null, plano);
+    c.app.itens.excluir(excluido);
+    assertTrue(c.retirados.contains(excluido));
+  }
+
+  @Test
   public void responderAoAvisoAntesDispensaOAlarmeAntesENuncaODaHora() {
     var id =
         c.app.itens.salvar(

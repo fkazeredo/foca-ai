@@ -52,7 +52,7 @@ com.fksoftwares.focaai
 - `Item.avisosContamAte` diz de que hora os avisos antes são descontados: a de parar em um lazer, a de sair com trajeto ou a de começar.
 - O remédio que falta comprar é só um nome, em `RemedioEmFaltaRepositoryPort`. Não é um item: não tem dia nem hora, e dura até a pessoa dizer que comprou.
 - `SobreposicaoService` encontra os pares que batem, ficam perto ou são a mesma coisa em horas diferentes. `Conflito` junta os pares com itens em comum, e cada item aparece uma vez. `Resolucao` guarda o que a pessoa decidiu sobre um par: está certo assim ou avisos juntos. `Sobreposicao.chave` junta os dois itens e as horas: dizer que está certo assim vale enquanto as horas não mudarem.
-- `Guardados` é o que não pertence a um dia: listas, ideias, o que está sem data e as anotações do foco. Cada `Parte` tem um botão em Hoje, e `Parte.de` diz onde um item novo vai ficar. `ConsultarAgendaPort.procurar` acha pelo nome em todos os dias.
+- `Guardados` é o que não pertence a um dia: listas, ideias, o que está sem data, as anotações do foco e as compras em espera. Cada `Parte` tem um botão fixo em Hoje, e `Parte.de` diz onde um item novo vai ficar. `ConsultarAgendaPort.procurar` acha pelo nome em todos os dias.
 - `Hoje.dias` traz de ontem até três semanas à frente, e a tela só passa de um para o outro. `Hoje.naLinhaDoTempo` e `Hoje.horaDoRemedio` dizem o que aparece e onde; `Dia.livreAntesDe` calcula os intervalos.
 - `PlanoDeItem.estreando` diz o primeiro dia do que é novo. Nada nasce no passado, e editar não muda o começo.
 - `PersonalizarDiaPort` muda uma data só: rotinas ligadas, itens fora do dia, horas e mudanças de data, tudo em `EscolhasDoDia` e em uma transação. Ele devolve as escolhas anteriores, e é com elas que a tela desfaz. Reorganizar e Feriado usam a mesma porta. Um `Feriado` é um dia marcado com um nome.
@@ -76,6 +76,8 @@ com.fksoftwares.focaai
 O remédio que falta comprar gera um alarme de manhã, às 14:00 e à noite, todos os dias, com todos os nomes juntos. A manhã e a noite são as do `Ritmo`.
 
 Depois de montar a lista, o serviço junta em um `Aviso` só os que a pessoa pediu para avisar junto e que caem no mesmo minuto. Ele fica com a intensidade do mais forte e leva os outros em `Aviso.juntos`. `Conversa.deVarios` só oferece responder por todos quando a resposta serve para cada item.
+
+`Silencio` é o Não perturbe. `ResponderAvisosUseCase.mostrar` é por onde todo aviso passa, e é o único lugar que o consulta: enquanto vale, o aviso sai `calado`. A programação não muda. `SilenciarAvisosPort` liga, desliga e diz o que ficará sem som, e `NotificadorPort.calar` para o que já toca. Com hora para terminar, `FIM_DO_SILENCIO` conta o que passou sem resposta.
 
 Cada som de alarme tem um canal próprio, porque o Android não deixa mudar o som de um canal que já existe.
 

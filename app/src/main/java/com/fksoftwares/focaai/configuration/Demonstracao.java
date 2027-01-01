@@ -2,6 +2,10 @@ package com.fksoftwares.focaai.configuration;
 
 import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
+import com.fksoftwares.focaai.domain.decisao.Caminho;
+import com.fksoftwares.focaai.domain.decisao.Dilema;
+import com.fksoftwares.focaai.domain.decisao.EsperaDeCompra;
+import com.fksoftwares.focaai.domain.decisao.Reflexao;
 import com.fksoftwares.focaai.domain.foco.Alvo;
 import com.fksoftwares.focaai.domain.foco.Instante;
 import com.fksoftwares.focaai.domain.historico.Registro;
@@ -10,6 +14,7 @@ import com.fksoftwares.focaai.domain.item.Detalhes;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Quando;
 import com.fksoftwares.focaai.domain.item.TipoDeItem;
+import com.fksoftwares.focaai.domain.shared.Dinheiro;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
@@ -122,7 +127,7 @@ public final class Demonstracao {
             .com(Detalhes.nenhum().durando(60)));
   }
 
-  /** O que não é de um dia, para os botões de Hoje aparecerem. */
+  /** O que não é de um dia, para os botões de Hoje terem o que mostrar. */
   private static void comGuardados(CasosDeUso casos, Idioma idioma) {
     Function<Frase, String> dizer = frase -> idioma.textos.ler(Texto.de(frase));
     casos.itens.salvar(
@@ -133,6 +138,12 @@ public final class Demonstracao {
                     dizer.apply(Frase.DEMO_NA_LISTA_1), dizer.apply(Frase.DEMO_NA_LISTA_2))));
     casos.itens.salvar(null, plano(TipoDeItem.IDEIA, dizer.apply(Frase.DEMO_IDEIA)));
     casos.itens.salvar(null, plano(TipoDeItem.TAREFA, dizer.apply(Frase.DEMO_SEM_DATA)));
+    var fone = new Titulo(dizer.apply(Frase.DEMO_DESEJO));
+    casos.decisoes.esperar(
+        null,
+        Reflexao.sobre(new Dilema(Caminho.COMPRAR, fone, Dinheiro.ZERO, "")),
+        7 * EsperaDeCompra.UM_DIA,
+        null);
   }
 
   private static PlanoDeItem plano(TipoDeItem tipo, String titulo) {

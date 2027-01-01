@@ -1,6 +1,6 @@
 # Manual do Foca Aí
 
-Este manual descreve a versão 2.3.0.
+Este manual descreve a versão 2.3.1.
 
 O Foca Aí organiza um dia por vez. Você anota o que quer fazer, ele chama na hora certa e pergunta se deu certo. Tudo fica no aparelho, sem cadastro e sem internet.
 
@@ -10,7 +10,7 @@ Para ler aqui no app, toque na engrenagem, no alto de qualquer aba, depois em **
 
 | Aba | O que mostra |
 | --- | --- |
-| Hoje | O que fazer agora, o que vem depois, o que falta confirmar, o remédio para comprar, os itens na mesma hora e a decisão que espera por você. Os botões **Listas**, **Ideias** e **Sem data** abrem o que não é de um dia |
+| Hoje | O que fazer agora, o que vem depois, o que falta confirmar, o remédio para comprar, os itens na mesma hora e a decisão que espera por você. Os botões **Listas**, **Ideias**, **Sem data** e **Desejos** abrem o que não é de um dia, e o sino liga o **Não perturbe** |
 | Agenda | **Próximos**, com dia, semana e mês, e **Histórico**, com o que já aconteceu. A lupa acha qualquer item pelo nome |
 | Rotinas | O que se repete, com os dias em que vale e os itens de cada rotina |
 | Apoio | **O que você precisa agora?**, **Decidir com calma**, **Modo Rua**, suas regras e decisões anteriores |
@@ -177,7 +177,7 @@ Com trajeto, **Notificação antes** e **Alarme antes** contam para a hora de **
 
 ### As perguntas
 
-As respostas estão na própria notificação. Quase sempre dá para resolver sem abrir o app.
+As respostas estão na própria notificação. Quase sempre dá para resolver sem abrir o app. Se você resolver dentro do app, a notificação sai da barra sozinha e o alarme para.
 
 | Tipo | Na hora | Depois |
 | --- | --- | --- |
@@ -219,10 +219,28 @@ A janela precisa da permissão **Aparecer sobre outros apps**. Sem ela, ou com o
 - Voltar depois de dias não traz uma fila de avisos antigos.
 - Em **Ajustes**, em **Privacidade e backup**, desligue **Mostrar o nome nos avisos** para a notificação não dizer do que se trata.
 
+### Não perturbe
+
+Para um lugar que pede silêncio ou para quando qualquer barulho atrapalha. Enquanto está ligado, nada do app faz som nem vibra: alarmes, notificações, perguntas, foco, Modo Rua e remédio para comprar.
+
+1. Toque no sino, no alto de **Hoje**. Ele também está em **Ajustes**, em **Avisos e alarmes**.
+2. Escolha **30 minutos**, **1 hora**, **2 horas**, **4 horas**, **Até outra hora** ou **Até eu desligar**.
+3. Confira a lista **Vão chegar em silêncio**, com os alarmes desse tempo, e toque em **Ligar**.
+
+- O que estiver tocando para na hora, e a notificação continua na barra.
+- Os avisos continuam chegando, só na barra, sem tela cheia e sem janela. Dá para responder normalmente.
+- **Acordar** e **Remédio** também ficam sem som. Se um deles não pode passar, escolha um tempo que termine antes.
+- **Hoje** mostra até quando vai, com o botão **Desligar**.
+- No fim, o som volta sozinho. Se algo passou da hora sem resposta, o app diz o quê, em uma notificação só. Sem nada pendente, ele não avisa.
+- Com **Até eu desligar**, o som só volta quando você desligar.
+
+Ele vale só para este app. O resto do celular continua como está.
+
 ### O que pode impedir um aviso
 
 - **Permissão desligada:** **Avisos e alarmes**, em Ajustes, mostra o que falta e o botão para permitir.
-- **Não Perturbe:** a notificação fica em silêncio. O alarme costuma passar, a menos que esteja bloqueado no aparelho.
+- **Não perturbe do app:** ligado, tudo chega sem som.
+- **Não Perturbe do celular:** a notificação fica em silêncio. O alarme costuma passar, a menos que esteja bloqueado no aparelho.
 - **Celular desligado:** nada toca. Ao ligar, o app refaz os avisos que ainda estão por vir.
 
 Nenhum aplicativo garante um aviso em qualquer condição. Para o que é crítico, tenha um segundo lembrete fora do celular.
@@ -233,13 +251,14 @@ O dia aparece em uma linha do tempo: o que já passou, o que fazer agora e o que
 
 Deslize para o lado para mudar de dia. O título diz qual é: **Ontem**, **Hoje**, **Amanhã** e, depois, o dia da semana. Dá para ver até três semanas à frente. Tocar na aba **Hoje** volta para hoje.
 
-Abaixo do título de hoje ficam até três botões, com a quantidade de cada um. Eles não andam com a linha e só aparecem quando há algo guardado:
+Abaixo do título de hoje ficam quatro botões, sempre no mesmo lugar. O número diz quantos há em cada um. Eles não andam com a linha. Vazio, um botão também abre: a tela diz para que serve e deixa anotar o primeiro.
 
 | Botão | O que abre |
 | --- | --- |
 | Listas | As listas abertas, com ou sem dia. Os itens podem ser marcados ali mesmo |
 | Ideias | O que você anotou para não esquecer |
 | Sem data | O que ainda não tem dia, o que você tirou de um dia e o que anotou durante o foco |
+| Desejos | O que você pensa em comprar, só com o nome e a data em que o app pergunta de novo |
 
 No meio da linha, o cartão azul mostra uma coisa só, nesta ordem:
 
@@ -541,7 +560,7 @@ O que você pensa em comprar não vira item do dia nem lista. Fica em espera, lo
 
 Durante a espera:
 
-- **Hoje** não mostra a compra. **Apoio** mostra só quantas há, em **Decisões**.
+- Na linha do tempo, **Hoje** não mostra a compra. O botão **Desejos** mostra só quantas há e, ao tocar, o nome e a data de cada uma, sem preço.
 - Dá para desistir ou tocar em **Esperar mais** quando quiser. Encurtar não dá.
 - Cabem três compras por vez. Para outra entrar, você escolhe qual das três deixa passar.
 
@@ -648,7 +667,7 @@ Remédios, sono, humor, energia e observações só entram se estiverem marcados
 
 Abrem pela engrenagem, no alto de todas as abas. Cada assunto mostra o valor de agora.
 
-- **Avisos e alarmes:** permissões, som, antecedência dos próximos itens, intervalo e quantidade de perguntas e **Testar um aviso**.
+- **Avisos e alarmes:** **Não perturbe**, permissões, som, antecedência dos próximos itens, intervalo e quantidade de perguntas e **Testar um aviso**.
 - **Meu dia:** a hora em que começam a sua manhã e a sua noite.
 - **Foco:** a técnica padrão.
 - **Aparência:** tema claro, escuro ou automático, e as cores do papel de parede.
@@ -670,6 +689,8 @@ O widget mostra o próximo objetivo, com botões para anotar e para Decidir com 
 ## Vindo de outra versão
 
 Da 1.6.0 em diante, instale por cima: os seus dados continuam no app.
+
+Na 2.3.1, os botões de **Hoje** ficam sempre à vista, mesmo vazios, e **Desejos** passa a ter o seu. O sino, no alto, liga o **Não perturbe**.
 
 Ao atualizar para a 2.3.0:
 

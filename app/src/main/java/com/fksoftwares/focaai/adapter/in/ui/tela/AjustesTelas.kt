@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material.icons.rounded.WbSunny
@@ -67,7 +68,10 @@ fun AjustesTela(ambiente: Ambiente, navegador: Navegador, assunto: String?) {
     PaginaInterna(aberto?.nome() ?: t(R.string.ajustes), navegador::voltar) {
         when (aberto) {
             null -> Assuntos(preferencias, navegador)
-            Assunto.AVISOS -> Avisos(ajustes, preferencias)
+            Assunto.AVISOS -> {
+                NaoPerturbe(ambiente, navegador)
+                Avisos(ajustes, preferencias)
+            }
             Assunto.DIA -> MeuDia(ajustes, preferencias)
             Assunto.FOCO -> TecnicaPadrao(ajustes, preferencias)
             Assunto.APARENCIA -> Aparencia(ajustes, preferencias)
@@ -146,6 +150,31 @@ private fun ultimoBackup(preferencias: Preferencias): String =
     preferencias.ultimoBackup().orElse(null)?.let {
         t(R.string.ultimo_backup_x, it.curto().lowercase())
     } ?: t(R.string.nenhum_backup_ainda)
+
+/** O mesmo do sino de Hoje. Está aqui porque explica por que um aviso não tocou. */
+@Composable
+private fun NaoPerturbe(ambiente: Ambiente, navegador: Navegador) {
+    LifecycleResumeEffect(ambiente) {
+        ambiente.silencio.carregar()
+        onPauseOrDispose {}
+    }
+    val atual = ambiente.silencio.atual().observar()?.orElse(null)
+    GrupoDeLinhas(listOf(atual)) {
+        Linha(
+            t(R.string.nao_perturbe),
+            detalhe = it?.resumo() ?: t(R.string.desligado),
+            aoTocar = { navegador.ir("silencio") },
+            inicio = {
+                Icon(
+                    Icons.Rounded.NotificationsOff,
+                    null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            fim = { Seta() },
+        )
+    }
+}
 
 @Composable
 private fun Avisos(ajustes: AjustesViewModel, preferencias: Preferencias) {

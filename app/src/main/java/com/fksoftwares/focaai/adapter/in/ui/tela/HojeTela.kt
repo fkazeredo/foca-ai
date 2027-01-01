@@ -12,6 +12,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Repeat
@@ -69,9 +70,11 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
         Column(Modifier.fillMaxSize()) {
             val aVista = dias[paginas.currentPage].data()
             Column(Modifier.padding(start = Margem, end = Margem, top = 16.dp, bottom = 10.dp)) {
-                CabecalhoDeAba(aVista.titulo(), navegador, sobre = aVista.abaixoDoTitulo())
+                CabecalhoDeAba(aVista.titulo(), navegador, aVista.abaixoDoTitulo()) {
+                    Sino(hoje.silencio().isPresent, navegador)
+                }
                 // O que está guardado não é de um dia: os botões são só de hoje.
-                if (guardados != null && aVista == hoje.dia().data())
+                if (aVista == hoje.dia().data())
                     BotoesDoGuardado(guardados, navegador)
             }
             HorizontalPager(paginas, Modifier.weight(1f)) {
@@ -288,6 +291,22 @@ private fun avisos(
     val feriado = hoje.dia().feriado().orElse(null)
     val data = hoje.dia().data()
     return buildList {
+        hoje.silencio().ifPresent { silencio ->
+            add {
+                LinhaDeAviso(
+                    Icons.Rounded.NotificationsOff,
+                    cores.tarefa,
+                    silencio.resumo(),
+                    t(R.string.os_avisos_chegam_sem_som),
+                    { navegador.ir("silencio") },
+                    listOf(
+                        t(R.string.desligar) to {
+                            ambiente.silencio.desligar(ambiente.hoje::carregar)
+                        }
+                    ),
+                )
+            }
+        }
         if (feriado != null) add { AvisoDeFeriado(data, feriado, navegador) }
         porTipo(hoje.sobreposicoes()).forEach { pares ->
             add { AvisoDeSobreposicao(pares, "sobreposicoes", navegador) }

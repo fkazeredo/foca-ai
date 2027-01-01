@@ -10,6 +10,9 @@ import java.util.Optional;
 public interface NotificadorPort {
   void mostrar(Aviso aviso, Mensagem mensagem);
 
+  /** O que estiver tocando para, e continua na barra. */
+  void calar();
+
   void retirar(Id item);
 
   void retirar(TipoDeAviso tipo);

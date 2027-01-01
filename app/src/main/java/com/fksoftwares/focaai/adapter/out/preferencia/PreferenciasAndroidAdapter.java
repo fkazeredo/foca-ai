@@ -5,9 +5,11 @@ import android.content.SharedPreferences;
 import com.fksoftwares.focaai.application.port.out.PreferenciasPort;
 import com.fksoftwares.focaai.domain.item.Antecedencia;
 import com.fksoftwares.focaai.domain.preferencia.Preferencias;
+import com.fksoftwares.focaai.domain.preferencia.Silencio;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
 import com.fksoftwares.focaai.domain.shared.Ritmo;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 public final class PreferenciasAndroidAdapter implements PreferenciasPort {
@@ -41,8 +43,19 @@ public final class PreferenciasAndroidAdapter implements PreferenciasPort {
                     hora("noite", padrao.ritmo().noite()),
                     dados.getInt("intervalo", padrao.ritmo().intervalo()),
                     dados.getInt("vezes", padrao.ritmo().vezes())))
-            .comBackupEm(data("ultimoBackup"));
+            .comBackupEm(data("ultimoBackup"))
+            .comSilencio(silencio());
     return dados.getBoolean("tourVisto", padrao.tourVisto()) ? lidas.comTourVisto() : lidas;
+  }
+
+  private Silencio silencio() {
+    var desde = instante("silencioDesde");
+    return desde == null ? null : Silencio.reconstituir(desde, instante("silencioAte"));
+  }
+
+  private LocalDateTime instante(String nome) {
+    var texto = dados.getString(nome, null);
+    return texto == null ? null : LocalDateTime.parse(texto);
   }
 
   private LocalDate data(String nome) {
@@ -78,6 +91,16 @@ public final class PreferenciasAndroidAdapter implements PreferenciasPort {
         .putInt("vezes", preferencias.ritmo().vezes())
         .putString(
             "ultimoBackup", preferencias.ultimoBackup().map(LocalDate::toString).orElse(null))
+        .putString(
+            "silencioDesde",
+            preferencias.silencio().map(silencio -> silencio.desde().toString()).orElse(null))
+        .putString(
+            "silencioAte",
+            preferencias
+                .silencio()
+                .flatMap(Silencio::ate)
+                .map(LocalDateTime::toString)
+                .orElse(null))
         .apply();
   }
 }

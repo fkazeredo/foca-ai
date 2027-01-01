@@ -14,6 +14,7 @@ import com.fksoftwares.focaai.application.port.out.SobreposicaoRepositoryPort;
 import com.fksoftwares.focaai.domain.aviso.Aviso;
 import com.fksoftwares.focaai.domain.aviso.Fontes;
 import com.fksoftwares.focaai.domain.aviso.ProgramacaoDeAvisosService;
+import com.fksoftwares.focaai.domain.preferencia.Silencio;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -60,6 +61,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
   }
 
   List<Aviso> previstos(LocalDateTime aPartirDe) {
+    var escolhas = preferencias.ler();
     return programacao.programar(
         Fontes.de(itens.todos(), new Rotinas(rotinas.todas()))
             .comSessao(sessoes.aberta())
@@ -67,7 +69,8 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
             .comDecisoes(decisoes.todas())
             .faltando(faltas.todos())
             .resolvendo(resolucoes.todas())
-            .noRitmo(preferencias.ler().ritmo()),
+            .noRitmo(escolhas.ritmo())
+            .caladasAte(escolhas.silencio().flatMap(Silencio::ate)),
         aPartirDe);
   }
 }

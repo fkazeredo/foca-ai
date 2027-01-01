@@ -5,8 +5,10 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.application.port.in.DecisaoEmPauta;
+import com.fksoftwares.focaai.application.port.in.Guardados;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.decisao.Avaliacao;
+import com.fksoftwares.focaai.domain.decisao.Caminho;
 import com.fksoftwares.focaai.domain.decisao.ComprasEmEspera;
 import com.fksoftwares.focaai.domain.decisao.Parecer;
 import com.fksoftwares.focaai.domain.decisao.PlanoSeVoltar;
@@ -87,7 +89,12 @@ public final class CalmaViewModel {
           if (sai == null) casos.decisoes.esperar(decisao, reflexao, minutos, plano);
           else casos.decisoes.trocar(sai, reflexao, minutos, plano);
         },
-        avisando(R.string.decisao_em_espera, depois));
+        () -> {
+          if (reflexao.dilema().caminho() == Caminho.COMPRAR)
+            ambiente.avisarOndeFicou(Guardados.Parte.DESEJOS);
+          else ambiente.avisar(R.string.decisao_em_espera);
+          depois.run();
+        });
   }
 
   public void esperarMais(Id decisao, int dias, Runnable depois) {
