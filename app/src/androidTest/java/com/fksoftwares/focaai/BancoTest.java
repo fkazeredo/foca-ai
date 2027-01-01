@@ -213,8 +213,8 @@ public class BancoTest {
     assertEquals(Dinheiro.reais(850), lida.reflexao().dilema().valor());
     assertEquals(PlanoSeVoltar.SAIR_DE_PERTO, lida.plano().orElseThrow());
     assertEquals(hoje.plusDays(1).atTime(10, 0), lida.voltarEm().orElseThrow());
-    lida.fazer("Preciso para o trabalho", hoje.atTime(11, 0));
-    lida.avaliar(Avaliacao.VALEU, hoje.plusDays(3).atTime(19, 0));
+    lida.fazer("Preciso para o trabalho", hoje.plusDays(1).atTime(11, 0));
+    lida.avaliar(Avaliacao.VALEU, hoje.plusDays(4).atTime(19, 0));
     repositorio.salvar(lida);
     assertEquals(Avaliacao.VALEU, repositorio.todas().get(0).avaliacao().orElseThrow());
   }
@@ -517,12 +517,12 @@ public class BancoTest {
             + String.join(
                 ", ",
                 "('pedal', 'DESEJO', 'Pedal', '" + amanha + "', '19:00', 85000, 'Azul'" + RESTO,
-                "('cadeira', 'DESEJO', 'Cadeira', '2027-01-02', '19:00', 0, ''" + RESTO,
-                "('relogio', 'DESEJO', 'Relógio', '2027-01-02', '19:00', 9000, ''" + RESTO,
+                "('cadeira', 'DESEJO', 'Cadeira', '2026-01-02', '19:00', 0, ''" + RESTO,
+                "('relogio', 'DESEJO', 'Relógio', '2026-01-02', '19:00', 9000, ''" + RESTO,
                 "('louca', 'TAREFA', 'Lavar a louça', NULL, NULL, 0, ''" + RESTO));
     banco.execSQL(
         "INSERT INTO andamento (item, dia, estado, respondidoEm, adiamentos, combinado) VALUES"
-            + " ('relogio', '1970-01-01', 'FEITO', '2027-01-03T10:00', 0, 0)");
+            + " ('relogio', '1970-01-01', 'FEITO', '2026-01-03T10:00', 0, 0)");
   }
 
   private static final String DO_BANCO_11 =

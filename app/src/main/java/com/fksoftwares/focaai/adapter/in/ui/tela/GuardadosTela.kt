@@ -22,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
@@ -49,6 +51,20 @@ private val Parte.icone: ImageVector
             Parte.SEM_DATA -> Icons.Rounded.Inbox
         }
 
+private val VaoDoBotao = 6.dp
+private val LadoDoBotao = 8.dp
+private val VaoDoIcone = 4.dp
+private val IconeDoBotao = 18.dp
+
+/** Os botões dividem a linha conforme o nome de cada um: partes iguais cortariam o mais comprido. */
+@Composable
+private fun larguraDoBotao(texto: String): Float {
+    val nome =
+        rememberTextMeasurer().measure(texto, MaterialTheme.typography.labelMedium).size.width
+    val resto = LadoDoBotao * 2 + IconeDoBotao + VaoDoIcone
+    return nome + with(LocalDensity.current) { resto.toPx() }
+}
+
 /** Um botão para cada parte que tem algo. Sem nada guardado, não ocupa lugar nenhum. */
 @Composable
 fun BotoesDoGuardado(guardados: Guardados, navegador: Navegador) {
@@ -56,27 +72,28 @@ fun BotoesDoGuardado(guardados: Guardados, navegador: Navegador) {
     if (partes.isEmpty()) return
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 10.dp).alvo("guardados"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(VaoDoBotao),
+        verticalArrangement = Arrangement.spacedBy(VaoDoBotao),
     ) {
         partes.forEach { parte ->
+            val texto = "${parte.nome()} ${guardados.quantos(parte)}"
             Surface(
                 { navegador.ir("guardados/$parte") },
-                Modifier.weight(1f),
+                Modifier.weight(larguraDoBotao(texto)),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Row(
-                    Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp),
+                    Modifier.heightIn(min = 48.dp).padding(horizontal = LadoDoBotao),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement =
-                        Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        Arrangement.spacedBy(VaoDoIcone, Alignment.CenterHorizontally),
                 ) {
-                    Icon(parte.icone, null, Modifier.size(18.dp))
+                    Icon(parte.icone, null, Modifier.size(IconeDoBotao))
                     Text(
-                        "${parte.nome()} ${guardados.quantos(parte)}",
-                        style = MaterialTheme.typography.labelLarge,
+                        texto,
+                        style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         softWrap = false,
                     )
