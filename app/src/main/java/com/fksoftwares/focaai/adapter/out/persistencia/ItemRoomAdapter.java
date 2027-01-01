@@ -94,6 +94,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
         Id.de(linha.id),
         plano(linha, Colunas.etapas(etapas, ROTEIRO).textos()),
         Colunas.data(linha.primeiraEm),
+        Colunas.data(linha.ultimoDia),
         andamentos.stream()
             .map(andamento -> andamento(andamento, etapas))
             .collect(Collectors.toList()));
@@ -169,6 +170,7 @@ public final class ItemRoomAdapter implements ItemRepositoryPort {
     linha.quantidade = detalhes.quantidade();
     linha.prioridade = detalhes.prioridade().name();
     linha.metodo = detalhes.metodo().map(MetodoDeFoco::codigo).orElse(null);
+    linha.ultimoDia = Colunas.texto(item.ultimoDia().orElse(null));
     linha.primeiraEm = Colunas.texto(item.primeiraEm().orElse(null));
     return linha;
   }

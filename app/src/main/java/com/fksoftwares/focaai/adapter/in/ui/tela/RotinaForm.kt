@@ -26,6 +26,7 @@ import com.fksoftwares.focaai.domain.item.Item
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.item.Vocabulario
 import com.fksoftwares.focaai.domain.rotina.Rotina
+import com.fksoftwares.focaai.domain.shared.Alcance
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import java.time.DayOfWeek
@@ -165,11 +166,22 @@ private fun Montagem(
         if (falta != null) Apoio(t(R.string.escolha_a_hora_de_x_para, falta.titulo()))
         ItensDaRotina(itens, { itens = itens - it }) { editando = itens.indexOf(it) }
         if (rotina != null && !duplicar)
-            Excluir(
+            ExcluirAte(
                 t(R.string.excluir_rotina),
-                t(R.string.tudo_o_que_faz_parte_dela),
+                listOf(
+                    Opcao(
+                        Alcance.ESTE_E_OS_PROXIMOS,
+                        t(R.string.de_hoje_em_diante),
+                        t(R.string.o_que_passou_continua_na_agenda),
+                    ),
+                    Opcao(
+                        Alcance.TODOS,
+                        t(R.string.todos_os_dias),
+                        t(R.string.os_dias_que_passaram_tambem_saem),
+                    ),
+                ),
             ) {
-                ambiente.tudo.excluirRotina(rotina.id(), navegador::voltar)
+                ambiente.tudo.excluirRotina(rotina.id(), it, navegador::voltar)
             }
     }
 }

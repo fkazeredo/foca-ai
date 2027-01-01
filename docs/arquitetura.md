@@ -45,6 +45,7 @@ com.fksoftwares.focaai
 - `Regra` guarda os `Termos` de hoje e, se houver, os de amanhã: afrouxar só vale no dia seguinte. As regras de fábrica existem sem estar no banco e só são gravadas quando a pessoa muda uma delas.
 - `FreioService` recebe um `Impulso` e devolve uma `Freada`, com a saída que ainda existe. `SugestaoService` procura padrões nas `Ocorrencias`. Um impulso passa sempre por `AntesDeAgirPort`, venha da tela ou da notificação.
 - O dia é o do calendário. Quem diz que uma hora é a madrugada do fim do dia é a pessoa, e isso fica em `Quando.madrugada`: o item pertence a um dia e `Quando.momento` cai no seguinte. A tela sugere, o domínio não adivinha. O que sobrou da noite anterior só aparece como `ProximaAcao`, com o motivo `FIM_DA_NOITE`.
+- Excluir o que se repete tem um `Alcance`. `Item.encerrar` e `Rotina.encerrar` guardam o último dia em vez de apagar, e é isso que mantém o passado na Agenda. `excluir` devolve um `Runnable` que desfaz.
 - `PlanoDeItem.estreando` diz o primeiro dia do que é novo. Nada nasce no passado, e editar não muda o começo.
 - `PersonalizarDiaPort` muda uma data só: rotinas ligadas, itens fora do dia, horas e mudanças de data, tudo em `EscolhasDoDia` e em uma transação. Ele devolve as escolhas anteriores, e é com elas que a tela desfaz. Reorganizar e Feriado usam a mesma porta. Um feriado é só um dia marcado.
 - `Andamento` guarda o que vale para um dia. `FORA` tira o item dele sem contar como pulado.
@@ -60,7 +61,7 @@ com.fksoftwares.focaai
 
 `ProgramacaoDeAvisosService` calcula todos os próximos avisos a partir do estado atual. Cada mudança refaz a programação inteira. Na hora da entrega, a conta é refeita: se o plano mudou, o aviso antigo é descartado.
 
-`Antecedencia` guarda quanto tempo antes a notificação e o alarme chegam. Conta, data especial e esperando alguém contam em dias. Responder ao aviso antes marca o dia como combinado e dispensa o alarme antes. A hora escolhida não depende de nada disso: `ProgramacaoDeAvisosService` sempre a entrega com intensidade de alarme e nunca a adia por causa de um compromisso.
+`Antecedencia` guarda quantos minutos antes a notificação e o alarme chegam, até um ano. Com deslocamento, a conta parte da hora de sair. O que se repete entra com as duas próximas ocorrências e, das seguintes, só com os avisos que chegam antes da próxima conta. `Tempo` diz uma quantidade de minutos em palavras. Responder ao aviso antes marca o dia como combinado e dispensa o alarme antes. A hora escolhida não depende de nada disso: `ProgramacaoDeAvisosService` sempre a entrega com intensidade de alarme e nunca a adia por causa de um compromisso.
 
 `Chamadas` define quando procurar a pessoa e `ConversaService` define o que dizer e quais respostas oferecer em cada `Passo`. A notificação, o alarme e o cartão mostram a mesma conversa e devolvem a resposta para `ResponderAvisosPort`.
 

@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public final class PersonalizarDiaUseCase implements PersonalizarDiaPort {
   private final FeriadoRepositoryPort feriados;
@@ -47,7 +48,11 @@ public final class PersonalizarDiaUseCase implements PersonalizarDiaPort {
 
   @Override
   public DiaAberto consultar(LocalDate dia) {
-    return new DiaAberto(dia, feriados.todos().contains(dia), rotinas.todas(), itens.todos());
+    var ativas =
+        rotinas.todas().stream()
+            .filter(rotina -> !rotina.terminou(dia))
+            .collect(Collectors.toList());
+    return new DiaAberto(dia, feriados.todos().contains(dia), ativas, itens.todos());
   }
 
   @Override

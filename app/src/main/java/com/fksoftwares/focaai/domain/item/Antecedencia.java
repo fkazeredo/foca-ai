@@ -3,11 +3,15 @@ package com.fksoftwares.focaai.domain.item;
 import static com.fksoftwares.focaai.domain.shared.RegraVioladaException.exigir;
 
 import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.Tempo;
 
-/** Quantos minutos antes a notificação e o alarme chegam. Zero não avisa antes; a hora toca sempre. */
+/**
+ * Quantos minutos antes a notificação e o alarme chegam, de um minuto a um ano. Zero não avisa
+ * antes; a hora toca sempre.
+ */
 public final class Antecedencia {
-  private static final int UM_DIA = 24 * 60;
-  private static final int LIMITE = 7 * UM_DIA;
+  public static final int LIMITE = 365 * Tempo.UM_DIA;
+
   private static final Antecedencia PADRAO = new Antecedencia(10, 5);
   private static final Antecedencia NENHUMA = new Antecedencia(0, 0);
 
@@ -26,15 +30,7 @@ public final class Antecedencia {
   }
 
   public static Antecedencia emDias(int notificacao, int alarme) {
-    return new Antecedencia(notificacao * UM_DIA, alarme * UM_DIA);
-  }
-
-  public int notificacaoEmDias() {
-    return notificacao / UM_DIA;
-  }
-
-  public int alarmeEmDias() {
-    return alarme / UM_DIA;
+    return new Antecedencia(notificacao * Tempo.UM_DIA, alarme * Tempo.UM_DIA);
   }
 
   public static Antecedencia padrao() {

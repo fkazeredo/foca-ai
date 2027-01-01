@@ -127,10 +127,12 @@ public class BancoTest {
     var repositorio = new RotinaRoomAdapter(banco);
     var rotina = Rotina.nova(new Titulo("Trabalho"), Recorrencia.diaria(), hoje);
     rotina.ligarEm(hoje, false);
+    rotina.encerrar(hoje.plusDays(5));
     repositorio.salvar(rotina);
     var lida = repositorio.todas().get(0);
     assertFalse(lida.vale(hoje));
     assertTrue(lida.vale(hoje.plusDays(1)));
+    assertFalse(lida.vale(hoje.plusDays(5)));
     repositorio.excluir(rotina.id());
     assertTrue(repositorio.todas().isEmpty());
   }
@@ -327,7 +329,8 @@ public class BancoTest {
 
   /** Recria as tabelas como eram antes da versão 7 do banco. */
   private static void voltarParaAVersao6(SupportSQLiteDatabase banco) {
-    semColunas(banco, "item", "madrugada");
+    semColunas(banco, "item", "madrugada", "ultimoDia");
+    semColunas(banco, "rotina", "ultimoDia");
     semColunas(banco, "registro", "doDia", "assunto");
     banco.execSQL("DROP TABLE planejado");
     banco.execSQL("DROP TABLE fechamento");
@@ -361,11 +364,13 @@ public class BancoTest {
                         .deMadrugada(true)
                         .repetindo(Recorrencia.diaria())));
     item.tirarDoDia(hoje.plusDays(1), hoje.atTime(10, 0));
+    item.encerrar(hoje.plusDays(9), hoje.atTime(10, 0));
     repositorio.salvar(item);
     var lido = repositorio.buscar(item.id()).orElseThrow();
     assertEquals(hoje.plusDays(1).atTime(2, 0), lido.momento(hoje).orElseThrow());
     assertTrue(lido.fora(hoje.plusDays(1)));
     assertFalse(lido.fora(hoje));
+    assertEquals(hoje.plusDays(8), lido.ultimoDia().orElseThrow());
   }
 
   @Test

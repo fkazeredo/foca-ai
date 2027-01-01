@@ -25,6 +25,7 @@ import com.fksoftwares.focaai.domain.aviso.TipoDeAviso
 import com.fksoftwares.focaai.domain.decisao.Fase
 import com.fksoftwares.focaai.domain.historico.Periodo
 import com.fksoftwares.focaai.domain.item.Acao
+import com.fksoftwares.focaai.domain.item.Antecedencia
 import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
@@ -300,15 +301,16 @@ class FluxoTest {
         esperar("Avisar às")
         app.onNodeWithText("Avisar às").performScrollTo().assertExists()
         app.onNodeWithText("Alarme antes").performScrollTo().performClick()
-        esperar("2 dias antes")
-        app.onNodeWithText("2 dias antes").performClick()
+        esperar("2 dias")
+        app.onNodeWithText("2 dias").performClick()
+        fotografar("fluxo-quanto-antes")
+        app.onNodeWithText("Pronto").performClick()
         semDefeitos()
         fotografar("fluxo-conta-com-alarme")
         app.onNodeWithText("Salvar").performClick()
         app.waitUntil(20_000) { casos().itens.listar().any { it.titulo() == "Pagar internet" } }
         val conta = casos().itens.listar().single { it.titulo() == "Pagar internet" }
-        assertEquals(1, conta.plano().antecedencia().notificacaoEmDias())
-        assertEquals(2, conta.plano().antecedencia().alarmeEmDias())
+        assertEquals(Antecedencia.emDias(1, 2), conta.plano().antecedencia())
     }
 
     @Test
@@ -437,6 +439,60 @@ class FluxoTest {
         esperar("Salvar PDF")
         semDefeitos()
         fotografar("fluxo-relatorio-exportar")
+    }
+
+    @Test
+    fun oDeslocamentoEmHorasMostraAContaAntesDeSalvar() {
+        comecar()
+        app.onAllNodesWithText("Anotar").onFirst().performClick()
+        esperar("Escreva em uma frase")
+        app.onNodeWithText("Escreva em uma frase").performTextInput("Dentista amanhã às 15h")
+        fecharTeclado()
+        tocar("Tempo até lá")
+        esperar("horas")
+        app.onNodeWithText("horas").performClick()
+        app.onNodeWithText("3").performClick()
+        semDefeitos()
+        fotografar("fluxo-deslocamento")
+        app.onNodeWithText("Pronto").performClick()
+        esperar("Hora de sair, com alarme")
+        semDefeitos()
+        app.onNodeWithText("Hora de sair, com alarme").performScrollTo()
+        fotografar("fluxo-conta-dos-avisos")
+        app.onNodeWithText("Salvar").performClick()
+        fun anotado() = casos().itens.listar().filter { it.titulo() == "Dentista" }
+        app.waitUntil(20_000) { anotado().isNotEmpty() }
+        assertEquals(180, anotado().single().plano().detalhes().trajeto())
+    }
+
+    @Test
+    fun excluirUmDiaDeixaOsOutros() {
+        comecar()
+        val dia = LocalDate.now().plusDays(3)
+        val id =
+            casos()
+                .itens
+                .salvar(
+                    null,
+                    PlanoDeItem.de(TipoDeItem.LEMBRETE, Titulo("Regar as plantas"))
+                        .quando(
+                            Quando.em(LocalDate.now(), LocalTime.of(20, 0))
+                                .repetindo(Recorrencia.diaria())
+                        ),
+                )
+        abrirPorFora("item/$id/$dia")
+        tocar("Excluir")
+        esperar("Só este dia")
+        semDefeitos()
+        fotografar("fluxo-excluir")
+        app.onAllNodesWithText("Excluir").onLast().performClick()
+        fun noDia(data: LocalDate) =
+            casos().agenda.consultar(Periodo.dia(data)).single().itens().map { it.titulo() }
+        app.waitUntil(20_000) { noDia(dia).isEmpty() }
+        assertEquals(listOf("Regar as plantas"), noDia(dia.plusDays(1)))
+        esperar("Desfazer")
+        app.onNodeWithText("Desfazer").performClick()
+        app.waitUntil(20_000) { noDia(dia).isNotEmpty() }
     }
 
     private fun duplicarParaSexta() {

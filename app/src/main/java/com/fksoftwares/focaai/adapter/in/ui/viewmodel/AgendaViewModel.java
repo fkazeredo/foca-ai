@@ -11,6 +11,7 @@ public final class AgendaViewModel {
   private final Ambiente ambiente;
   private final CasosDeUso casos;
   private final MutableLiveData<List<Dia>> dias = new MutableLiveData<>();
+  private volatile Periodo aberto;
 
   AgendaViewModel(Ambiente ambiente, CasosDeUso casos) {
     this.ambiente = ambiente;
@@ -22,6 +23,12 @@ public final class AgendaViewModel {
   }
 
   public void carregar(Periodo periodo) {
+    aberto = periodo;
     ambiente.ler(() -> casos.agenda.consultar(periodo), dias::postValue);
+  }
+
+  /** Depois de qualquer mudança, para a aba não ficar parada no tempo. */
+  void recarregar() {
+    if (aberto != null) carregar(aberto);
   }
 }

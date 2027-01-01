@@ -36,6 +36,7 @@ final class Tabelas {
     public String prioridade;
     public String metodo;
     public String primeiraEm;
+    public String ultimoDia;
   }
 
   /** O que aconteceu com um item em um dia. */
@@ -71,6 +72,7 @@ final class Tabelas {
     public String nome;
     public String dias;
     public String inicio;
+    public String ultimoDia;
   }
 
   /** Um dia em que a rotina foge do combinado. */

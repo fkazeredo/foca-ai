@@ -31,20 +31,34 @@ public final class Item {
   private final Id id;
   private PlanoDeItem plano;
   private LocalDate primeiraEm;
+  private LocalDate ultimoDia;
   private final Map<LocalDate, Andamento> andamentos = new TreeMap<>();
 
-  /** @param primeiraEm o dia em que a pessoa pediu para vir antes de tudo, ou nulo */
+  /**
+   * @param primeiraEm o dia em que a pessoa pediu para vir antes de tudo, ou nulo
+   * @param ultimoDia quando deixa de se repetir, ou nulo
+   */
   public Item(
-      Id id, PlanoDeItem plano, LocalDate primeiraEm, Collection<Andamento> andamentos) {
+      Id id,
+      PlanoDeItem plano,
+      LocalDate primeiraEm,
+      LocalDate ultimoDia,
+      Collection<Andamento> andamentos) {
     plano.validar();
     this.id = Objects.requireNonNull(id);
     this.plano = plano;
     this.primeiraEm = primeiraEm;
+    this.ultimoDia = ultimoDia;
     for (var andamento : andamentos) this.andamentos.put(andamento.dia(), andamento);
   }
 
   public static Item novo(PlanoDeItem plano) {
-    return new Item(Id.novo(), plano, null, List.of());
+    return new Item(Id.novo(), plano, null, null, List.of());
+  }
+
+  /** Como está agora, para desfazer o que vier depois. */
+  public Item copia() {
+    return new Item(id, plano, primeiraEm, ultimoDia, andamentos());
   }
 
   /** Um item já respondido fica no dia da resposta, mesmo que o plano mude depois. */
@@ -59,8 +73,34 @@ public final class Item {
 
   /** O dia é dele, se a rotina valer. Não olha o que a pessoa já respondeu nem o que tirou. */
   public boolean cabeEm(LocalDate dia) {
+    if (terminou(dia)) return false;
     if (plano.rotina().isPresent()) return !dia.isBefore(inicio());
     return plano.quando().dia().isPresent() && plano.quando().recorrencia().ocorre(inicio(), dia);
+  }
+
+  /** Deixa de se repetir neste dia. O que já aconteceu antes fica como está. */
+  public Registro encerrar(LocalDate dia, LocalDateTime agora) {
+    exigir(plano.repete(), Frase.ERRO_NAO_SE_REPETE);
+    ultimoDia = dia.minusDays(1);
+    andamentos
+        .values()
+        .removeIf(
+            andamento ->
+                andamento.estado() == Andamento.Estado.ABERTO && !andamento.dia().isBefore(dia));
+    return registro(TipoDeRegistro.EXCLUIDO, dia, agora);
+  }
+
+  /** Falso quando tudo começa neste dia ou depois: encerrar não deixaria nada. */
+  public boolean temAntesDe(LocalDate dia) {
+    return plano.quando().dia().filter(comeco -> comeco.isBefore(dia)).isPresent();
+  }
+
+  public boolean terminou(LocalDate dia) {
+    return ultimoDia != null && ultimoDia.isBefore(dia);
+  }
+
+  public Optional<LocalDate> ultimoDia() {
+    return Optional.ofNullable(ultimoDia);
   }
 
   private LocalDate diaDaResposta(Andamento andamento) {
@@ -272,6 +312,7 @@ public final class Item {
     var novo = revisto.comecandoComo(era);
     novo.validar();
     plano = novo;
+    if (!novo.repete()) ultimoDia = null;
     if (era.repete() != novo.repete()) {
       andamentos.values().removeIf(andamento -> andamento.estado() == Andamento.Estado.ABERTO);
       return;

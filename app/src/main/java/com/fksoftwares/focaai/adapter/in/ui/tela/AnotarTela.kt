@@ -33,13 +33,17 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
 import com.fksoftwares.focaai.domain.item.Antecedencia
+import com.fksoftwares.focaai.domain.item.Detalhes
 import com.fksoftwares.focaai.domain.item.Grupo
+import com.fksoftwares.focaai.domain.item.Item
+import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Prioridade
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
@@ -382,20 +386,21 @@ private fun CamposDoCompromisso(rascunho: Rascunho) {
     EscolhaDeDuracao(
         t(R.string.tempo_para_se_arrumar),
         rascunho.preparo,
-        listOf(10, 15, 30, 45),
+        listOf(15, 30, 45, 60, 90, 120),
         vazio = t(R.string.nenhum),
+        maximo = Detalhes.MAIOR_DESLOCAMENTO,
     ) {
         rascunho.preparo = it
     }
     EscolhaDeDuracao(
         t(R.string.tempo_ate_la),
         rascunho.trajeto,
-        listOf(10, 20, 40, 60),
+        listOf(15, 30, 60, 120, 180, 240),
         vazio = t(R.string.e_aqui),
+        maximo = Detalhes.MAIOR_DESLOCAMENTO,
     ) {
         rascunho.trajeto = it
     }
-    Ida(rascunho)
     Nota(TipoDeItem.COMPROMISSO, rascunho)
 }
 
@@ -475,20 +480,6 @@ private fun Duracao(rotulo: String, rascunho: Rascunho) =
     EscolhaDeDuracao(rotulo, rascunho.minutosAtuais(), listOf(15, 30, 60, 90, 120)) {
         rascunho.minutos = it
     }
-
-@Composable
-private fun Ida(rascunho: Rascunho) {
-    val hora = rascunho.horaAtual() ?: return
-    val preparo = rascunho.preparo
-    val sair = hora.minusMinutes(rascunho.trajeto.toLong())
-    val arrumar = sair.minusMinutes(preparo.toLong()).texto()
-    when {
-        preparo > 0 && rascunho.trajeto > 0 ->
-            Apoio(t(R.string.avisa_arrumar_e_sair, arrumar, sair.texto()))
-        preparo > 0 -> Apoio(t(R.string.avisa_arrumar, arrumar))
-        rascunho.trajeto > 0 -> Apoio(t(R.string.avisa_sair, sair.texto()))
-    }
-}
 
 @Composable
 private fun MaisHorarios(rascunho: Rascunho) {
@@ -588,20 +579,75 @@ private fun ComoChamar(
         return
     }
     val atual = rascunho.antecedenciaAtual(cadastro)
-    if (tipo.avisaComDias()) {
-        EscolhaDeDiasAntes(atual) { rascunho.antecedencia = it }
-        if (tipo == TipoDeItem.CONTA) Apoio(t(R.string.sem_resposta_o_alarme_toca_de))
-        return
+    val previsto = rascunho.previsto(cadastro)
+    val dia = previsto?.plano()?.quando()?.dia()?.orElse(null)
+    val comData = previsto?.plano()?.repete() == false
+    val hora = if (previsto == null || dia == null) null else horaDePartida(previsto, dia)
+    EscolhaDeAntecedencia(
+        atual,
+        tipo.avisaComDias(),
+        efeito = { antes ->
+            if (hora == null || dia == null) null
+            else t(R.string.toca_x, horaDoAviso(hora.minusMinutes(antes.toLong()), dia, comData))
+        },
+    ) {
+        rascunho.antecedencia = it
     }
-    var padrao by remember { mutableStateOf(cadastro.antecedenciaPadrao) }
-    EscolhaDeAntecedencia(atual) { rascunho.antecedencia = it }
-    if (atual != padrao && tipo.antecedenciaInicial(atual) == atual)
-        BotaoDeTexto(t(R.string.usar_sempre_assim)) {
-            aoPadronizar(atual)
-            padrao = atual
-        }
+    if (rascunho.trajeto > 0 && tipo == TipoDeItem.COMPROMISSO)
+        Apoio(t(R.string.a_notificacao_e_o_alarme_antes))
+    if (!tipo.avisaComDias()) UsarSempreAssim(tipo, atual, cadastro, aoPadronizar)
+    if (previsto != null && dia != null) OQueVaiTocar(previsto, dia, comData, cadastro)
+    if (tipo == TipoDeItem.CONTA) Apoio(t(R.string.sem_resposta_o_alarme_toca_de))
     if (tipo.pedeResposta()) PermissaoDoAvisoNaTela()
 }
+
+/** O item como ficaria se fosse salvo agora. Nulo enquanto falta alguma coisa. */
+private fun Rascunho.previsto(cadastro: Cadastro): Item? =
+    runCatching {
+            val plano = planos(cadastro).first()
+            Item.novo(if (rotina == NESTA_ROTINA) plano.naRotina(Id.novo()) else plano)
+        }
+        .getOrNull()
+
+@Composable
+private fun UsarSempreAssim(
+    tipo: TipoDeItem,
+    atual: Antecedencia,
+    cadastro: Cadastro,
+    aoPadronizar: (Antecedencia) -> Unit,
+) {
+    var padrao by remember { mutableStateOf(cadastro.antecedenciaPadrao) }
+    if (atual == padrao || tipo.antecedenciaInicial(atual) != atual) return
+    BotaoDeTexto(t(R.string.usar_sempre_assim)) {
+        aoPadronizar(atual)
+        padrao = atual
+    }
+}
+
+/** Com deslocamento, o que conta é a hora de sair. */
+private fun horaDePartida(item: Item, dia: LocalDate): LocalDateTime? =
+    item.saiEm(dia).orElse(null) ?: item.momento(dia).orElse(null)
+
+/** A conta inteira antes de salvar: avisos, hora de se arrumar, de sair e de começar. */
+@Composable
+private fun OQueVaiTocar(item: Item, dia: LocalDate, comData: Boolean, cadastro: Cadastro) {
+    val chamadas =
+        item.chamadas(dia, cadastro.ritmo).filter { it.passo() in ATE_A_HORA }
+    if (chamadas.isEmpty()) return
+    Text(t(R.string.como_o_app_vai_chamar), style = MaterialTheme.typography.titleSmall)
+    ListaDeChamadas(item.tipo(), chamadas, dia, comData)
+}
+
+/** O que acontece se ninguém responder não cabe aqui: aparece na tela do item. */
+private val ATE_A_HORA =
+    setOf(
+        Passo.VESPERA,
+        Passo.NOTIFICACAO_ANTES,
+        Passo.ALARME_ANTES,
+        Passo.PREPARAR,
+        Passo.SAIR,
+        Passo.ABERTURA,
+    )
 
 /** O aviso por cima de outros apps precisa de uma permissão que só a pessoa pode dar. */
 @Composable

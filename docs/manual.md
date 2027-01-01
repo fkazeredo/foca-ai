@@ -122,15 +122,15 @@ Tudo o que tem hora avisa três vezes:
 
 | Aviso | Quando | Dá para mudar? |
 | --- | --- | --- |
-| Notificação antes | 10 minutos antes | Sim, em cada item e em Ajustes. Também dá para tirar |
-| Alarme antes | 5 minutos antes | Sim, em cada item e em Ajustes. Também dá para tirar |
+| Notificação antes | 10 minutos antes | Sim, de 1 minuto a 365 dias, em cada item e em Ajustes. Também dá para tirar |
+| Alarme antes | 5 minutos antes | Sim, de 1 minuto a 365 dias, em cada item e em Ajustes. Também dá para tirar |
 | Na hora | Na hora escolhida, com notificação e alarme | Não. Os dois sempre tocam |
 
-- Em um **Compromisso** com trajeto, os avisos antes contam para a hora de sair. Na hora de começar, os dois tocam de novo se você ainda não respondeu.
+- Enquanto você escolhe, a tela mostra quando o aviso vai tocar. Abaixo, **Como o app vai chamar** traz todos os horários antes de você salvar.
 - Ao mudar os avisos de um item, **Usar sempre assim** passa a valer para os próximos. Os que já existem ficam como estão.
 - **Acordar**, **Marco do dia** e **Água, comida e pausa** nascem sem aviso antes. Se quiser, ligue a notificação ou o alarme antes em cada item.
 - Se você responde **Combinado** à notificação de antes, o alarme de antes não toca. O da hora toca sempre.
-- **Conta**, **Data especial** e **Esperando alguém** também têm notificação e alarme. Neles, você escolhe a hora em **Avisar às** e quantos dias antes cada um chega: nenhum, 1, 2, 3, 5 ou 7. Conta e Data especial começam com a notificação de 1 dia antes.
+- **Conta**, **Data especial** e **Esperando alguém** também têm notificação e alarme. Neles, você escolhe a hora em **Avisar às** e quanto antes cada um chega. Conta e Data especial começam com a notificação de 1 dia antes.
 - **Conta** sem resposta toca o alarme de novo no dia seguinte.
 - **Desejo** chega só como notificação, porque pode esperar. **Lista** e **Ideia** não avisam.
 - Quando você pede para ser avisado em outro horário, só a hora nova toca.
@@ -140,6 +140,30 @@ O alarme abre em tela cheia e toca até você responder ou parar o som. Parar o 
 O que está em **Sem hora** não avisa. Espera em Hoje.
 
 O som do alarme é escolhido em **Ajustes**, em **Avisos e alarmes**, entre os sons do próprio celular.
+
+### Escolher quanto tempo antes
+
+A mesma tela serve para a notificação, o alarme, a duração, o tempo para se arrumar e o tempo de deslocamento. Há um campo para **dias**, um para **horas** e um para **minutos**.
+
+1. Toque em um campo e escolha os números. Dá para usar mais de um, como 1 dia e 2 horas.
+2. Ou toque em um atalho, como **1h** ou **1 dia**. Os atalhos não são limites.
+3. Confira a frase abaixo dos campos e toque em **Pronto**.
+
+O campo de dias aparece só onde faz sentido. Uma duração vai até 24 horas; o tempo para se arrumar e o de deslocamento, até 7 dias cada um.
+
+### Se arrumar, sair e começar
+
+Em um **Compromisso**, o app faz a conta de trás para a frente. Um dentista às 15:00, com 2 horas de deslocamento e 1 hora para se arrumar, fica assim:
+
+| Hora | O que acontece |
+| --- | --- |
+| 12:00 | Notificação: hora de se arrumar |
+| 12:50 | Notificação antes, 10 minutos antes de sair |
+| 12:55 | Alarme antes, 5 minutos antes de sair |
+| 13:00 | Alarme: hora de sair. Depois, o app pergunta se você já saiu |
+| 15:00 | Notificação e alarme, se você ainda não respondeu |
+
+Com deslocamento, **Notificação antes** e **Alarme antes** contam para a hora de **sair**. Sem deslocamento, contam para a hora de começar. Se a conta cair no dia anterior, os avisos chegam no dia anterior.
 
 ### As perguntas
 
@@ -219,6 +243,18 @@ O dia vira à meia-noite, e a lista passa a ser a do dia que começou. O que voc
 
 **Estou com pouca energia**, em **Apoio**, deixa só o que tem hora, o que você escolheu fazer primeiro, o que está no prazo e o que tem consequências se for adiado. No dia seguinte, tudo volta sozinho.
 
+### Excluir
+
+**Excluir**, na tela do item, tem **Desfazer** logo depois. No que se repete, o app pergunta até onde vai:
+
+| Opção | O que acontece |
+| --- | --- |
+| Só este dia | Sai só da data aberta. Os outros dias continuam |
+| Este e os próximos | Deixa de acontecer dali em diante. O que passou continua na Agenda |
+| Todos os dias | Sai também dos dias que passaram. O histórico fica |
+
+Só este dia já vem marcado, quando o item está em aberto nessa data.
+
 ### Reorganizar o dia
 
 Mostra um dia inteiro para você montar. Começa em hoje, e tocar na data permite escolher qualquer outra.
@@ -271,7 +307,7 @@ Várias rotinas podem valer no mesmo dia. Separar ajuda: em um feriado, **Trabal
 - **Só quando eu ligar** cria uma rotina sem dia fixo, como a de uma viagem. Ela entra no dia que você escolher, em **Reorganizar o dia** ou ao marcar um feriado, e vale só nele.
 - A chave ao lado do nome liga ou desliga a rotina **só hoje**.
 - **Pular só hoje**, na tela do item, tira um dia sem mudar a rotina.
-- Excluir uma rotina leva junto o que se repete nela. O histórico fica.
+- Ao excluir uma rotina, escolha **De hoje em diante**, que deixa na Agenda o que passou, ou **Todos os dias**. O que se repete nela vai junto, o histórico fica e dá para desfazer. Tirar um item da rotina vale de hoje em diante.
 
 ### Duplicar uma rotina
 

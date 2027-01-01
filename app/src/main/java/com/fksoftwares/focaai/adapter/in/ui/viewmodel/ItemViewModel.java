@@ -7,11 +7,12 @@ import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Acao;
-import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.Impedimento;
+import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.PrimeiroPassoService;
-import com.fksoftwares.focaai.domain.shared.Texto;
+import com.fksoftwares.focaai.domain.shared.Alcance;
 import com.fksoftwares.focaai.domain.shared.Id;
+import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Supplier;
@@ -172,7 +173,7 @@ public final class ItemViewModel {
         () -> recarregar(item.id(), item.dia()));
   }
 
-  public void excluir(Id id, Runnable depois) {
-    ambiente.fazer(() -> casos.itens.excluir(id), depois);
+  public void excluir(ItemDoDia item, Alcance alcance, Runnable depois) {
+    ambiente.excluir(() -> casos.itens.excluir(item.id(), item.dia(), alcance), depois);
   }
 }

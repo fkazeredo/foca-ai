@@ -19,6 +19,7 @@ import com.fksoftwares.focaai.domain.relatorio.Relatorio;
 import com.fksoftwares.focaai.domain.relatorio.Secao;
 import com.fksoftwares.focaai.domain.relatorio.Vivido;
 import com.fksoftwares.focaai.domain.shared.Frase;
+import com.fksoftwares.focaai.domain.shared.Tempo;
 import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -467,11 +468,13 @@ final class RedatorDoRelatorio {
   }
 
   private String duracao(long minutos) {
-    if (minutos < 60) return ler(Frase.RELATORIO_MINUTOS, minutos);
-    return minutos % 60 == 0
-        ? ler(Frase.RELATORIO_HORAS, minutos / 60)
+    if (minutos < Tempo.UMA_HORA) return ler(Frase.TEMPO_MINUTOS, minutos);
+    return minutos % Tempo.UMA_HORA == 0
+        ? ler(Frase.TEMPO_HORAS, minutos / Tempo.UMA_HORA)
         : ler(
-            Frase.RELATORIO_HORAS_E_MINUTOS, minutos / 60, String.format("%02d", minutos % 60));
+            Frase.TEMPO_HORAS_E_MINUTOS,
+            minutos / Tempo.UMA_HORA,
+            String.format("%02d", minutos % Tempo.UMA_HORA));
   }
 
   private static String minuscula(String texto) {

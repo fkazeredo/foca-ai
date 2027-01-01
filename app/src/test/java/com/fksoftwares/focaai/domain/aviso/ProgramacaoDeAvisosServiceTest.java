@@ -9,6 +9,7 @@ import com.fksoftwares.focaai.domain.shared.*;
 import java.time.*;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.junit.Test;
 
 public class ProgramacaoDeAvisosServiceTest {
@@ -19,6 +20,46 @@ public class ProgramacaoDeAvisosServiceTest {
 
   private PlanoDeItem plano(TipoDeItem tipo, String titulo, int hora, int minuto) {
     return PlanoDeItem.de(tipo, new Titulo(titulo)).quando(Quando.em(HOJE, LocalTime.of(hora, minuto)));
+  }
+
+  @Test
+  public void comAntecedenciaDeDiasNenhumAvisoFicaParaTras() {
+    var diario =
+        Item.novo(
+            plano(TipoDeItem.LEMBRETE, "A", 9, 0)
+                .quando(
+                    Quando.em(HOJE, LocalTime.of(9, 0)).repetindo(Recorrencia.diaria()))
+                .avisando(Antecedencia.emDias(5, 0)));
+    var proximo = programar(NENHUMA, diario).get(0);
+    assertEquals(AGORA.withHour(9), proximo.quando());
+    assertTrue(
+        programar(NENHUMA, diario).stream()
+            .anyMatch(
+                aviso ->
+                    aviso.passo().equals(Optional.of(Passo.NOTIFICACAO_ANTES))
+                        && aviso.quando().equals(AGORA.withHour(9))));
+    var aniversario =
+        Item.novo(
+            PlanoDeItem.de(TipoDeItem.DATA_ESPECIAL, new Titulo("B"))
+                .quando(
+                    Quando.em(HOJE.minusDays(265), LocalTime.of(9, 0))
+                        .repetindo(Recorrencia.anual()))
+                .avisando(Antecedencia.emDias(100, 0)));
+    assertEquals(AGORA.withHour(9), programar(NENHUMA, aniversario).get(0).quando());
+  }
+
+  @Test
+  public void oDeslocamentoDeHorasChamaParaSairNoDiaAnterior() {
+    var viagem =
+        Item.novo(
+            PlanoDeItem.de(TipoDeItem.COMPROMISSO, new Titulo("Viagem"))
+                .quando(Quando.em(HOJE.plusDays(1), LocalTime.of(6, 0)))
+                .com(Detalhes.nenhum().saindo(120, 10 * 60))
+                .avisando(Antecedencia.de(60, 0)));
+    var horas =
+        programar(NENHUMA, viagem).stream().limit(3).map(Aviso::quando).collect(Collectors.toList());
+    assertEquals(
+        List.of(HOJE.atTime(18, 0), HOJE.atTime(19, 0), HOJE.atTime(20, 0)), horas);
   }
 
   private List<Aviso> programar(Rotinas rotinas, Item... itens) {

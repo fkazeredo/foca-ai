@@ -11,6 +11,7 @@ import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -96,6 +97,19 @@ public final class Ambiente extends ViewModel {
           }
           telaPrincipal.execute(aoConseguir);
           hoje.carregar();
+          agenda.recarregar();
+          tudo.recarregar();
+        });
+  }
+
+  /** @param acao devolve como desfazer, e é isso que o recado oferece */
+  void excluir(Supplier<Runnable> acao, Runnable depois) {
+    var desfazer = new AtomicReference<Runnable>();
+    fazer(
+        () -> desfazer.set(acao.get()),
+        () -> {
+          avisar(() -> fazer(desfazer.get(), () -> {}), R.string.excluido);
+          depois.run();
         });
   }
 

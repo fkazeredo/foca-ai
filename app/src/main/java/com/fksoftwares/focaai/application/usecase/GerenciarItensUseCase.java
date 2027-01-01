@@ -16,6 +16,7 @@ import com.fksoftwares.focaai.domain.item.AdiamentoService;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import com.fksoftwares.focaai.domain.shared.Alcance;
 import com.fksoftwares.focaai.domain.shared.Frase;
 import com.fksoftwares.focaai.domain.shared.Id;
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public final class GerenciarItensUseCase implements GerenciarItensPort {
   private final ItemRepositoryPort itens;
@@ -61,7 +63,10 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
 
   @Override
   public List<Item> listar() {
-    return itens.todos();
+    var hoje = hoje();
+    return itens.todos().stream()
+        .filter(item -> !item.terminou(hoje))
+        .collect(Collectors.toList());
   }
 
   @Override
@@ -164,11 +169,36 @@ public final class GerenciarItensUseCase implements GerenciarItensPort {
   }
 
   @Override
-  public void excluir(Id id) {
+  public Runnable excluir(Id id) {
+    return excluir(id, hoje(), Alcance.TODOS);
+  }
+
+  @Override
+  public Runnable excluir(Id id, LocalDate dia, Alcance alcance) {
+    var item = exigir(id);
+    var antes = item.copia();
+    var agora = relogio.agora();
+    Registro registro;
+    if (alcance == Alcance.SO_ESTE_DIA) registro = item.tirarDoDia(dia, agora);
+    else if (alcance == Alcance.ESTE_E_OS_PROXIMOS && item.temAntesDe(dia))
+      registro = item.encerrar(dia, agora);
+    else registro = item.registro(TipoDeRegistro.EXCLUIDO, dia, agora);
+    boolean fica = alcance == Alcance.SO_ESTE_DIA || item.terminou(dia);
     transacao.executar(
         () -> {
-          itens.buscar(id).ifPresent(item -> anotar(item, TipoDeRegistro.EXCLUIDO, hoje()));
-          itens.excluir(id);
+          if (fica) itens.salvar(item);
+          else itens.excluir(id);
+          historico.registrar(registro);
+        });
+    avisos.programar();
+    return () -> desfazer(antes, registro);
+  }
+
+  private void desfazer(Item antes, Registro registro) {
+    transacao.executar(
+        () -> {
+          itens.salvar(antes);
+          historico.excluir(registro.id());
         });
     avisos.programar();
   }

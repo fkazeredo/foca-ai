@@ -62,8 +62,6 @@
     <string name="cancelar">Cancelar</string>
     <string name="sem_hora">Sem hora</string>
     <string name="nao_sei">Não sei</string>
-    <string name="menos">Menos</string>
-    <string name="mais">Mais</string>
     <string name="apagar">Apagar</string>
     <string name="nao_repete">Não repete</string>
     <string name="todo_dia">Todo dia</string>
@@ -218,9 +216,6 @@
     <string name="hoje_sem_hora">Hoje, sem hora</string>
     <string name="sem_data">Sem data</string>
     <string name="escolher">Escolher</string>
-    <string name="avisa_arrumar_e_sair">O app avisa às %1$s para se arrumar e às %2$s para sair.</string>
-    <string name="avisa_arrumar">O app avisa às %1$s para se arrumar.</string>
-    <string name="avisa_sair">O app avisa às %1$s para sair.</string>
     <string name="mais_um_horario">Mais um horário</string>
     <string name="nao_contar">Não contar</string>
     <string name="incluir">Incluir</string>
@@ -321,7 +316,6 @@
     <string name="pulado_so_hoje">Pulado só hoje</string>
     <string name="fica_para_amanha">Fica para amanhã</string>
     <string name="excluir">Excluir</string>
-    <string name="sai_de_todos_os_dias_o">Sai de todos os dias. O que já foi feito continua no histórico.</string>
     <string name="o_que_ja_foi_feito_continua">O que já foi feito continua no histórico.</string>
     <string name="dia_sem_hora">%1$s, sem hora</string>
     <string name="dia_e_hora">%1$s às %2$s</string>
@@ -354,7 +348,6 @@
     <string name="o_que_faz_parte">O que faz parte</string>
     <string name="escolha_a_hora_de_x_para">Escolha a hora de %1$s para salvar.</string>
     <string name="excluir_rotina">Excluir rotina</string>
-    <string name="tudo_o_que_faz_parte_dela">Tudo o que faz parte dela sai junto. O que você já fez continua no histórico.</string>
     <string name="escolher_os_dias">Escolher os dias</string>
     <string name="fica_desligada_ate_voce_ligar_na">Fica desligada até você ligar, na aba Rotinas.</string>
     <string name="escreva_o_que_acontece_e_a">Escreva o que acontece e a hora. Exemplo: Almoço das 12h às 13h.</string>
@@ -818,8 +811,6 @@
     <string name="x_na_madrugada_seguinte">depois da meia-noite</string>
     <string name="feriado_marcado">Feriado marcado</string>
     <string name="no_dia_a_notificacao_e_o">No dia, a notificação e o alarme sempre tocam, na hora escolhida.</string>
-    <string name="n_1_dia_antes">1 dia antes</string>
-    <string name="x_dias_antes">%1$s dias antes</string>
     <string name="x_feriado">%1$s, feriado</string>
     <string name="avisar_as">Avisar às</string>
     <string name="sem_resposta_o_alarme_toca_de">Sem resposta, o alarme toca de novo no dia seguinte.</string>
@@ -877,4 +868,20 @@
     <string name="relatorios_mostra_a_sua_evolucao">Relatórios mostra a sua evolução</string>
     <string name="o_que_estava_planejado_e_o">O que estava planejado e o que foi feito, por semana, mês e ano. Dá para salvar em PDF ou planilha.</string>
     <string name="em_todas_as_abas_no_mesmo">Em todas as abas, no mesmo lugar. Lá também estão o manual e esta demonstração.</string>
+    <string name="campo_dias">dias</string>
+    <string name="campo_horas">horas</string>
+    <string name="campo_minutos">min</string>
+    <string name="excluido">Excluído</string>
+    <string name="no_maximo_x">No máximo %1$s</string>
+    <string name="toque_em_um_campo_e_escolha">Toque em um campo e escolha os números.</string>
+    <string name="x_antes_as_x">%1$s antes, às %2$s</string>
+    <string name="no_dia_seguinte_as_x">No dia seguinte, às %1$s</string>
+    <string name="toca_x">Toca: %1$s</string>
+    <string name="a_notificacao_e_o_alarme_antes">A notificação e o alarme antes contam para a hora de sair.</string>
+    <string name="so_este_dia">Só este dia</string>
+    <string name="este_e_os_proximos">Este e os próximos</string>
+    <string name="o_que_passou_continua_na_agenda">O que passou continua na Agenda.</string>
+    <string name="todos_os_dias">Todos os dias</string>
+    <string name="os_dias_que_passaram_tambem_saem">Os dias que passaram também saem da Agenda. O histórico fica.</string>
+    <string name="de_hoje_em_diante">De hoje em diante</string>
 </resources>

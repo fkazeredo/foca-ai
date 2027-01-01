@@ -1,6 +1,8 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -15,8 +17,10 @@ import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
 import com.fksoftwares.focaai.domain.dia.Relevancia
+import com.fksoftwares.focaai.domain.item.Chamada
 import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.TipoDeItem
+import com.fksoftwares.focaai.domain.shared.Alcance
 import com.fksoftwares.focaai.domain.shared.Id
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -61,13 +65,14 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
             }
         if (item.tipo() == TipoDeItem.HABITO) SemanaDoHabito(item)
         if (item.aberto()) Aberto(item, ambiente, navegador) else Respondido(item, ambiente)
-        Excluir(
-            t(R.string.excluir),
-            if (item.item().plano().repete()) t(R.string.sai_de_todos_os_dias_o)
-            else t(R.string.o_que_ja_foi_feito_continua),
-        ) {
-            ambiente.item.excluir(item.id(), navegador::voltar)
-        }
+        if (item.item().plano().repete())
+            ExcluirAte(t(R.string.excluir), alcances(item)) {
+                ambiente.item.excluir(item, it, navegador::voltar)
+            }
+        else
+            Excluir(t(R.string.excluir), t(R.string.o_que_ja_foi_feito_continua)) {
+                ambiente.item.excluir(item, Alcance.TODOS, navegador::voltar)
+            }
     }
 }
 
@@ -185,21 +190,41 @@ private fun Chamadas(item: ItemDoDia, ambiente: Ambiente) {
     val chamadas = item.item().chamadas(item.dia(), preferencias.ritmo())
     if (chamadas.isEmpty()) return
     Secao(t(R.string.como_o_app_vai_chamar))
-    GrupoDeLinhas(chamadas) { chamada ->
-        Linha(
-            explicacao(item.tipo(), chamada.passo()),
-            fim = {
-                val quando = chamada.quando()
-                Text(
-                    if (quando.toLocalDate() == item.dia()) quando.hora()
-                    else t(R.string.dia_e_hora, quando.toLocalDate().curto(), quando.hora()),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            },
-        )
-    }
+    ListaDeChamadas(item.tipo(), chamadas, item.dia(), comData = true)
     Apoio(t(R.string.quando_voce_responde_ele_para))
 }
+
+@Composable
+fun ListaDeChamadas(
+    tipo: TipoDeItem,
+    chamadas: List<Chamada>,
+    dia: LocalDate,
+    comData: Boolean,
+) =
+    GrupoDeLinhas(chamadas) { chamada ->
+        Linha(
+            explicacao(tipo, chamada.passo()),
+            detalhe = horaDoAviso(chamada.quando(), dia, comData),
+        )
+    }
+
+/** Só oferece tirar um dia quando o item está em aberto nele. */
+@Composable
+private fun alcances(item: ItemDoDia): List<Opcao<Alcance>> =
+    listOfNotNull(
+        Opcao(Alcance.SO_ESTE_DIA, t(R.string.so_este_dia), item.dia().curto())
+            .takeIf { item.item().cabeEm(item.dia()) && item.aberto() },
+        Opcao(
+            Alcance.ESTE_E_OS_PROXIMOS,
+            t(R.string.este_e_os_proximos),
+            t(R.string.o_que_passou_continua_na_agenda),
+        ),
+        Opcao(
+            Alcance.TODOS,
+            t(R.string.todos_os_dias),
+            t(R.string.os_dias_que_passaram_tambem_saem),
+        ),
+    )
 
 @Composable
 private fun explicacao(tipo: TipoDeItem, passo: Passo): String =
@@ -220,6 +245,31 @@ private fun explicacao(tipo: TipoDeItem, passo: Passo): String =
         Passo.NA_BARRA -> t(R.string.fica_nas_notificacoes_sem_tocar)
         else -> t(R.string.uma_ultima_chance_no_dia)
     }
+
+/** O que se repete pergunta até onde vai. A primeira opção, a menor, já vem marcada. */
+@Composable
+fun <T> ExcluirAte(texto: String, opcoes: List<Opcao<T>>, aoConfirmar: (T) -> Unit) {
+    var aberto by remember { mutableStateOf(false) }
+    BotaoDeTexto(texto, perigo = true) { aberto = true }
+    if (!aberto) return
+    var escolhida by remember { mutableStateOf(opcoes.first().valor) }
+    AlertDialog(
+        onDismissRequest = { aberto = false },
+        title = { Text("$texto?") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                ListaDeOpcoes(opcoes, escolhida) { escolhida = it }
+            }
+        },
+        confirmButton = {
+            BotaoDeTexto(t(R.string.excluir), perigo = true) {
+                aberto = false
+                aoConfirmar(escolhida)
+            }
+        },
+        dismissButton = { BotaoDeTexto(t(R.string.cancelar)) { aberto = false } },
+    )
+}
 
 @Composable
 fun Excluir(texto: String, explicacao: String, aoConfirmar: () -> Unit) {

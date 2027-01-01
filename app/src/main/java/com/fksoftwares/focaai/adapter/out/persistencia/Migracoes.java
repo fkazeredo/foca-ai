@@ -23,6 +23,8 @@ final class Migracoes {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase banco) {
           banco.execSQL("ALTER TABLE item ADD COLUMN `madrugada` INTEGER NOT NULL DEFAULT 0");
+          banco.execSQL("ALTER TABLE item ADD COLUMN `ultimoDia` TEXT");
+          banco.execSQL("ALTER TABLE rotina ADD COLUMN `ultimoDia` TEXT");
           banco.execSQL("ALTER TABLE registro ADD COLUMN `doDia` TEXT");
           banco.execSQL("ALTER TABLE registro ADD COLUMN `assunto` TEXT NOT NULL DEFAULT ''");
           banco.execSQL(

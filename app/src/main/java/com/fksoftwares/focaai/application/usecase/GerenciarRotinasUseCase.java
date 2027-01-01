@@ -8,6 +8,7 @@ import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.TransacaoPort;
+import com.fksoftwares.focaai.domain.historico.Registro;
 import com.fksoftwares.focaai.domain.historico.TipoDeRegistro;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotina;
@@ -17,8 +18,10 @@ import com.fksoftwares.focaai.domain.shared.Recorrencia;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import com.fksoftwares.focaai.domain.shared.Titulo;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
@@ -46,7 +49,9 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
 
   @Override
   public List<Rotina> listar() {
-    return rotinas.todas();
+    return rotinas.todas().stream()
+        .filter(rotina -> !rotina.terminou(hoje()))
+        .collect(Collectors.toList());
   }
 
   @Override
@@ -78,28 +83,77 @@ public final class GerenciarRotinasUseCase implements GerenciarRotinasPort {
   }
 
   @Override
-  public void excluir(Id id) {
+  public Runnable excluir(Id id) {
+    return tirar(id, item -> false, hoje());
+  }
+
+  @Override
+  public Runnable encerrar(Id id, LocalDate dia) {
+    return tirar(id, item -> item.terminou(dia) || item.temAntesDe(dia), dia);
+  }
+
+  /** @param fica os que têm passado para guardar. Sem nenhum, a rotina some por inteiro */
+  private Runnable tirar(Id id, Predicate<Item> fica, LocalDate dia) {
+    var rotina = exigir(id);
+    var rotinaAntes = rotina.copia();
+    var dela = itensDa(id);
+    var antes = dela.stream().map(Item::copia).collect(Collectors.toList());
+    var registros = new ArrayList<Registro>();
     transacao.executar(
         () -> {
-          excluirItens(id, List.of());
-          rotinas.excluir(id);
+          for (var item : dela) registros.addAll(tirar(item, fica.test(item), dia));
+          if (dela.stream().anyMatch(fica)) {
+            rotina.encerrar(dia);
+            rotinas.salvar(rotina);
+          } else rotinas.excluir(id);
+        });
+    avisos.programar();
+    return () -> desfazer(rotinaAntes, antes, registros);
+  }
+
+  private List<Registro> tirar(Item item, boolean fica, LocalDate dia) {
+    if (fica && item.terminou(dia)) return List.of();
+    var agora = relogio.agora();
+    var registro =
+        fica ? item.encerrar(dia, agora) : item.registro(TipoDeRegistro.EXCLUIDO, dia, agora);
+    if (fica) itens.salvar(item);
+    else itens.excluir(item.id());
+    historico.registrar(registro);
+    return List.of(registro);
+  }
+
+  private void desfazer(Rotina rotina, List<Item> dela, List<Registro> registros) {
+    transacao.executar(
+        () -> {
+          rotinas.salvar(rotina);
+          for (var item : dela) itens.salvar(item);
+          for (var registro : registros) historico.excluir(registro.id());
         });
     avisos.programar();
   }
 
+  private List<Item> itensDa(Id rotina) {
+    return itens.todos().stream()
+        .filter(item -> item.plano().rotina().equals(Optional.of(rotina)))
+        .collect(Collectors.toList());
+  }
+
+  /** O que saiu do formulário. O que já tinha terminado não aparece nele e fica guardado. */
   private void excluirItens(Id rotina, List<ItemDaRotina> menos) {
     var ficam =
         menos.stream().flatMap(item -> item.id().stream()).collect(Collectors.toSet());
-    for (var item : itens.todos())
-      if (item.plano().rotina().equals(Optional.of(rotina)) && !ficam.contains(item.id())) {
-        anotar(item, TipoDeRegistro.EXCLUIDO);
-        itens.excluir(item.id());
-      }
+    for (var item : itensDa(rotina))
+      if (!ficam.contains(item.id()) && !item.terminou(hoje()))
+        tirar(item, item.temAntesDe(hoje()), hoje());
+  }
+
+  private LocalDate hoje() {
+    return relogio.agora().toLocalDate();
   }
 
   /** Cada item sabe o seu primeiro dia; um remédio desta madrugada ainda é da noite de ontem. */
   private LocalDate ontem() {
-    return relogio.agora().toLocalDate().minusDays(1);
+    return hoje().minusDays(1);
   }
 
   private void salvar(ItemDaRotina novo, Id rotina) {

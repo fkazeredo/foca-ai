@@ -242,7 +242,7 @@ public class ItemTest {
     assertEquals(
         List.of(Passo.ALARME_ANTES, Passo.ABERTURA),
         passos(Item.novo(plano.avisando(Antecedencia.de(0, 20)))));
-    assertThrows(RegraVioladaException.class, () -> Antecedencia.emDias(8, 0));
+    assertThrows(RegraVioladaException.class, () -> Antecedencia.emDias(366, 0));
   }
 
   @Test

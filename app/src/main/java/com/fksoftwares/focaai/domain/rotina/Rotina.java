@@ -7,6 +7,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /** Um conjunto de itens que vale em certos dias. Várias podem valer no mesmo dia. */
@@ -15,20 +16,47 @@ public final class Rotina {
   private Titulo nome;
   private Recorrencia dias;
   private final LocalDate inicio;
+  private LocalDate ultimoDia;
   private final Map<LocalDate, Boolean> excecoes;
 
+  /** @param ultimoDia quando deixa de valer, ou nulo */
   public Rotina(
-      Id id, Titulo nome, Recorrencia dias, LocalDate inicio, Map<LocalDate, Boolean> excecoes) {
+      Id id,
+      Titulo nome,
+      Recorrencia dias,
+      LocalDate inicio,
+      LocalDate ultimoDia,
+      Map<LocalDate, Boolean> excecoes) {
     this.id = Objects.requireNonNull(id);
     this.nome = Objects.requireNonNull(nome);
     this.dias = Objects.requireNonNull(dias);
     this.inicio = Objects.requireNonNull(inicio);
+    this.ultimoDia = ultimoDia;
     this.excecoes = new TreeMap<>(excecoes);
   }
 
   /** Sem dias escolhidos, a rotina só vale quando a pessoa liga. */
   public static Rotina nova(Titulo nome, Recorrencia dias, LocalDate hoje) {
-    return new Rotina(Id.novo(), nome, dias, hoje, Map.of());
+    return new Rotina(Id.novo(), nome, dias, hoje, null, Map.of());
+  }
+
+  /** Como está agora, para desfazer o que vier depois. */
+  public Rotina copia() {
+    return new Rotina(id, nome, dias, inicio, ultimoDia, excecoes);
+  }
+
+  /** Deixa de valer neste dia. Os anteriores ficam como foram. */
+  public void encerrar(LocalDate dia) {
+    ultimoDia = dia.minusDays(1);
+    excecoes.keySet().removeIf(outro -> !outro.isBefore(dia));
+  }
+
+  public boolean terminou(LocalDate dia) {
+    return ultimoDia != null && ultimoDia.isBefore(dia);
+  }
+
+  public Optional<LocalDate> ultimoDia() {
+    return Optional.ofNullable(ultimoDia);
   }
 
   public boolean vale(LocalDate dia) {
@@ -55,7 +83,7 @@ public final class Rotina {
   }
 
   private boolean previstaEm(LocalDate dia) {
-    return dias.repete() && dias.ocorre(inicio, dia);
+    return !terminou(dia) && dias.repete() && dias.ocorre(inicio, dia);
   }
 
   public void revisar(Titulo novoNome, Recorrencia novosDias) {
