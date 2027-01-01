@@ -27,6 +27,7 @@ import com.fksoftwares.focaai.domain.historico.Periodo
 import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.Antecedencia
 import com.fksoftwares.focaai.domain.item.Detalhes
+import com.fksoftwares.focaai.domain.item.Item
 import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
@@ -162,6 +163,8 @@ class FluxoTest {
     private fun mostrar(aviso: Aviso) =
         NotificadorAndroidAdapter(app.activity) { "" }
             .mostrar(aviso, casos().responderAvisos.conversar(aviso).get())
+
+    private fun diaDe(item: Item) = item.plano().quando().dia().get()
 
     private fun aberto(aviso: Aviso) =
         casos().itens.buscar(aviso.item().get()).filter { it.aberto(aviso.dia().get()) }.isPresent
@@ -968,6 +971,10 @@ class FluxoTest {
         fotografar("fluxo-alarme")
         app.onNodeWithText("Já fiz").performClick()
         app.waitUntil(20_000) { tocando() == null }
+        // O som para antes de a resposta ser gravada.
+        app.waitUntil(20_000) {
+            casos().itens.listar().any { it.titulo() == "Teste de aviso" && !it.aberto(diaDe(it)) }
+        }
     }
 
     @Test
