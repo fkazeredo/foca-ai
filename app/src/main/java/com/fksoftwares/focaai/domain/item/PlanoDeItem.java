@@ -70,6 +70,18 @@ public final class PlanoDeItem {
     return new PlanoDeItem(tipo, titulo, quando, rotina, antecedencia, detalhes, novas);
   }
 
+  /** O mesmo plano nos dias de outro: o tipo, a rotina, o começo e a repetição são os dele. */
+  public PlanoDeItem nosDiasDe(PlanoDeItem outro) {
+    return new PlanoDeItem(
+        outro.tipo,
+        titulo,
+        quando.nosDiasDe(outro.quando),
+        outro.rotina,
+        antecedencia,
+        detalhes,
+        etapas);
+  }
+
   void validar() {
     if (rotina != null) validarNaRotina();
     exigir(!tipo.ocupaTempo() || quando.hora().isPresent(), Frase.ERRO_DIA_E_HORA);
@@ -114,7 +126,7 @@ public final class PlanoDeItem {
     return continua ? desde(antes.quando.dia().orElseThrow()) : this;
   }
 
-  private PlanoDeItem desde(LocalDate dia) {
+  PlanoDeItem desde(LocalDate dia) {
     return quando(quando.desde(dia));
   }
 
@@ -148,5 +160,23 @@ public final class PlanoDeItem {
 
   public List<String> etapas() {
     return etapas;
+  }
+
+  @Override
+  public boolean equals(Object outro) {
+    if (!(outro instanceof PlanoDeItem)) return false;
+    var plano = (PlanoDeItem) outro;
+    return tipo == plano.tipo
+        && titulo.equals(plano.titulo)
+        && quando.equals(plano.quando)
+        && Objects.equals(rotina, plano.rotina)
+        && antecedencia.equals(plano.antecedencia)
+        && detalhes.equals(plano.detalhes)
+        && etapas.equals(plano.etapas);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(tipo, titulo, quando, rotina, antecedencia, detalhes, etapas);
   }
 }

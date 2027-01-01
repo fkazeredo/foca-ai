@@ -10,9 +10,8 @@ import androidx.room.PrimaryKey;
 final class Tabelas {
   private Tabelas() {}
 
-  @Entity(tableName = "item")
-  static class ItemLinha {
-    @PrimaryKey @NonNull public String id = "";
+  /** As colunas de um plano, iguais onde quer que ele esteja. */
+  static class PlanoLinha {
     public String tipo;
     public String titulo;
     public String dia;
@@ -34,8 +33,32 @@ final class Tabelas {
     public long centavos;
     public String prioridade;
     public String metodo;
+  }
+
+  /** O item com o plano que vale de agora em diante. */
+  @Entity(tableName = "item")
+  static class ItemLinha extends PlanoLinha {
+    @PrimaryKey @NonNull public String id = "";
     public String primeiraEm;
     public String ultimoDia;
+  }
+
+  /** O plano que valeu até um dia, ou que vale só em um. */
+  @Entity(
+      tableName = "plano",
+      primaryKeys = {"item", "alcance", "valeEm"})
+  static class PlanoDeDiasLinha extends PlanoLinha {
+    static final String ATE = "ATE";
+    static final String SO = "SO";
+
+    @NonNull public String item = "";
+    @NonNull public String alcance = "";
+    @NonNull public String valeEm = "";
+
+    /** Onde ficam as etapas deste plano. */
+    String grupo() {
+      return alcance + ":" + valeEm;
+    }
   }
 
   /** O que a pessoa marcou que precisa comprar. */

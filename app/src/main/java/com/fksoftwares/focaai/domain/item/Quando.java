@@ -76,6 +76,15 @@ public final class Quando {
     return new Quando(novo, hora, madrugada, depoisDe, recorrencia);
   }
 
+  /** A hora é esta; o começo e a repetição, os do outro. */
+  Quando nosDiasDe(Quando outro) {
+    return new Quando(outro.dia, hora, madrugada, depoisDe, outro.recorrencia);
+  }
+
+  boolean mesmaHora(Quando outro) {
+    return Objects.equals(hora, outro.hora) && madrugada == outro.madrugada;
+  }
+
   /** Quando acontece, no calendário, o que pertence a este dia. */
   public Optional<LocalDateTime> momento(LocalDate noDia) {
     if (hora == null) return Optional.empty();
@@ -104,5 +113,19 @@ public final class Quando {
 
   public Recorrencia recorrencia() {
     return recorrencia;
+  }
+
+  @Override
+  public boolean equals(Object outro) {
+    return outro instanceof Quando
+        && mesmaHora((Quando) outro)
+        && Objects.equals(dia, ((Quando) outro).dia)
+        && Objects.equals(depoisDe, ((Quando) outro).depoisDe)
+        && recorrencia.equals(((Quando) outro).recorrencia);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(dia, hora, madrugada, depoisDe, recorrencia);
   }
 }

@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Dois itens que disputam a mesma hora, ou que mal deixam tempo entre um e outro. */
+/** Dois itens do mesmo dia que disputam a hora, ficam perto demais ou são a mesma coisa. */
 public final class Sobreposicao {
   private final ItemDoDia primeiro;
   private final ItemDoDia segundo;
@@ -24,6 +24,22 @@ public final class Sobreposicao {
 
   public LocalDate dia() {
     return segundo.dia();
+  }
+
+  /** A mesma coisa em horas diferentes, trazida por duas rotinas: falta escolher qual vale. */
+  public boolean repetido() {
+    return primeiro.mesmaCoisa(segundo) && !mesmaRotina();
+  }
+
+  boolean mesmaRotina() {
+    return primeiro.plano().rotina().equals(segundo.plano().rotina());
+  }
+
+  boolean temItemEmComumCom(Sobreposicao outra) {
+    return primeiro == outra.primeiro
+        || primeiro == outra.segundo
+        || segundo == outra.primeiro
+        || segundo == outra.segundo;
   }
 
   /** Falso quando só estão muito perto. */

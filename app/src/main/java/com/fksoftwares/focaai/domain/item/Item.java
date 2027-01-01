@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 /** Qualquer coisa anotada. Raiz de agregado do que aconteceu com ela em cada dia. */
 public final class Item {
@@ -29,7 +30,7 @@ public final class Item {
   private static final LocalDate UNICO = LocalDate.ofEpochDay(0);
 
   private final Id id;
-  private PlanoDeItem plano;
+  private Planos planos;
   private LocalDate primeiraEm;
   private LocalDate ultimoDia;
   private final Map<LocalDate, Andamento> andamentos = new TreeMap<>();
@@ -40,25 +41,25 @@ public final class Item {
    */
   public Item(
       Id id,
-      PlanoDeItem plano,
+      Planos planos,
       LocalDate primeiraEm,
       LocalDate ultimoDia,
       Collection<Andamento> andamentos) {
-    plano.validar();
+    planos.validar();
     this.id = Objects.requireNonNull(id);
-    this.plano = plano;
+    this.planos = planos;
     this.primeiraEm = primeiraEm;
     this.ultimoDia = ultimoDia;
     for (var andamento : andamentos) this.andamentos.put(andamento.dia(), andamento);
   }
 
   public static Item novo(PlanoDeItem plano) {
-    return new Item(Id.novo(), plano, null, null, List.of());
+    return new Item(Id.novo(), Planos.de(plano), null, null, List.of());
   }
 
   /** Como está agora, para desfazer o que vier depois. */
   public Item copia() {
-    return new Item(id, plano, primeiraEm, ultimoDia, andamentos());
+    return new Item(id, planos, primeiraEm, ultimoDia, andamentos());
   }
 
   /** Um item já respondido fica no dia da resposta, mesmo que o plano mude depois. */
@@ -66,22 +67,27 @@ public final class Item {
     if (fora(dia)) return false;
     var andamento = andamentos.get(chave(dia));
     if (andamento != null && andamento.estado() != Andamento.Estado.ABERTO)
-      return plano.repete() || diaDaResposta(andamento).equals(dia);
+      return repete() || diaDaResposta(andamento).equals(dia);
     return cabeEm(dia)
-        && plano.rotina().map(rotina -> rotinas.vale(rotina, dia)).orElse(true);
+        && plano(dia).rotina().map(rotina -> rotinas.vale(rotina, dia)).orElse(true);
   }
 
   /** O dia é dele, se a rotina valer. Não olha o que a pessoa já respondeu nem o que tirou. */
   public boolean cabeEm(LocalDate dia) {
     if (terminou(dia)) return false;
-    if (plano.rotina().isPresent()) return !dia.isBefore(inicio());
-    return plano.quando().dia().isPresent() && plano.quando().recorrencia().ocorre(inicio(), dia);
+    var quando = plano(dia).quando();
+    if (quando.dia().isEmpty()) return false;
+    var inicio = quando.dia().get();
+    return plano(dia).rotina().isPresent()
+        ? !dia.isBefore(inicio)
+        : quando.recorrencia().ocorre(inicio, dia);
   }
 
   /** Deixa de se repetir neste dia. O que já aconteceu antes fica como está. */
   public Registro encerrar(LocalDate dia, LocalDateTime agora) {
-    exigir(plano.repete(), Frase.ERRO_NAO_SE_REPETE);
+    exigir(repete(), Frase.ERRO_NAO_SE_REPETE);
     ultimoDia = dia.minusDays(1);
+    planos = planos.semMudancas(outro -> !outro.isBefore(dia));
     andamentos
         .values()
         .removeIf(
@@ -92,7 +98,7 @@ public final class Item {
 
   /** Falso quando tudo começa neste dia ou depois: encerrar não deixaria nada. */
   public boolean temAntesDe(LocalDate dia) {
-    return plano.quando().dia().filter(comeco -> comeco.isBefore(dia)).isPresent();
+    return planos.primeiro().quando().dia().filter(comeco -> comeco.isBefore(dia)).isPresent();
   }
 
   public boolean terminou(LocalDate dia) {
@@ -107,10 +113,6 @@ public final class Item {
     return andamento.respondidoEm().orElseThrow().toLocalDate();
   }
 
-  private LocalDate inicio() {
-    return plano.quando().dia().orElseThrow();
-  }
-
   public boolean pendente(LocalDate dia, Rotinas rotinas) {
     return aberto(dia) && acontece(dia, rotinas);
   }
@@ -121,10 +123,10 @@ public final class Item {
 
   /** Ficou aberto em um dia que já passou. O que se repete não acumula. */
   public boolean atrasado(LocalDate hoje) {
-    return !plano.repete()
+    return !repete()
         && (aberto(hoje) || fora(hoje))
-        && plano.tipo().pedeResposta()
-        && plano.quando().dia().filter(dia -> dia.isBefore(hoje)).isPresent();
+        && tipo().pedeResposta()
+        && plano().quando().dia().filter(dia -> dia.isBefore(hoje)).isPresent();
   }
 
   public boolean fora(LocalDate dia) {
@@ -153,22 +155,25 @@ public final class Item {
     return noDia(dia).adiamentos() == 0 ? noDia(dia).marcadoPara() : Optional.empty();
   }
 
-  /** Desfaz o que a pessoa escolheu só para este dia. Respostas e adiamentos ficam. */
+  /**
+   * Desfaz ter saído deste dia ou mudado de hora só nele. O que a pessoa editou, respondeu ou adiou
+   * fica.
+   */
   public void comoDeCostume(LocalDate dia) {
     voltarAoDia(dia);
     if (aberto(dia) && horaDesteDia(dia).isPresent()) guardar(noDia(dia).marcado(null));
   }
 
   public boolean semData() {
-    return plano.quando().dia().isEmpty() && aberto(UNICO);
+    return plano().quando().dia().isEmpty() && aberto(UNICO);
   }
 
   public Registro concluir(LocalDate dia, LocalDateTime agora) {
     exigirAberto(dia);
     guardar(noDia(dia).respondido(Andamento.Estado.FEITO, agora));
     var tipo =
-        plano.tipo() == TipoDeItem.DESEJO ? TipoDeRegistro.COMPRA_FEITA : TipoDeRegistro.FEITO;
-    return registro(tipo, dia, agora).custando(plano.detalhes().valor());
+        tipo() == TipoDeItem.DESEJO ? TipoDeRegistro.COMPRA_FEITA : TipoDeRegistro.FEITO;
+    return registro(tipo, dia, agora).custando(plano(dia).detalhes().valor());
   }
 
   public void reabrir(LocalDate dia) {
@@ -186,10 +191,10 @@ public final class Item {
   /** Desistir também é uma decisão, e entra no histórico. */
   public Registro soltar(LocalDateTime agora) {
     return registro(
-        plano.tipo() == TipoDeItem.DESEJO
+        tipo() == TipoDeItem.DESEJO
             ? TipoDeRegistro.COMPRA_DESCARTADA
             : TipoDeRegistro.ABANDONADO,
-        plano.repete() ? agora.toLocalDate() : plano.quando().dia().orElse(agora.toLocalDate()),
+        repete() ? agora.toLocalDate() : plano().quando().dia().orElse(agora.toLocalDate()),
         agora);
   }
 
@@ -220,7 +225,7 @@ public final class Item {
   public Registro adiar(LocalDate dia, LocalDateTime para, LocalDateTime agora) {
     exigirAberto(dia);
     exigir(para.isAfter(agora), Frase.ERRO_HORA_PASSOU);
-    if (!plano.repete()) levarPara(diaDe(para));
+    if (!repete()) levarPara(diaDe(para));
     guardar(noDia(dia).adiado(cheio(para)));
     return registro(TipoDeRegistro.ADIAMENTO, dia, agora);
   }
@@ -234,18 +239,18 @@ public final class Item {
   public Registro darMaisTempo(LocalDate dia, LocalDateTime ate, LocalDateTime agora) {
     exigirAberto(dia);
     exigir(ate.isAfter(agora), Frase.ERRO_HORA_PASSOU);
-    guardar(noDia(dia).adiado(cheio(ate).minusMinutes(plano.detalhes().minutos())));
+    guardar(noDia(dia).adiado(cheio(ate).minusMinutes(plano(dia).detalhes().minutos())));
     return registro(TipoDeRegistro.ADIAMENTO, dia, agora);
   }
 
   /** À 1:30, o que é da madrugada continua sendo do dia que está terminando. */
   private LocalDate diaDe(LocalDateTime quando) {
-    boolean madrugada = plano.quando().madrugada() && quando.getHour() < 12;
+    boolean madrugada = plano().quando().madrugada() && quando.getHour() < 12;
     return quando.toLocalDate().minusDays(madrugada ? 1 : 0);
   }
 
   public void mudarDeDia(LocalDate novo) {
-    exigir(!plano.repete(), Frase.ERRO_REPETIDO_NAO_MUDA);
+    exigir(!repete(), Frase.ERRO_REPETIDO_NAO_MUDA);
     voltarAoDia(novo);
     exigirAberto(novo);
     levarPara(novo);
@@ -253,13 +258,13 @@ public final class Item {
   }
 
   private void levarPara(LocalDate novo) {
-    if (!plano.quando().dia().equals(Optional.of(novo)))
-      plano = plano.quando(plano.quando().noOutroDia(novo));
+    if (!plano().quando().dia().equals(Optional.of(novo)))
+      planos = planos.comAtual(plano().quando(plano().quando().noOutroDia(novo)));
   }
 
   /** O marco esperado terminou: a hora deixa de ser previsão. */
   public boolean liberarApos(Id marco, LocalDate dia, LocalDateTime agora, Rotinas rotinas) {
-    if (!plano.quando().espera(marco) || !pendente(dia, rotinas)) return false;
+    if (!plano(dia).quando().espera(marco) || !pendente(dia, rotinas)) return false;
     guardar(noDia(dia).marcado(cheio(agora.plusMinutes(MINUTOS_DEPOIS_DO_MARCO))));
     return true;
   }
@@ -293,7 +298,7 @@ public final class Item {
   }
 
   public void escolherMetodo(MetodoDeFoco metodo) {
-    plano = plano.com(plano.detalhes().focando(metodo));
+    planos = planos.comAtual(plano().com(plano().detalhes().focando(metodo)));
   }
 
   /** Quantos dias tiveram um "feito", para um hábito mostrar o que já aconteceu. */
@@ -305,48 +310,86 @@ public final class Item {
   }
 
   public void ajustarEstimativa(int minutos) {
-    plano = plano.com(plano.detalhes().durando(minutos));
+    planos = planos.comAtual(plano().com(plano().detalhes().durando(minutos)));
   }
 
-  /** Dias respondidos mantêm o roteiro que tinham; os abertos seguem o novo. */
+  /** Muda todos os dias. Os que já foram respondidos mantêm o que tinham. */
   public void revisar(PlanoDeItem revisto) {
-    var era = plano;
+    var era = plano();
     var novo = revisto.comecandoComo(era);
     novo.validar();
-    plano = novo;
-    if (!novo.repete()) ultimoDia = null;
+    if (novo.equals(era)) return;
+    var antes = planos;
     if (era.repete() != novo.repete()) {
+      planos = Planos.de(novo);
+      if (!novo.repete()) ultimoDia = null;
       andamentos.values().removeIf(andamento -> andamento.estado() == Andamento.Estado.ABERTO);
       return;
     }
-    boolean mudouAHora =
-        !era.quando().hora().equals(novo.quando().hora())
-            || era.quando().madrugada() != novo.quando().madrugada();
-    for (var andamento : List.copyOf(andamentos.values()))
-      if (andamento.estado() == Andamento.Estado.ABERTO) {
-        var com = andamento.com(andamento.etapas().trocarPor(novo.etapas()));
-        guardar(mudouAHora ? com.marcado(null) : com);
-      }
+    boolean mesmoComeco = novo.quando().dia().equals(era.quando().dia());
+    var comeco = planos.primeiro().quando().dia();
+    planos =
+        planos.emTodos(
+            mesmoComeco && comeco.isPresent() ? novo.desde(comeco.get()) : novo,
+            dia -> !aberto(dia));
+    acompanhar(antes, dia -> true);
+  }
+
+  /** Muda um dia só. Os outros continuam como estão. */
+  public void revisarSoEm(LocalDate dia, PlanoDeItem novo) {
+    exigir(repete(), Frase.ERRO_NAO_SE_REPETE);
+    exigirAberto(dia);
+    var antes = planos;
+    var mudados = planos.soEm(dia, novo);
+    mudados.validar();
+    planos = mudados;
+    if (horaDesteDia(dia).isPresent()) guardar(noDia(dia).marcado(null));
+    acompanhar(antes, dia::equals);
+  }
+
+  /** Falso quando a mudança pede outro item: outro tipo, ou algo que deixa de se repetir. */
+  public boolean continuaCom(PlanoDeItem novo) {
+    return novo.tipo() == tipo() && novo.repete() == repete();
+  }
+
+  /** Muda deste dia em diante. O que passou continua como foi. */
+  public void revisarAPartirDe(LocalDate dia, PlanoDeItem novo) {
+    exigir(repete() && continuaCom(novo) && temAntesDe(dia), Frase.ERRO_NAO_SE_REPETE);
+    novo.validar();
+    var antes = planos;
+    planos = planos.aPartirDe(dia, novo.rotina().isPresent() ? novo.desde(dia) : novo);
+    acompanhar(antes, outro -> !outro.isBefore(dia));
+  }
+
+  /** Os dias abertos seguem o roteiro novo. Mudar a hora desfaz o que estava combinado. */
+  private void acompanhar(Planos antes, Predicate<LocalDate> quais) {
+    for (var andamento : List.copyOf(andamentos.values())) {
+      var dia = andamento.dia();
+      if (andamento.estado() != Andamento.Estado.ABERTO || !quais.test(dia)) continue;
+      var com = andamento.com(andamento.etapas().trocarPor(plano(dia).etapas()));
+      boolean mesmaHora = plano(dia).quando().mesmaHora(antes.em(dia).quando());
+      guardar(mesmaHora ? com : com.marcado(null));
+    }
   }
 
   /** A hora combinada por último, ou a planejada. */
   public Optional<LocalDateTime> momento(LocalDate dia) {
     var marcado = noDia(dia).marcadoPara();
-    return marcado.isPresent() ? marcado : plano.quando().momento(dia);
+    return marcado.isPresent() ? marcado : plano(dia).quando().momento(dia);
   }
 
   /** Combinar outra hora em cima da hora dispensa o aviso antes. */
   boolean naHoraPlanejada(LocalDate dia) {
-    return momento(dia).map(LocalDateTime::toLocalTime).equals(plano.quando().hora());
+    return momento(dia).map(LocalDateTime::toLocalTime).equals(plano(dia).quando().hora());
   }
 
   public Optional<LocalDateTime> terminaEm(LocalDate dia) {
-    int minutos = plano.detalhes().minutos();
+    int minutos = plano(dia).detalhes().minutos();
     return minutos == 0 ? Optional.empty() : momento(dia).map(m -> m.plusMinutes(minutos));
   }
 
   public Optional<LocalDateTime> saiEm(LocalDate dia) {
-    int trajeto = plano.detalhes().trajeto();
+    int trajeto = plano(dia).detalhes().trajeto();
     return trajeto == 0 ? Optional.empty() : momento(dia).map(m -> m.minusMinutes(trajeto));
   }
 
@@ -357,7 +400,8 @@ public final class Item {
   }
 
   public Optional<LocalDateTime> preparaEm(LocalDate dia) {
-    int antes = plano.detalhes().trajeto() + plano.detalhes().preparo();
+    var detalhes = plano(dia).detalhes();
+    int antes = detalhes.trajeto() + detalhes.preparo();
     return antes == 0 ? Optional.empty() : momento(dia).map(m -> m.minusMinutes(antes));
   }
 
@@ -367,7 +411,7 @@ public final class Item {
 
   /** Um fato sobre este item, com o dia a que ele pertence. */
   public Registro registro(TipoDeRegistro tipo, LocalDate dia, LocalDateTime agora) {
-    return Registro.de(tipo, titulo(), agora).sobre(id).doDia(dia).sobreUm(tipo().name());
+    return Registro.de(tipo, titulo(dia), agora).sobre(id).doDia(dia).sobreUm(tipo().name());
   }
 
   private static LocalDateTime cheio(LocalDateTime instante) {
@@ -375,13 +419,18 @@ public final class Item {
   }
 
   private LocalDate chave(LocalDate dia) {
-    return plano.repete() ? dia : UNICO;
+    return repete() ? dia : UNICO;
+  }
+
+  /** A pessoa já fez alguma coisa com ele neste dia. */
+  public boolean mexido(LocalDate dia) {
+    return andamentos.containsKey(chave(dia));
   }
 
   private Andamento noDia(LocalDate dia) {
     var andamento = andamentos.get(chave(dia));
     return andamento == null
-        ? Andamento.aberto(chave(dia), Etapas.de(plano.etapas()))
+        ? Andamento.aberto(chave(dia), Etapas.de(plano(dia).etapas()))
         : andamento;
   }
 
@@ -423,19 +472,33 @@ public final class Item {
   }
 
   public TipoDeItem tipo() {
-    return plano.tipo();
+    return plano().tipo();
   }
 
   public String titulo() {
-    return plano.titulo().texto();
+    return plano().titulo().texto();
   }
 
-  public String descricao() {
-    return plano.detalhes().descricao();
+  /** Como a pessoa chamou neste dia. */
+  public String titulo(LocalDate dia) {
+    return plano(dia).titulo().texto();
   }
 
+  public boolean repete() {
+    return plano().repete();
+  }
+
+  /** O que vale de agora em diante. Para o que acontece em um dia, use {@link #plano(LocalDate)}. */
   public PlanoDeItem plano() {
-    return plano;
+    return planos.atual();
+  }
+
+  public PlanoDeItem plano(LocalDate dia) {
+    return planos.em(dia);
+  }
+
+  public Planos planos() {
+    return planos;
   }
 
   public List<Andamento> andamentos() {

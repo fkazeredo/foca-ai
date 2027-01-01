@@ -43,9 +43,7 @@ public final class ItemViewModel {
   }
 
   private void recarregar(Id id, LocalDate dia) {
-    ambiente.ler(
-        () -> casos.itens.buscar(id).map(item -> new ItemDoDia(item, dia)).orElse(null),
-        aberto::postValue);
+    ambiente.ler(() -> casos.itens.noDia(id, dia).orElse(null), aberto::postValue);
   }
 
   /** @param id nulo para anotar algo novo */
@@ -84,6 +82,23 @@ public final class ItemViewModel {
         () -> planos.get().forEach(plano -> casos.itens.salvar(id, plano)),
         () -> {
           ambiente.avisar(recado);
+          aoSalvar.run();
+        });
+  }
+
+  /** O que se repete muda até onde a pessoa escolheu. */
+  public void editar(
+      String envio,
+      Id id,
+      LocalDate dia,
+      Alcance alcance,
+      Supplier<List<PlanoDeItem>> planos,
+      Runnable aoSalvar) {
+    ambiente.umaVez(
+        envio,
+        () -> casos.itens.editar(id, dia, alcance, planos.get().get(0)),
+        () -> {
+          ambiente.avisar(R.string.salvo);
           aoSalvar.run();
         });
   }
@@ -127,7 +142,7 @@ public final class ItemViewModel {
   public void desistir(ItemDoDia item, Runnable depois) {
     adiar(
         item,
-        item.item().plano().repete() ? Acao.PULAR : Acao.SOLTAR,
+        item.item().repete() ? Acao.PULAR : Acao.SOLTAR,
         R.string.resposta_guardada,
         depois);
   }
@@ -135,7 +150,7 @@ public final class ItemViewModel {
   /** O botão da notificação que tem regra: a resposta continua dentro do app. */
   public void responderPeloAviso(Id id, LocalDate dia, Acao acao, Runnable depois) {
     ambiente.ler(
-        () -> casos.itens.buscar(id).map(item -> new ItemDoDia(item, dia)).orElse(null),
+        () -> casos.itens.noDia(id, dia).orElse(null),
         item -> {
           if (item != null && item.aberto())
             ambiente.naTela(() -> adiar(item, acao, R.string.resposta_guardada, depois));

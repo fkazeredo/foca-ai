@@ -3,6 +3,7 @@ package com.fksoftwares.focaai.domain.dia;
 import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
 import com.fksoftwares.focaai.domain.shared.Feriado;
+import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,9 +27,12 @@ public final class Dia {
   public Dia(LocalDate data, List<Item> todos, Rotinas rotinas) {
     this(
         data,
-        todos.stream()
-            .filter(item -> item.acontece(data, rotinas))
-            .map(item -> new ItemDoDia(item, data)),
+        ItemDoDia.semRepetir(
+            todos.stream()
+                .filter(item -> item.acontece(data, rotinas))
+                .map(item -> new ItemDoDia(item, data))
+                .collect(Collectors.toList()))
+            .stream(),
         null);
   }
 
@@ -62,7 +66,7 @@ public final class Dia {
 
   private boolean sobrou(ItemDoDia item, LocalDateTime agora) {
     if (!item.aberto())
-      return item.item().plano().repete()
+      return item.item().repete()
           && item.respondidoEm().map(LocalDateTime::toLocalDate)
               .equals(Optional.of(agora.toLocalDate()));
     return item.comeca().isPresent() && (!passou(item, agora) || item.tipo().pedeResposta());
@@ -108,8 +112,14 @@ public final class Dia {
     return fim == null ? 0 : Math.max(0, Duration.between(fim, item.inicio()).toMinutes());
   }
 
+  /** Falso para o que não acontece ou aparece junto com outro igual. */
   public boolean tem(Item item) {
     return itens.stream().anyMatch(outro -> outro.id().equals(item.id()));
+  }
+
+  /** O que aparece no dia com este item, sozinho ou junto com os iguais a ele. */
+  public Optional<ItemDoDia> com(Id item) {
+    return itens.stream().filter(um -> um.tem(item)).findFirst();
   }
 
   public List<ItemDoDia> feitos() {

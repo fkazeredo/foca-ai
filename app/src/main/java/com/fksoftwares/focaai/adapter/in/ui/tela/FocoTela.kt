@@ -107,9 +107,9 @@ private fun EmFoco(
     )
     Apoio(resumo(sessao))
     if (!sessao.descanso() && item != null) {
-        if (item.item().descricao().isNotEmpty())
+        if (item.descricao().isNotEmpty())
             Cartao {
-                Text(item.item().descricao(), style = MaterialTheme.typography.bodyLarge)
+                Text(item.descricao(), style = MaterialTheme.typography.bodyLarge)
             }
         val pista = item.item().pista(item.dia())
         if (pista.isNotEmpty()) Apoio(t(R.string.voce_parou_em_x, pista))

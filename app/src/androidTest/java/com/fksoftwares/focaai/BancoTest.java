@@ -64,7 +64,7 @@ public class BancoTest {
     assertEquals("Falta o anexo", lida.pista(hoje));
     assertEquals("Enviar", lida.etapas(hoje).proxima().orElseThrow());
     assertEquals(Antecedencia.de(20, 0), lida.plano().antecedencia());
-    assertEquals("Conferir o anexo", lida.descricao());
+    assertEquals("Conferir o anexo", lida.plano().detalhes().descricao());
     assertEquals(Prioridade.ALTA, lida.plano().detalhes().prioridade());
     assertEquals(
         MetodoDeFoco.personalizado(40, 8, 3), lida.plano().detalhes().metodo().orElseThrow());
@@ -98,6 +98,40 @@ public class BancoTest {
     assertEquals(1, lido.adiamentos(hoje.plusDays(1)));
     assertEquals(rotina, lido.plano().rotina().orElseThrow());
     assertEquals(marco, lido.plano().quando().depoisDe().orElseThrow());
+  }
+
+  @Test
+  public void oQueMudouEmUmDiaOuDaliEmDianteVoltaIgualTambemDoBackup() {
+    var repositorio = new ItemRoomAdapter(banco);
+    var item =
+        Item.novo(
+            PlanoDeItem.de(TipoDeItem.TAREFA, new Titulo("Separar material"))
+                .quando(Quando.em(hoje, LocalTime.of(8, 0)).repetindo(Recorrencia.diaria()))
+                .comEtapas(List.of("Caderno")));
+    var plano = item.plano();
+    var amanha = hoje.plusDays(1);
+    item.revisarAPartirDe(
+        hoje.plusDays(3),
+        plano.quando(Quando.em(hoje, LocalTime.of(10, 0)).repetindo(Recorrencia.diaria())));
+    item.revisarSoEm(
+        amanha,
+        plano
+            .quando(Quando.em(hoje, LocalTime.of(9, 0)))
+            .comEtapas(List.of("Caderno", "Caneta")));
+    repositorio.salvar(item);
+    var retrato = new RetratoDoBanco(banco);
+    var copia = retrato.tirar();
+    repositorio.excluir(item.id());
+    retrato.recolocar(copia);
+    var lido = repositorio.buscar(item.id()).orElseThrow();
+    assertEquals(hoje.atTime(8, 0), lido.momento(hoje).orElseThrow());
+    assertEquals(amanha.atTime(9, 0), lido.momento(amanha).orElseThrow());
+    assertEquals(List.of("Caderno", "Caneta"), lido.plano(amanha).etapas());
+    assertEquals(
+        hoje.plusDays(2).atTime(8, 0), lido.momento(hoje.plusDays(2)).orElseThrow());
+    assertEquals(
+        hoje.plusDays(3).atTime(10, 0), lido.momento(hoje.plusDays(3)).orElseThrow());
+    assertEquals(item.plano(), repositorio.todos().get(0).plano());
   }
 
   @Test
@@ -208,7 +242,7 @@ public class BancoTest {
     var antiga =
         retrato
             .tirar()
-            .replace("\"formato\":10", "\"formato\":5")
+            .replace("\"formato\":11", "\"formato\":5")
             .replace("\"ocorrencia\":[],", "")
             .replace(
                 "\"regra\":[]", "\"regra\":[{\"id\":\"antiga\",\"centavos\":5000,\"dias\":3}]");
@@ -258,7 +292,7 @@ public class BancoTest {
     var daA2 =
         retrato
             .tirar()
-            .replace("\"formato\":10", "\"formato\":9")
+            .replace("\"formato\":11", "\"formato\":9")
             .replace("\"titulo\":\"Vitamina\"", "\"titulo\":\"Vitamina\",\"quantidade\":0")
             .replace(
                 "\"remedio_em_falta\":[]",
@@ -268,7 +302,7 @@ public class BancoTest {
                     + vitamina.id()
                     + "\",\"posicao\":0,\"miligramas\":\"75\",\"unidades\":2}]");
     retrato.recolocar(daA2);
-    assertEquals("2 x 75 mg", itens.buscar(vitamina.id()).orElseThrow().descricao());
+    assertEquals("2 x 75 mg", itens.buscar(vitamina.id()).orElseThrow().plano().detalhes().descricao());
     assertEquals(List.of("Vitamina"), new RemedioEmFaltaRoomAdapter(banco).todos());
   }
 
@@ -308,6 +342,7 @@ public class BancoTest {
         "INSERT INTO rotina (id, nome, dias, inicio) VALUES"
             + " ('trabalho', 'Trabalho', 'SEMANAL:12345', '2026-12-20')");
     escrita.execSQL("DROP TABLE feriado");
+    escrita.execSQL("DROP TABLE plano");
     escrita.execSQL("PRAGMA user_version = 5");
     antes.close();
 
@@ -444,6 +479,7 @@ public class BancoTest {
         "INSERT INTO estoque VALUES ('vitamina|75', 'Vitamina', '75', 40, '2027-01-04'),"
             + " ('vitamina|37.5', 'Vitamina', '37.5', 14, '2027-01-04'),"
             + " ('colirio|0', 'Colirio', '0', 8, '2027-01-04')");
+    escrita.execSQL("DROP TABLE plano");
     escrita.execSQL("PRAGMA user_version = 8");
     antes.close();
 
@@ -452,8 +488,8 @@ public class BancoTest {
     assertEquals(2, itens.todos().size());
     assertEquals(
         "Com comida\n1 x 75 mg + 2 x 37,5 mg",
-        itens.buscar(Id.de("vitamina")).orElseThrow().descricao());
-    assertEquals("", itens.buscar(Id.de("colirio")).orElseThrow().descricao());
+        itens.buscar(Id.de("vitamina")).orElseThrow().plano().detalhes().descricao());
+    assertEquals("", itens.buscar(Id.de("colirio")).orElseThrow().plano().detalhes().descricao());
     assertEquals(List.of("Vitamina"), new RemedioEmFaltaRoomAdapter(depois).todos());
     try (var sobras =
         depois.query(
@@ -562,7 +598,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":10", "\"formato\":2")
+            .replace("\"formato\":11", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")

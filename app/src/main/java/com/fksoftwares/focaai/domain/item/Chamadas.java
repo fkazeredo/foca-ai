@@ -87,7 +87,7 @@ final class Chamadas {
 
   private void antes(LocalDateTime hora) {
     if (!item.tipo().tocaNaHora() || !item.naHoraPlanejada(dia)) return;
-    var antecedencia = item.plano().antecedencia();
+    var antecedencia = item.plano(dia).antecedencia();
     int notificacao = antecedencia.notificacao();
     int alarme = antecedencia.alarme();
     if (notificacao > 0 && notificacao != alarme)
@@ -99,7 +99,7 @@ final class Chamadas {
   }
 
   private void compromisso(LocalDateTime hora) {
-    var detalhes = item.plano().detalhes();
+    var detalhes = item.plano(dia).detalhes();
     var sair = hora.minusMinutes(detalhes.trajeto());
     if (detalhes.preparo() > 0) chamar(Passo.PREPARAR, sair.minusMinutes(detalhes.preparo()));
     chamar(Passo.ABERTURA, hora);
@@ -118,7 +118,7 @@ final class Chamadas {
 
   /** Uma volta à noite, só para o que é daquele dia e ainda pode ser feito. */
   private void ultimaChance(LocalDateTime hora) {
-    if (!item.tipo().aceitaAjuda() || item.plano().repete()) return;
+    if (!item.tipo().aceitaAjuda() || item.repete()) return;
     var noite = hora.toLocalDate().atTime(ritmo.noite());
     if (noite.isAfter(hora.plusMinutes(4L * ritmo.intervalo()))) chamar(Passo.ULTIMA_CHANCE, noite);
   }

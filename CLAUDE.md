@@ -10,7 +10,7 @@ Este texto existe em dois arquivos, `AGENTS.md` e `CLAUDE.md`, e os dois são se
 - Não troque o nome de nada que já está na tela sem mostrar a proposta e receber um sim. Faça só o que foi pedido.
 - Uma ação principal por tela. Hora, data, duração e dinheiro são escolhidos por toque, sem o teclado do aparelho.
 - Tempo antes e duração são livres, em dias, horas e minutos. Atalho ajuda, mas nunca é limite, e a tela mostra o efeito antes de salvar.
-- Apagar o que se repete pergunta o alcance e começa pelo menor. Toda exclusão de item ou rotina tem Desfazer.
+- Editar ou apagar o que se repete pergunta o alcance e começa pelo menor. Toda exclusão de item ou rotina tem Desfazer.
 - A tela se atualiza sozinha depois de uma mudança. Nenhuma ação termina sem um resultado visível.
 - O dia vira à meia-noite, como no calendário. Quem diz que uma hora é a madrugada do fim do dia é a pessoa, na caixa que existe de 0:00 a 12:59. O app pode sugerir, nunca decidir.
 - Aviso que se repete precisa ter como ser resolvido ou dispensado na própria tela.
@@ -26,6 +26,7 @@ Este texto existe em dois arquivos, `AGENTS.md` e `CLAUDE.md`, e os dois são se
 - Regra de negócio fica no agregado. Se um caso de uso ou uma tela está decidindo, mova a decisão para o domínio.
 - Nomes de negócio em português. Comentário só explica o porquê.
 - Todo texto fica em `res/values`, inclusive as palavras que o app reconhece. O domínio devolve um `Texto`, nunca uma frase pronta.
+- O que acontece em uma data vem sempre de `Dia`. Nenhuma tela, aviso ou relatório monta a sua própria lista.
 - Prefira mudar o que existe a criar outro caminho para a mesma coisa, e apague o que deixou de ser usado.
 
 ## Dados

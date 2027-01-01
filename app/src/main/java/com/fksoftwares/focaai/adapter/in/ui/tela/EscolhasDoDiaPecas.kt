@@ -180,7 +180,7 @@ private fun horaNoDia(item: ItemDoDia, edicao: DiaEmEdicao): LocalDateTime =
         ?: item.dia().plusDays(3).atStartOfDay()
 
 private fun planejada(item: ItemDoDia): LocalDateTime? =
-    item.item().plano().quando().momento(item.dia()).orElse(null)
+    item.plano().quando().momento(item.dia()).orElse(null)
 
 @Composable
 private fun Caixa(marcada: Boolean, nome: String, aoMudar: () -> Unit) =
@@ -198,7 +198,7 @@ private fun ItemParaEscolher(
     aoTocar: () -> Unit,
 ) {
     val id = item.id().valor()
-    val rotina = dia.rotinas().firstOrNull { it.id() == item.item().plano().rotina().orElse(null) }
+    val rotina = dia.rotinas().firstOrNull { it.id() == item.plano().rotina().orElse(null) }
     val vai = edicao.mudancas[id]
     val hora = edicao.horas[id] ?: planejada(item)
     Linha(
@@ -260,7 +260,7 @@ private fun SoNesteDia(
                         mudar(hora.toLocalTime(), it)
                     }
                 }
-                if (!item.item().plano().repete())
+                if (!item.item().repete())
                     EscolhaDeDia(edicao.mudancas[id] ?: item.dia(), t(R.string.mudar_de_dia)) {
                         if (it == null || it == item.dia()) edicao.mudancas = edicao.mudancas - id
                         else {

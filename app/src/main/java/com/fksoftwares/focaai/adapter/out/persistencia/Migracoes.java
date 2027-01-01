@@ -78,6 +78,24 @@ final class Migracoes {
     };
   }
 
+  /** O que se repete passou a poder mudar em um dia só ou de um dia em diante. */
+  static final Migration DE_9_PARA_10 =
+      new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase banco) {
+          banco.execSQL(
+              "CREATE TABLE IF NOT EXISTS `plano` (`item` TEXT NOT NULL, `alcance` TEXT NOT NULL,"
+                  + " `valeEm` TEXT NOT NULL, `tipo` TEXT, `titulo` TEXT, `dia` TEXT,"
+                  + " `hora` TEXT, `depoisDe` TEXT, `recorrencia` TEXT, `rotina` TEXT,"
+                  + " `madrugada` INTEGER NOT NULL DEFAULT 0, `notificacaoAntes` INTEGER NOT NULL,"
+                  + " `alarmeAntes` INTEGER NOT NULL, `minutos` INTEGER NOT NULL,"
+                  + " `preparo` INTEGER NOT NULL, `trajeto` INTEGER NOT NULL, `nota` TEXT,"
+                  + " `descricao` TEXT, `prazo` TEXT, `centavos` INTEGER NOT NULL,"
+                  + " `prioridade` TEXT, `metodo` TEXT,"
+                  + " PRIMARY KEY(`item`, `alcance`, `valeEm`))");
+        }
+      };
+
   /** Só a 2.0.0 tinha estas tabelas. Quem vem de antes passa por aqui com elas vazias. */
   static void criarEstoque(SupportSQLiteDatabase banco) {
     banco.execSQL(

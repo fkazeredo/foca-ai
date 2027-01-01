@@ -82,8 +82,8 @@ public final class Hoje {
   }
 
   /**
-   * O que tem hora hoje, feito ou não. Fica de fora o que já está no cartão do alto e, da noite
-   * anterior, o que ainda não pede resposta.
+   * O que tem hora hoje, feito ou não. Fica de fora o que já está no cartão do alto. Da noite
+   * anterior, entra só o que ainda espera resposta: o que foi respondido está em ontem.
    */
   public List<ItemDoDia> naLinhaDoTempo() {
     var semResposta = faltaConfirmar();
@@ -91,7 +91,7 @@ public final class Hoje {
         .filter(item -> !noCartao(item))
         .filter(
             item ->
-                item.dia().equals(dia.data()) || !item.aberto() || semResposta.contains(item))
+                item.dia().equals(dia.data()) || semResposta.contains(item))
         .filter(item -> item.aberto() || !poucaEnergia)
         .collect(Collectors.toList());
   }

@@ -31,12 +31,14 @@ import com.fksoftwares.focaai.adapter.`in`.ui.componente.*
 import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Cadastro
+import com.fksoftwares.focaai.domain.dia.ItemDoDia
 import com.fksoftwares.focaai.domain.item.Antecedencia
 import com.fksoftwares.focaai.domain.item.Detalhes
 import com.fksoftwares.focaai.domain.item.Grupo
 import com.fksoftwares.focaai.domain.item.Item
 import com.fksoftwares.focaai.domain.item.Passo
 import com.fksoftwares.focaai.domain.item.TipoDeItem
+import com.fksoftwares.focaai.domain.shared.Alcance
 import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Prioridade
@@ -47,8 +49,8 @@ import java.time.LocalTime
 /**
  * Anotar qualquer coisa. Escrever já basta: o app sugere o tipo e mostra só os campos dele.
  *
- * @param argumentos vazio, "tipo/NOME", "dia/DATA" ou "editar/ID", com o novo tipo no fim se ele
- *   for mudar
+ * @param argumentos vazio, "tipo/NOME", "dia/DATA", "editar/ID", com o novo tipo no fim se ele for
+ *   mudar, ou "alcance/ID/DATA/ALCANCE" para o que se repete
  */
 @Composable
 fun AnotarTela(
@@ -58,7 +60,10 @@ fun AnotarTela(
     textoDoTour: String?,
 ) {
     val valor = argumentos.getOrNull(1)
-    val editando = valor.takeIf { argumentos.firstOrNull() == "editar" }
+    val editando = valor.takeIf { argumentos.firstOrNull() in setOf("editar", ALCANCE) }
+    val alcance =
+        if (argumentos.firstOrNull() == ALCANCE) Alcance.valueOf(argumentos[3]) else null
+    val dia = if (alcance == null) null else LocalDate.parse(argumentos[2])
     LaunchedEffect(valor) { ambiente.item.prepararCadastro(editando?.let { Id.de(it) }) }
     DisposableEffect(valor) { onDispose { ambiente.item.fecharCadastro() } }
     val cadastro = ambiente.item.cadastro().observar() ?: return
@@ -73,11 +78,17 @@ fun AnotarTela(
                 }
             val palavras = cadastro.vocabulario
             val rascunho =
-                cadastro.item?.let { Rascunho.de(it, palavras) } ?: Rascunho(palavras)
+                cadastro.item?.let {
+                    when (alcance) {
+                        Alcance.SO_ESTE_DIA -> Rascunho.soNoDia(it, dia!!, palavras)
+                        Alcance.ESTE_E_OS_PROXIMOS -> Rascunho.aPartirDe(it, dia!!, palavras)
+                        else -> Rascunho.de(it, palavras)
+                    }
+                } ?: Rascunho(palavras)
             rascunho.apply {
                 if (tipo != null) this.tipo = TipoDeItem.valueOf(tipo)
                 if (argumentos.firstOrNull() == "dia") {
-                    dia = LocalDate.parse(valor)
+                    this.dia = LocalDate.parse(valor)
                     quando = ESCOLHER
                 }
             }
@@ -86,21 +97,43 @@ fun AnotarTela(
     LaunchedEffect(textoDoTour) { if (textoDoTour != null) rascunho.texto = textoDoTour }
     EditorDeItem(
         if (editando == null) t(R.string.anotar) else t(R.string.editar),
-        t(R.string.qual_seu_proximo_objetivo),
+        when (alcance) {
+            null -> t(R.string.qual_seu_proximo_objetivo)
+            Alcance.SO_ESTE_DIA -> t(R.string.so_este_dia_x, dia!!.curto())
+            Alcance.ESTE_E_OS_PROXIMOS -> t(R.string.de_x_em_diante, dia!!.curto().noMeioDaFrase())
+            Alcance.TODOS -> t(R.string.todos_os_dias)
+        },
         rascunho,
         cadastro,
         { nova -> ambiente.ajustes.mudar { it.comAntecedencia(nova) } },
         navegador::voltar,
     ) {
-        ambiente.item.salvar(
-            envio,
-            editando?.let { Id.de(it) },
-            { rascunho.planos(cadastro) },
-            R.string.salvo,
-            navegador::voltar,
-        )
+        if (alcance != null)
+            ambiente.item.editar(
+                envio,
+                Id.de(editando!!),
+                dia!!,
+                alcance,
+                { rascunho.planos(cadastro) },
+                navegador::voltar,
+            )
+        else
+            ambiente.item.salvar(
+                envio,
+                editando?.let { Id.de(it) },
+                { rascunho.planos(cadastro) },
+                R.string.salvo,
+                navegador::voltar,
+            )
     }
 }
+
+/** Na rota, diz até onde vai a mudança no que se repete. */
+private const val ALCANCE = "alcance"
+
+/** O caminho para editar o que se repete. */
+fun rotaDeEdicao(item: ItemDoDia, alcance: Alcance) =
+    "anotar/$ALCANCE/${item.id()}/${item.dia()}/$alcance"
 
 /** O formulário de um item. A tela de anotar e a da rotina usam o mesmo. */
 @Composable
@@ -152,14 +185,14 @@ fun EditorDeItem(
             }
             return@PaginaInterna
         }
-        TipoEscolhido(tipo) { trocando = true }
+        if (!rascunho.soEsteDia) TipoEscolhido(tipo) { trocando = true }
         CampoDeTexto(rascunho.descricao, t(R.string.descricao_opcional), linhas = 2) {
             rascunho.descricao = it
         }
         CamposDoTipo(tipo, rascunho, cadastro)
         ComoChamar(tipo, rascunho, cadastro, aoPadronizar)
         if (tipo == TipoDeItem.TAREFA) MaisOpcoes(rascunho, cadastro)
-        else if (!naRotina) NaRotina(tipo, rascunho, cadastro)
+        else if (!naRotina && !rascunho.soEsteDia) NaRotina(tipo, rascunho, cadastro)
     }
 }
 
@@ -242,7 +275,7 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
             Duracao(t(R.string.dura_quanto), rascunho)
         }
         TipoDeItem.DATA_ESPECIAL -> {
-            EscolhaDeDia(rascunho.diaAtual(), t(R.string.dia)) { if (it != null) rascunho.dia = it }
+            DiaEscolhido(rascunho, t(R.string.dia))
             AvisarAs(rascunho, cadastro)
             Alternar(t(R.string.todo_ano), rascunho, Recorrencia.anual())
         }
@@ -250,17 +283,13 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
             EscolhaDeValor(t(R.string.valor), rascunho.centavos, t(R.string.nao_sei)) {
                 rascunho.centavos = it
             }
-            EscolhaDeDia(rascunho.diaAtual(), t(R.string.vence_em)) {
-                if (it != null) rascunho.dia = it
-            }
+            DiaEscolhido(rascunho, t(R.string.vence_em))
             AvisarAs(rascunho, cadastro)
             Alternar(t(R.string.todo_mes), rascunho, Recorrencia.mensal())
         }
         TipoDeItem.ESPERANDO -> {
             Nota(tipo, rascunho)
-            EscolhaDeDia(rascunho.diaAtual(), t(R.string.lembrar_de_cobrar_em)) {
-                if (it != null) rascunho.dia = it
-            }
+            DiaEscolhido(rascunho, t(R.string.lembrar_de_cobrar_em))
             AvisarAs(rascunho, cadastro)
         }
         TipoDeItem.REMEDIO,
@@ -298,6 +327,13 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
         }
         TipoDeItem.IDEIA -> {}
     }
+}
+
+/** Ao mudar um dia só, o dia já está escolhido. */
+@Composable
+private fun DiaEscolhido(rascunho: Rascunho, rotulo: String) {
+    if (!rascunho.soEsteDia)
+        EscolhaDeDia(rascunho.diaAtual(), rotulo) { if (it != null) rascunho.dia = it }
 }
 
 /** Para o que tem um dia: a hora em que o app chama. */
@@ -340,7 +376,8 @@ private fun MaisOpcoes(rascunho: Rascunho, cadastro: Cadastro) {
     }
     if (!aberto) return
     CamposDaTarefa(rascunho, cadastro)
-    if (rascunho.rotina != NESTA_ROTINA) NaRotina(TipoDeItem.TAREFA, rascunho, cadastro)
+    if (rascunho.rotina != NESTA_ROTINA && !rascunho.soEsteDia)
+        NaRotina(TipoDeItem.TAREFA, rascunho, cadastro)
 }
 
 @Composable
@@ -412,17 +449,19 @@ private fun Nota(tipo: TipoDeItem, rascunho: Rascunho) =
 
 /** Para o que se repete de um jeito só. */
 @Composable
-private fun Alternar(rotulo: String, rascunho: Rascunho, recorrencia: Recorrencia) =
+private fun Alternar(rotulo: String, rascunho: Rascunho, recorrencia: Recorrencia) {
+    if (rascunho.soEsteDia) return
     GrupoDeLinhas(listOf(Unit)) {
         Interruptor(rotulo, null, rascunho.repeticaoAtual() == recorrencia.codigo()) {
             rascunho.repeticao = (if (it) recorrencia else Recorrencia.nenhuma()).codigo()
         }
     }
+}
 
 /** Para o que é flexível: depois de um marco, sem hora, sem data ou com hora escolhida. */
 @Composable
 private fun Momento(rascunho: Rascunho, cadastro: Cadastro) {
-    if (rascunho.rotina != null) {
+    if (rascunho.rotina != null || rascunho.soEsteDia) {
         DiaEHora(rascunho, t(R.string.hora), horaOpcional = true)
         return
     }
@@ -453,8 +492,8 @@ private fun Momento(rascunho: Rascunho, cadastro: Cadastro) {
 /** Dentro de uma rotina, quem manda nos dias é ela: sobra só a hora. */
 @Composable
 private fun DiaEHora(rascunho: Rascunho, rotulo: String, horaOpcional: Boolean = false) {
-    val naRotina = rascunho.rotina != null
-    if (!naRotina) EscolhaDeDia(rascunho.diaAtual()) { if (it != null) rascunho.dia = it }
+    val escolheODia = rascunho.rotina == null && !rascunho.soEsteDia
+    if (escolheODia) EscolhaDeDia(rascunho.diaAtual()) { if (it != null) rascunho.dia = it }
     EscolhaDeHora(
         rotulo,
         rascunho.horaAtual(),
@@ -465,7 +504,7 @@ private fun DiaEHora(rascunho: Rascunho, rotulo: String, horaOpcional: Boolean =
         if (rascunho.dia == null) rascunho.dia = rascunho.diaAtual()
     }
     rascunho.horaAtual()?.let { CaixaDeMadrugada(rascunho, it) }
-    if (!naRotina)
+    if (escolheODia)
         EscolhaDeRepeticao(
             rascunho.repeticaoAtual(),
             rascunho.diaAtual(),

@@ -21,7 +21,7 @@ public enum Relevancia {
 
   public static Relevancia de(Item item, LocalDate dia) {
     if (item.primeiraEm(dia)) return ESCOLHIDA;
-    var detalhes = item.plano().detalhes();
+    var detalhes = item.plano(dia).detalhes();
     if (detalhes.prioridade() == Prioridade.BAIXA) return PODE_ESPERAR;
     var prazo = detalhes.prazo().orElse(LocalDate.MAX);
     if (prazo.isBefore(dia)) return VENCEU;

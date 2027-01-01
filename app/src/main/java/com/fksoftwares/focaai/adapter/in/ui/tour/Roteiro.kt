@@ -94,7 +94,7 @@ val Passos =
         ),
         Passo(
             R.string.dois_itens_na_mesma_hora,
-            R.string.o_app_olha_os_proximos_dias,
+            R.string.o_app_olha_os_proximos_dias_2,
             "sobreposicoes",
             ComAvisos,
         ),

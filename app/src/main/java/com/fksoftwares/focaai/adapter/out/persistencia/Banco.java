@@ -6,10 +6,11 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
 @Database(
-    version = 9,
+    version = 10,
     exportSchema = false,
     entities = {
       Tabelas.ItemLinha.class,
+      Tabelas.PlanoDeDiasLinha.class,
       Tabelas.RemedioEmFaltaLinha.class,
       Tabelas.SobreposicaoLinha.class,
       Tabelas.AndamentoLinha.class,
@@ -66,7 +67,8 @@ public abstract class Banco extends RoomDatabase {
             Migracoes.DE_5_PARA_6,
             Migracoes.DE_6_PARA_7,
             Migracoes.DE_7_PARA_8,
-            Migracoes.de8Para9(diasDeSobra(contexto)))
+            Migracoes.de8Para9(diasDeSobra(contexto)),
+            Migracoes.DE_9_PARA_10)
         .fallbackToDestructiveMigrationFrom(true, 1, 2, 3, 4)
         .build();
   }

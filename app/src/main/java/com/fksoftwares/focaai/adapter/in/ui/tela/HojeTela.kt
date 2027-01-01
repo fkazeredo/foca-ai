@@ -387,7 +387,7 @@ private fun Agora(
                     ?: t(R.string.qual_seu_proximo_objetivo),
                 style = MaterialTheme.typography.headlineSmall,
             )
-            val descricao = proxima?.item()?.item()?.descricao().orEmpty()
+            val descricao = proxima?.item()?.descricao().orEmpty()
             if (sessao == null && descricao.isNotEmpty())
                 Text(
                     descricao,
@@ -517,7 +517,7 @@ private fun prioridade(item: ItemDoDia): String? =
 /** Dormir à 1:00 aparece no fim de hoje, mas acontece depois da meia-noite. */
 @Composable
 private fun madrugada(item: ItemDoDia): String? =
-    if (item.item().plano().quando().madrugada()) t(R.string.x_na_madrugada_seguinte) else null
+    if (item.plano().quando().madrugada()) t(R.string.x_na_madrugada_seguinte) else null
 
 @Composable
 fun DialogoDeAdiar(
@@ -525,7 +525,7 @@ fun DialogoDeAdiar(
     aoFechar: () -> Unit,
     aoEscolher: (Acao, Int) -> Unit,
 ) {
-    val repete = item.item().plano().repete()
+    val repete = item.item().repete()
     val opcoes =
         listOf(
             Triple(t(R.string.em_10_minutos), Acao.EM_10_MIN, R.string.volto_em_10_minutos),

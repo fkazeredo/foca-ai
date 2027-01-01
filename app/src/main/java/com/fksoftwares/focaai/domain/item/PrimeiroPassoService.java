@@ -23,7 +23,7 @@ public final class PrimeiroPassoService {
       passos.add(Texto.de(Frase.PASSO_FECHAR_O_RESTO));
       passos.add(Texto.de(Frase.PASSO_RELER));
     }
-    vocabulario.primeirosPassos(item.titulo()).stream().map(Texto::de).forEach(passos::add);
+    vocabulario.primeirosPassos(item.titulo(dia)).stream().map(Texto::de).forEach(passos::add);
     if (impedimento == Impedimento.GRANDE_DEMAIS) passos.add(Texto.de(Frase.PASSO_UMA_LINHA));
     passos.add(Texto.de(Frase.PASSO_SEPARAR));
     passos.add(Texto.de(Frase.PASSO_MAIS_FACIL));

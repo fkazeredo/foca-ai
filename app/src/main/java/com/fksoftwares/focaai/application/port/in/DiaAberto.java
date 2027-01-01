@@ -53,15 +53,21 @@ public final class DiaAberto {
   /** O que dá para escolher com estas rotinas, na ordem do dia. O que já teve resposta não entra. */
   public List<ItemDoDia> itensCom(Set<Id> ligadas) {
     return itens.stream()
-        .filter(item -> item.cabeEm(data) && (item.aberto(data) || item.fora(data)))
-        .filter(item -> item.plano().rotina().map(ligadas::contains).orElse(true))
-        .filter(item -> !item.tipo().ficaGuardado())
+        .filter(item -> item.cabeEm(data) && !item.tipo().ficaGuardado())
+        .filter(item -> daRotina(item, ligadas))
         .map(item -> new ItemDoDia(item, data))
+        .collect(Collectors.collectingAndThen(Collectors.toList(), ItemDoDia::semRepetir))
+        .stream()
+        .filter(item -> item.aberto() || item.item().fora(data))
         .sorted(
             Comparator.comparing(
                 (ItemDoDia item) ->
                     item.comeca().orElse(data.plusDays(3).atStartOfDay())))
         .collect(Collectors.toList());
+  }
+
+  private boolean daRotina(Item item, Set<Id> ligadas) {
+    return item.plano(data).rotina().map(ligadas::contains).orElse(true);
   }
 
   /** Como o dia está agora. */
@@ -106,10 +112,10 @@ public final class DiaAberto {
         .collect(Collectors.toList());
   }
 
-  private static boolean entra(ItemDoDia item, EscolhasDoDia escolhas) {
-    return !escolhas.fora().contains(item.id())
+  private boolean entra(ItemDoDia item, EscolhasDoDia escolhas) {
+    return escolhas.fora().stream().noneMatch(item::tem)
         && !escolhas.mudancas().containsKey(item.id())
-        && item.item().plano().rotina().map(escolhas.rotinas()::contains).orElse(true);
+        && item.todos().stream().anyMatch(um -> daRotina(um, escolhas.rotinas()));
   }
 
   private Set<Id> ids(Predicate<Rotina> criterio) {

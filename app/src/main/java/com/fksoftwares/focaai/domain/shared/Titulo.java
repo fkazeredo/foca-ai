@@ -16,6 +16,15 @@ public final class Titulo {
     return texto;
   }
 
+  /** A mesma coisa, mesmo com outra maiúscula ou um espaço a mais. */
+  public boolean parecidoCom(Titulo outro) {
+    return semEnfeites().equalsIgnoreCase(outro.semEnfeites());
+  }
+
+  private String semEnfeites() {
+    return texto.replaceAll("\\s+", " ");
+  }
+
   @Override
   public boolean equals(Object outro) {
     return outro instanceof Titulo && ((Titulo) outro).texto.equals(texto);

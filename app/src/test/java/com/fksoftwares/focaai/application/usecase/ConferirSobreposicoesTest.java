@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.fksoftwares.focaai.application.port.in.ItemDaRotina;
+import com.fksoftwares.focaai.domain.dia.Conflito;
 import com.fksoftwares.focaai.domain.dia.Sobreposicao;
 import com.fksoftwares.focaai.domain.historico.Periodo;
 import com.fksoftwares.focaai.domain.item.Detalhes;
@@ -125,5 +126,20 @@ public class ConferirSobreposicoesTest {
     anotar(TipoDeItem.COMPROMISSO, "Aula", 9, 30, 120);
     cenario.agora = AMANHA.atTime(10, 30);
     assertTrue(proximas().isEmpty());
+  }
+
+  @Test
+  public void oQueBateComVariosApareceUmaVezSo() {
+    anotar(TipoDeItem.COMPROMISSO, "Dentista", 9, 0, 60);
+    anotar(TipoDeItem.COMPROMISSO, "Aula", 9, 30, 60);
+    anotar(TipoDeItem.COMPROMISSO, "Reunião", 9, 45, 60);
+    anotar(TipoDeItem.COMPROMISSO, "Consulta", 15, 0, 60);
+    anotar(TipoDeItem.COMPROMISSO, "Entrega", 15, 30, 60);
+    assertEquals(4, proximas().size());
+    var conflitos = Conflito.juntar(proximas());
+    assertEquals(2, conflitos.size());
+    assertEquals(3, conflitos.get(0).itens().size());
+    assertEquals(3, conflitos.get(0).pares().size());
+    assertEquals(2, conflitos.get(1).itens().size());
   }
 }

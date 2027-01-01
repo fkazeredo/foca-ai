@@ -72,6 +72,10 @@ class Rascunho(private val vocabulario: Vocabulario) {
     var rotina by mutableStateOf<String?>(null)
     var antecedencia by mutableStateOf<Antecedencia?>(null)
 
+    /** Muda um dia só: os dias, a rotina e o tipo são os da série. */
+    var soEsteDia by mutableStateOf(false)
+        private set
+
     /** Veio de outro item: é novo, mas o título já está pronto e não se interpreta de novo. */
     private var duplicado = false
 
@@ -302,15 +306,31 @@ class Rascunho(private val vocabulario: Vocabulario) {
             descricao,
             duplicado,
             madrugada,
+            soEsteDia,
         )
 
     companion object {
-        fun de(item: Item, vocabulario: Vocabulario) =
+        /** Como o item fica neste dia, com a hora que a pessoa já tiver mudado só nele. */
+        fun soNoDia(item: Item, dia: LocalDate, vocabulario: Vocabulario) =
+            de(item, vocabulario, item.plano(dia)).apply {
+                soEsteDia = true
+                quando = ESCOLHER
+                this.dia = dia
+                item.horaDesteDia(dia).ifPresent {
+                    hora = it.toLocalTime()
+                    madrugada = it.toLocalDate() > dia
+                }
+            }
+
+        /** O que vale a partir deste dia começa nele. */
+        fun aPartirDe(item: Item, dia: LocalDate, vocabulario: Vocabulario) =
+            de(item, vocabulario, item.plano(dia)).apply { this.dia = dia }
+
+        fun de(item: Item, vocabulario: Vocabulario, plano: PlanoDeItem = item.plano()) =
             Rascunho(vocabulario).apply {
-                val plano = item.plano()
                 val campos = plano.detalhes()
                 id = item.id().valor()
-                texto = item.titulo()
+                texto = plano.titulo().texto()
                 tipo = item.tipo()
                 dia = plano.quando().dia().orElse(null)
                 hora = plano.quando().hora().orElse(null)
@@ -366,6 +386,7 @@ class Rascunho(private val vocabulario: Vocabulario) {
                 descricao = v[21] as String
                 duplicado = v[22] as Boolean
                 madrugada = v[23] as Boolean?
+                soEsteDia = v[24] as Boolean
             }
 
         private fun textos(salvo: Any?): List<String> =

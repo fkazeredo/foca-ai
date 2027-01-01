@@ -28,7 +28,7 @@ public final class Replanejamento {
   }
 
   public boolean cabeAgora(ItemDoDia item) {
-    int minutos = item.item().plano().detalhes().minutos();
+    int minutos = item.plano().detalhes().minutos();
     return livreAte.isEmpty() || minutos <= Duration.between(agora, livreAte.get()).toMinutes();
   }
 }
