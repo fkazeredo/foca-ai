@@ -318,6 +318,7 @@ Para avisar só do que importa:
 
 - Remédio, água, conta, data especial, desejo e o que espera alguém não entram: cabem no meio de qualquer coisa.
 - Na mesma rotina, só aparece o que passa por cima do fim do outro. Itens seguidos, ou um dentro do outro, como o almoço no meio do expediente, são de propósito.
+- Tarefa e lembrete dentro de um marco com duração, como o expediente, também não entram.
 - O que você anotou para **depois de** um marco pode ficar perto dele.
 
 ### Reorganizar o dia

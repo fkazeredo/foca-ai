@@ -437,6 +437,10 @@ class FluxoTest {
         assertEquals(6, tem())
         abrirPorFora("item/${item.id()}/${hoje.plusDays(1)}")
         esperar("Dose e quantidade")
+        // Enquanto está na tela, o recado de que salvou cobre o que fica embaixo.
+        app.waitUntil(20_000) {
+            app.onAllNodesWithText("Salvo").fetchSemanticsNodes(false).isEmpty()
+        }
         fotografar("fluxo-remedio-item")
         app.onNodeWithContentDescription("Corrigir a quantidade").performScrollTo().performClick()
         esperar("Quantos você tem agora?")

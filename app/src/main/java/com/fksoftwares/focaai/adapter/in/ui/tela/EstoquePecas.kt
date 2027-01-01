@@ -144,7 +144,7 @@ fun Previsao.situacao(): String {
         estoque().resta() == 0 -> t(R.string.acabou)
         falta == null -> t(R.string.longe_de_acabar)
         !falta.isAfter(LocalDate.now()) -> t(R.string.nao_da_para_a_proxima_dose)
-        else -> t(R.string.da_ate_x, falta.minusDays(1).curto())
+        else -> t(R.string.da_ate_x, falta.minusDays(1).curto().noMeioDaFrase())
     }
 }
 

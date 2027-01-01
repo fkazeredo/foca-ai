@@ -24,6 +24,10 @@ public final class SobreposicaoService {
           TipoDeItem.ESPERANDO,
           TipoDeItem.DESEJO);
 
+  /** Feitos no meio do expediente, não disputam a hora com ele. */
+  private static final Set<TipoDeItem> CABEM_EM_UM_MARCO =
+      EnumSet.of(TipoDeItem.TAREFA, TipoDeItem.LEMBRETE);
+
   /** @param aceitas as chaves do que a pessoa já disse que está certo assim */
   public List<Sobreposicao> encontrar(Collection<ItemDoDia> itens, Set<String> aceitas) {
     var emOrdem =
@@ -52,6 +56,9 @@ public final class SobreposicaoService {
     var um = par.primeiro();
     var outro = par.segundo();
     if (um.id().equals(outro.id()) || um.esperaPor(outro) || outro.esperaPor(um)) return false;
+    if (par.umDentroDoOutro()
+        && um.tipo() == TipoDeItem.MARCO
+        && CABEM_EM_UM_MARCO.contains(outro.tipo())) return false;
     if (!par.juntos()
         && Duration.between(um.ocupaAte(), outro.inicio()).toMinutes() >= MINUTOS_PERTO)
       return false;

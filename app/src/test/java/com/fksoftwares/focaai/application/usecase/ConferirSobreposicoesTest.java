@@ -110,6 +110,16 @@ public class ConferirSobreposicoesTest {
   }
 
   @Test
+  public void tarefaELembreteCabemNoMeioDoExpediente() {
+    anotar(TipoDeItem.MARCO, "Expediente", 11, 0, 480);
+    anotar(TipoDeItem.LEMBRETE, "Regar as plantas", 14, 0, 0);
+    anotar(TipoDeItem.TAREFA, "Separar material", 16, 0, 30);
+    assertTrue(proximas().isEmpty());
+    anotar(TipoDeItem.COMPROMISSO, "Dentista", 15, 0, 45);
+    assertEquals(1, proximas().size());
+  }
+
+  @Test
   public void oQueJaAcabouNaoPedeMaisNada() {
     anotar(TipoDeItem.COMPROMISSO, "Dentista", 9, 0, 60);
     anotar(TipoDeItem.COMPROMISSO, "Aula", 9, 30, 120);
