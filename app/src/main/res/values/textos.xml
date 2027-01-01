@@ -45,11 +45,6 @@
         <item quantity="many">Restam %d exceções nesta semana.</item>
         <item quantity="other">Restam %d exceções nesta semana.</item>
     </plurals>
-    <plurals name="compras_em_espera">
-        <item quantity="one">%d compra em espera</item>
-        <item quantity="many">%d compras em espera</item>
-        <item quantity="other">%d compras em espera</item>
-    </plurals>
     <plurals name="regras_ligadas">
         <item quantity="one">%d regra ligada</item>
         <item quantity="many">%d regras ligadas</item>
@@ -950,7 +945,6 @@
     <string name="esperar_mais">Esperar mais</string>
     <string name="listas">Listas</string>
     <string name="ideias">Ideias</string>
-    <string name="nada_guardado_aqui_agora">Nada guardado aqui agora.</string>
     <string name="sem_dia_marcado">Sem dia marcado</string>
     <string name="procurar_na_agenda">Procurar na agenda</string>
     <string name="escreva_um_pedaco_do_nome">Escreva um pedaço do nome</string>
@@ -963,8 +957,23 @@
     <string name="guardado_em_ideias">Guardado em Ideias</string>
     <string name="guardado_em_sem_data">Guardado em Sem data</string>
     <string name="listas_e_ideias_ficam_aqui">Listas e ideias ficam aqui</string>
-    <string name="e_tambem_as_tarefas_sem_data">E também as tarefas sem data. Cada botão só aparece quando há algo guardado nele.</string>
     <string name="a_lupa_acha_pelo_nome">A lupa acha pelo nome</string>
     <string name="escreva_um_pedaco_do_nome_ela">Escreva um pedaço do nome. Ela procura em todos os dias e nas suas rotinas.</string>
     <string name="diga_o_que_voce_esta_para_2">Diga o que você está para fazer. O app faz perguntas e mostra os fatos. Uma compra pode esperar de um dia a alguns meses.</string>
+    <string name="desejos">Desejos</string>
+    <string name="nenhuma_lista_aberta">Nenhuma lista aberta</string>
+    <string name="mercado_mala_ou_qualquer_coisa_para">Mercado, mala ou qualquer coisa para marcar. Com um dia, ela também aparece nele.</string>
+    <string name="nova_lista">Nova lista</string>
+    <string name="nenhuma_ideia_guardada">Nenhuma ideia guardada</string>
+    <string name="um_registro_para_nao_esquecer_nao">Um registro para não esquecer. Não avisa, e pode virar tarefa depois.</string>
+    <string name="anotar_uma_ideia">Anotar uma ideia</string>
+    <string name="nada_sem_data">Nada sem data</string>
+    <string name="tarefas_que_ainda_nao_tem_dia">Tarefas que ainda não têm dia e o que você anotou durante o foco.</string>
+    <string name="nenhum_desejo_em_espera">Nenhum desejo em espera</string>
+    <string name="o_que_voce_pensa_em_comprar">O que você pensa em comprar espera aqui. O app pergunta de novo na data que você escolher.</string>
+    <string name="pensar_em_uma_compra">Pensar em uma compra</string>
+    <string name="x_em_espera_o_app_pergunta">%1$s em espera. O app pergunta de novo na data de cada um.</string>
+    <string name="x_de_x_em_espera_o">%1$s de %2$s em espera. O app pergunta de novo na data de cada um.</string>
+    <string name="e_tambem_as_tarefas_sem_data_2">E também as tarefas sem data e o que você pensa em comprar. O número diz quantos há em cada um.</string>
+    <string name="guardado_em_desejos">Guardado em Desejos</string>
 </resources>

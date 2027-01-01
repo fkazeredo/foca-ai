@@ -1,18 +1,19 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
@@ -33,7 +33,9 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.Guardados
 import com.fksoftwares.focaai.application.port.`in`.Guardados.Parte
+import com.fksoftwares.focaai.domain.decisao.ComprasEmEspera
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
+import java.time.LocalDateTime
 
 @Composable
 private fun Parte.nome(): String =
@@ -41,6 +43,7 @@ private fun Parte.nome(): String =
         Parte.LISTAS -> t(R.string.listas)
         Parte.IDEIAS -> t(R.string.ideias)
         Parte.SEM_DATA -> t(R.string.sem_data)
+        Parte.DESEJOS -> t(R.string.desejos)
     }
 
 private val Parte.icone: ImageVector
@@ -49,59 +52,103 @@ private val Parte.icone: ImageVector
             Parte.LISTAS -> Icons.AutoMirrored.Rounded.FormatListBulleted
             Parte.IDEIAS -> Icons.Rounded.Lightbulb
             Parte.SEM_DATA -> Icons.Rounded.Inbox
+            Parte.DESEJOS -> Icons.Rounded.Savings
         }
 
-private val VaoDoBotao = 6.dp
-private val LadoDoBotao = 8.dp
-private val VaoDoIcone = 4.dp
-private val IconeDoBotao = 18.dp
+private val VaoDoBotao = 8.dp
 
-/** Os botões dividem a linha conforme o nome de cada um: partes iguais cortariam o mais comprido. */
-@Composable
-private fun larguraDoBotao(texto: String): Float {
-    val nome =
-        rememberTextMeasurer().measure(texto, MaterialTheme.typography.labelMedium).size.width
-    val resto = LadoDoBotao * 2 + IconeDoBotao + VaoDoIcone
-    return nome + with(LocalDensity.current) { resto.toPx() }
-}
+/** Com letra grande, quatro lado a lado cortariam os nomes. */
+private const val LETRA_GRANDE = 1.2f
 
-/** Um botão para cada parte que tem algo. Sem nada guardado, não ocupa lugar nenhum. */
+/** Os quatro ficam sempre no mesmo lugar, mesmo vazios: é assim que se descobre que existem. */
 @Composable
-fun BotoesDoGuardado(guardados: Guardados, navegador: Navegador) {
-    val partes = Parte.entries.filter { guardados.quantos(it) > 0 }
-    if (partes.isEmpty()) return
+fun BotoesDoGuardado(guardados: Guardados?, navegador: Navegador) {
+    val porLinha = if (LocalDensity.current.fontScale > LETRA_GRANDE) 2 else Parte.entries.size
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 10.dp).alvo("guardados"),
         horizontalArrangement = Arrangement.spacedBy(VaoDoBotao),
         verticalArrangement = Arrangement.spacedBy(VaoDoBotao),
+        maxItemsInEachRow = porLinha,
     ) {
-        partes.forEach { parte ->
-            val texto = "${parte.nome()} ${guardados.quantos(parte)}"
-            Surface(
-                { navegador.ir("guardados/$parte") },
-                Modifier.weight(larguraDoBotao(texto)),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Row(
-                    Modifier.heightIn(min = 48.dp).padding(horizontal = LadoDoBotao),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement =
-                        Arrangement.spacedBy(VaoDoIcone, Alignment.CenterHorizontally),
-                ) {
-                    Icon(parte.icone, null, Modifier.size(IconeDoBotao))
-                    Text(
-                        texto,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
+        Parte.entries.forEach { parte ->
+            BotaoDoGuardado(parte, guardados?.quantos(parte) ?: 0, Modifier.weight(1f)) {
+                navegador.ir("guardados/$parte")
             }
         }
     }
 }
+
+@Composable
+private fun BotaoDoGuardado(
+    parte: Parte,
+    quantos: Int,
+    modifier: Modifier,
+    aoTocar: () -> Unit,
+) =
+    Surface(
+        aoTocar,
+        modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Column(
+            Modifier.heightIn(min = 56.dp).padding(horizontal = 2.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(parte.icone, null, Modifier.size(20.dp))
+                if (quantos > 0)
+                    Text("$quantos", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }
+            Text(
+                parte.nome(),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+
+/** O que cabe em cada parte, para quem abre uma vazia, e o botão de anotar nela. */
+private class Convite(val vazio: String, val explicacao: String, val acao: String, val rota: String)
+
+@Composable
+private fun Parte.convite(): Convite =
+    when (this) {
+        Parte.LISTAS ->
+            Convite(
+                t(R.string.nenhuma_lista_aberta),
+                t(R.string.mercado_mala_ou_qualquer_coisa_para),
+                t(R.string.nova_lista),
+                "anotar/tipo/LISTA",
+            )
+        Parte.IDEIAS ->
+            Convite(
+                t(R.string.nenhuma_ideia_guardada),
+                t(R.string.um_registro_para_nao_esquecer_nao),
+                t(R.string.anotar_uma_ideia),
+                "anotar/tipo/IDEIA",
+            )
+        Parte.SEM_DATA ->
+            Convite(
+                t(R.string.nada_sem_data),
+                t(R.string.tarefas_que_ainda_nao_tem_dia),
+                t(R.string.anotar_uma_tarefa),
+                "anotar/$SEM_DATA",
+            )
+        Parte.DESEJOS ->
+            Convite(
+                t(R.string.nenhum_desejo_em_espera),
+                t(R.string.o_que_voce_pensa_em_comprar),
+                t(R.string.pensar_em_uma_compra),
+                "calma/nova/COMPRAR/",
+            )
+    }
 
 /** O que a linha do tempo não mostra, aberto por um botão de Hoje. */
 @Composable
@@ -113,7 +160,12 @@ fun GuardadosTela(ambiente: Ambiente, navegador: Navegador, parte: Parte) {
     val guardados = ambiente.guardados.estado().observar()
     PaginaInterna(parte.nome(), navegador::voltar) {
         if (guardados == null) return@PaginaInterna
-        if (guardados.quantos(parte) == 0) Apoio(t(R.string.nada_guardado_aqui_agora))
+        val convite = parte.convite()
+        val anotar = { navegador.ir(convite.rota) }
+        if (guardados.quantos(parte) == 0) {
+            Vazio(convite.vazio, convite.explicacao, convite.acao, anotar)
+            return@PaginaInterna
+        }
         val itens = guardados.itens(parte)
         when (parte) {
             Parte.LISTAS -> itens.forEach { ListaAberta(it, ambiente, navegador) }
@@ -122,7 +174,27 @@ fun GuardadosTela(ambiente: Ambiente, navegador: Navegador, parte: Parte) {
                 Distracoes(guardados, ambiente)
                 ItensGuardados(itens, navegador)
             }
+            Parte.DESEJOS -> Desejos(guardados.desejos(), navegador)
         }
+        BotaoSuave(convite.acao, Modifier.fillMaxWidth(), aoTocar = anotar)
+    }
+}
+
+/** Só o nome e a data. O preço e um botão de comprar trariam a vontade de volta. */
+@Composable
+private fun Desejos(compras: ComprasEmEspera, navegador: Navegador) {
+    val quantas = compras.todas().size
+    Apoio(
+        if (quantas > ComprasEmEspera.LIMITE) t(R.string.x_em_espera_o_app_pergunta, quantas)
+        else t(R.string.x_de_x_em_espera_o, quantas, ComprasEmEspera.LIMITE)
+    )
+    GrupoDeLinhas(compras.todas()) { compra ->
+        Linha(
+            compra.resumo(),
+            detalhe = compra.situacao(compra.fase(LocalDateTime.now())),
+            aoTocar = { navegador.ir("decisao/${compra.id()}") },
+            fim = { Seta() },
+        )
     }
 }
 

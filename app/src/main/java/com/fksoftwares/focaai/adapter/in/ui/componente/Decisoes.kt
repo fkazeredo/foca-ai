@@ -85,25 +85,27 @@ fun Dilema.resumo(): String =
     listOfNotNull(assunto().texto(), valor().takeIf { it.positivo() }?.texto()).joinToString(", ")
 
 @Composable
-fun DecisaoEmPauta.situacao(): String {
-    val decisao = decisao()
-    val volta = decisao.voltarEm().orElse(null)
-    return when (fase()) {
+fun DecisaoEmPauta.situacao(): String = decisao().situacao(fase())
+
+@Composable
+fun Decisao.situacao(fase: Fase): String {
+    val volta = voltarEm().orElse(null)
+    return when (fase) {
         Fase.FIM_DA_ESPERA -> t(R.string.a_espera_terminou)
         Fase.VALEU_A_PENA -> t(R.string.valeu_a_pena)
         Fase.EM_ESPERA ->
             t(R.string.em_espera_ate_x_x, volta!!.toLocalDate().curto().lowercase(), volta.hora())
         else ->
             when {
-                decisao.escolha() == Decisao.Escolha.NAO_FAZER -> t(R.string.voce_decidiu_nao_fazer)
-                decisao.avaliacao().orElse(null) == Avaliacao.VALEU -> t(R.string.valeu_a_pena_2)
-                decisao.avaliacao().orElse(null) == Avaliacao.NAO_VALEU -> t(R.string.nao_valeu_a_pena)
+                escolha() == Decisao.Escolha.NAO_FAZER -> t(R.string.voce_decidiu_nao_fazer)
+                avaliacao().orElse(null) == Avaliacao.VALEU -> t(R.string.valeu_a_pena_2)
+                avaliacao().orElse(null) == Avaliacao.NAO_VALEU -> t(R.string.nao_valeu_a_pena)
                 else -> t(R.string.voce_decidiu_fazer)
             }
     }
 }
 
-/** Durante a espera, o preço e o nome completo só manteriam a vontade acesa. */
+/** Durante a espera, o preço só manteria a vontade acesa. */
 @Composable
 fun Decisao.resumo(): String {
     val dilema = reflexao().dilema()

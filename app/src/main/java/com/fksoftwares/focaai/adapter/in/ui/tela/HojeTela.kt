@@ -71,7 +71,7 @@ fun HojeTela(ambiente: Ambiente, navegador: Navegador) {
             Column(Modifier.padding(start = Margem, end = Margem, top = 16.dp, bottom = 10.dp)) {
                 CabecalhoDeAba(aVista.titulo(), navegador, sobre = aVista.abaixoDoTitulo())
                 // O que está guardado não é de um dia: os botões são só de hoje.
-                if (guardados != null && aVista == hoje.dia().data())
+                if (aVista == hoje.dia().data())
                     BotoesDoGuardado(guardados, navegador)
             }
             HorizontalPager(paginas, Modifier.weight(1f)) {

@@ -38,7 +38,6 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tour.alvo
 import com.fksoftwares.focaai.adapter.`in`.ui.viewmodel.Ambiente
 import com.fksoftwares.focaai.application.port.`in`.Ajuda
 import com.fksoftwares.focaai.application.port.`in`.RegraEmUso
-import com.fksoftwares.focaai.domain.decisao.Fase
 import com.fksoftwares.focaai.domain.dia.ItemDoDia
 import java.time.Duration
 
@@ -60,12 +59,8 @@ fun ApoioTela(ambiente: Ambiente, navegador: Navegador) {
         onPauseOrDispose {}
     }
     val ajuda = ambiente.apoio.ajuda().observar()
-    val painel = ambiente.calma.painel().observar()
-    val perguntas = painel?.decisoes.orEmpty().filter { it.fase().pergunta() }
-    val emEspera =
-        painel?.decisoes.orEmpty().count {
-            it.fase() == Fase.EM_ESPERA && it.decisao().compra()
-        }
+    val perguntas =
+        ambiente.calma.painel().observar()?.decisoes.orEmpty().filter { it.fase().pergunta() }
     val regras = ambiente.regras.lista().observar().orEmpty()
     PaginaDeAba(t(R.string.apoio), navegador, sobre = ajuda?.let { tempo(it) }) {
         if (ajuda != null) {
@@ -131,8 +126,7 @@ fun ApoioTela(ambiente: Ambiente, navegador: Navegador) {
                     Triple(
                         Icons.Rounded.History,
                         t(R.string.decisoes),
-                        if (emEspera > 0) contar(R.plurals.compras_em_espera, emEspera)
-                        else t(R.string.o_que_voce_decidiu_e_se),
+                        t(R.string.o_que_voce_decidiu_e_se),
                     ) to "decisoes",
                 ),
                 Modifier.alvo("regras"),

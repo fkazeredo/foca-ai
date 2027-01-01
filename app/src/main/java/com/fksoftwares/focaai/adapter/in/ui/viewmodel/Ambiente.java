@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.fksoftwares.focaai.R;
 import com.fksoftwares.focaai.application.port.in.FecharDiasPort;
+import com.fksoftwares.focaai.application.port.in.Guardados;
 import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.shared.RegraVioladaException;
 import java.util.Set;
@@ -79,8 +80,22 @@ public final class Ambiente extends ViewModel {
   }
 
   /** Diz onde o que foi anotado ficou, com o caminho para lá. */
-  void avisar(@StringRes int texto, String rota) {
-    recado.postValue(Recado.com(rota, texto));
+  void avisarOndeFicou(Guardados.Parte parte) {
+    recado.postValue(Recado.com("guardados/" + parte, guardadoEm(parte)));
+  }
+
+  @StringRes
+  private static int guardadoEm(Guardados.Parte parte) {
+    switch (parte) {
+      case LISTAS:
+        return R.string.guardado_em_listas;
+      case IDEIAS:
+        return R.string.guardado_em_ideias;
+      case DESEJOS:
+        return R.string.guardado_em_desejos;
+      default:
+        return R.string.guardado_em_sem_data;
+    }
   }
 
   void recusar(RegraVioladaException recusa) {

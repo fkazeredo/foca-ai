@@ -80,7 +80,8 @@ public final class CasosDeUso {
             p.transacao,
             p.relogio);
     agenda = new ConsultarAgendaUseCase(p.itens, p.rotinas, p.feriados, p.relogio);
-    guardados = new ConsultarGuardadosUseCase(p.itens, p.distracoes, p.relogio);
+    guardados = 
+        new ConsultarGuardadosUseCase(p.itens, p.distracoes, p.decisoes, p.relogio);
     regras = new GerenciarRegrasUseCase(p.regras, p.textos, p.decisoes, p.relogio);
     antesDeAgir = new AntesDeAgirUseCase(p.regras, p.textos, itens, p.relogio);
     decisoes =

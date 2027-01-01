@@ -4,7 +4,7 @@ Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lemb
 
 ## O que ele faz
 
-- **Hoje** é uma linha do tempo: o que já foi feito, uma coisa para fazer agora e o que vem depois. Deslize para ver ontem e as próximas semanas. Listas, ideias e o que está sem data ficam em botões no alto.
+- **Hoje** é uma linha do tempo: o que já foi feito, uma coisa para fazer agora e o que vem depois. Deslize para ver ontem e as próximas semanas. Listas, ideias, desejos e o que está sem data ficam em botões no alto.
 - **Agenda** tem dia, semana e mês, e guarda o que já foi feito, com hora e tempo de foco. A lupa acha qualquer item pelo nome.
 - São vinte e um tipos de item, de tarefa e compromisso a academia, refeição, estudo e conta, cada um com seus campos.
 - **Rotinas** são conjuntos com dias próprios, montados com seus itens em uma tela só. Várias podem valer no mesmo dia, uma pode nascer da cópia de outra e uma sem dias fica guardada para quando você escolher.
@@ -24,7 +24,7 @@ A agenda e os alarmes são do próprio app. Ele não lê o calendário nem o rel
 
 ## Instalar
 
-O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v2_3_0.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
+O APK de cada build fica nos artefatos do GitHub Actions, com a versão no nome, como `foca_ai_v2_3_1.apk`. Sem a chave de assinatura cadastrada, o arquivo termina em `_sem_chave` e serve apenas para teste. Uma chave diferente impede a atualização por cima.
 
 Os dados ficam no aparelho. Em Ajustes, o backup gera um arquivo protegido por senha.
 

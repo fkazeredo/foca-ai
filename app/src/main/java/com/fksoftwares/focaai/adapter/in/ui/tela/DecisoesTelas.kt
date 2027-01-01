@@ -110,7 +110,7 @@ fun DecisaoTela(ambiente: Ambiente, navegador: Navegador, id: String) {
         if (pauta == null) return@PaginaInterna
         val decisao = pauta.decisao()
         val reflexao = decisao.reflexao()
-        Text(reflexao.dilema().resumo(), style = MaterialTheme.typography.headlineSmall)
+        Text(decisao.resumo(), style = MaterialTheme.typography.headlineSmall)
         Apoio("${pauta.situacao()}. ${reflexao.dilema().caminho().nome()}")
         if (reflexao.dilema().detalhe().isNotEmpty()) OQueEscreveu(decisao)
         if (reflexao.contra().isNotEmpty()) Fatos(t(R.string.pesa_contra), reflexao.contra())

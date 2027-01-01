@@ -115,21 +115,7 @@ public final class ItemViewModel {
   /** O que tem dia já aparece nele. O resto fica atrás de um botão de Hoje, e o recado diz qual. */
   private void dizerOndeFicou(PlanoDeItem plano) {
     Guardados.Parte.de(plano.tipo(), plano.quando().dia().isPresent())
-        .ifPresentOrElse(
-            parte -> ambiente.avisar(guardadoEm(parte), "guardados/" + parte),
-            () -> ambiente.avisar(R.string.salvo));
-  }
-
-  @StringRes
-  private static int guardadoEm(Guardados.Parte parte) {
-    switch (parte) {
-      case LISTAS:
-        return R.string.guardado_em_listas;
-      case IDEIAS:
-        return R.string.guardado_em_ideias;
-      default:
-        return R.string.guardado_em_sem_data;
-    }
+        .ifPresentOrElse(ambiente::avisarOndeFicou, () -> ambiente.avisar(R.string.salvo));
   }
 
   /** O que se repete muda até onde a pessoa escolheu. */

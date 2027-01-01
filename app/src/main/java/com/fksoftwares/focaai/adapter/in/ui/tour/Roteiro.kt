@@ -101,7 +101,7 @@ val Passos =
         ),
         Passo(
             R.string.listas_e_ideias_ficam_aqui,
-            R.string.e_tambem_as_tarefas_sem_data,
+            R.string.e_tambem_as_tarefas_sem_data_2,
             "guardados",
             ComGuardados,
         ),
