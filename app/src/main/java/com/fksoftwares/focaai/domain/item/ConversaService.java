@@ -204,7 +204,13 @@ public final class ConversaService {
       case TAREFA:
         return tarefa(item, dia, passo);
       case HABITO:
-        return habito(item, dia, passo);
+      case ESTUDO:
+      case CASA:
+      case PET:
+      case ACADEMIA:
+      case REFEICAO:
+      case HIGIENE:
+        return atividade(item, dia, passo);
       case COMPROMISSO:
         return compromisso(item, dia, passo);
       case CONTA:
@@ -284,13 +290,38 @@ public final class ConversaService {
     }
   }
 
-  private Conversa habito(Item item, LocalDate dia, Passo passo) {
-    return lembrete(item, dia, passo, minimo(item, dia, Frase.CADA_VEZ_CONTA));
+  private Conversa atividade(Item item, LocalDate dia, Passo passo) {
+    if (passo == Passo.PREPARAR) return preparar(item, dia);
+    if (passo == Passo.SAIR)
+      return new Conversa(
+          Texto.de(Frase.HORA_DE_SAIR),
+          comOQueLevar(item, dia, List.of(tituloEHora(item, dia))),
+          List.of(que(Frase.JA_VOU, Acao.NENHUMA), leva(Frase.NAO_VOU, Passo.REMARCAR)));
+    var semMinimo = item.tipo().temMinimo() ? Frase.CADA_VEZ_CONTA : Frase.CHEGOU_A_HORA;
+    return lembrete(item, dia, passo, minimo(item, dia, semMinimo));
+  }
+
+  private Conversa preparar(Item item, LocalDate dia) {
+    var partes = new ArrayList<Texto>();
+    partes.add(Texto.de(Frase.HORA_DE_SE_ARRUMAR));
+    item.saiEm(dia).ifPresent(sai -> partes.add(Texto.de(Frase.SAIA_AS, sai.toLocalTime())));
+    return new Conversa(
+        Texto.de(Frase.TITULO_E_HORA, item.titulo(dia), hora(item, dia)),
+        comOQueLevar(item, dia, partes),
+        List.of(que(Frase.JA_VOU, Acao.NENHUMA), leva(Frase.NAO_VOU, Passo.REMARCAR)));
+  }
+
+  private static Texto tituloEHora(Item item, LocalDate dia) {
+    return Texto.de(Frase.TITULO_E_HORA_COM_PONTO, item.titulo(dia), hora(item, dia));
+  }
+
+  private static LocalTime hora(Item item, LocalDate dia) {
+    return item.momento(dia).orElseThrow().toLocalTime();
   }
 
   private Texto minimo(Item item, LocalDate dia, Frase semMinimo) {
     var minimo = item.plano(dia).detalhes().nota();
-    return item.tipo() == TipoDeItem.HABITO && !minimo.isEmpty()
+    return item.tipo().temMinimo() && !minimo.isEmpty()
         ? Texto.de(Frase.SO_O_MINIMO, minimo)
         : Texto.de(semMinimo);
   }
@@ -360,24 +391,16 @@ public final class ConversaService {
   }
 
   private Conversa compromisso(Item item, LocalDate dia, Passo passo) {
-    var hora = item.momento(dia).orElseThrow().toLocalTime();
     switch (passo) {
       case PREPARAR:
-        var partes = new ArrayList<Texto>();
-        partes.add(Texto.de(Frase.HORA_DE_SE_ARRUMAR));
-        item.saiEm(dia).ifPresent(sai -> partes.add(Texto.de(Frase.SAIA_AS, sai.toLocalTime())));
-        return new Conversa(
-            Texto.de(Frase.TITULO_E_HORA, item.titulo(dia), hora),
-            comOQueLevar(item, dia, partes),
-            List.of(que(Frase.JA_VOU, Acao.NENHUMA), leva(Frase.NAO_VOU, Passo.REMARCAR)));
+        return preparar(item, dia);
       case SAIR:
       case PERGUNTA:
       case INSISTENCIA:
       case NA_BARRA:
         return new Conversa(
             Texto.de(passo == Passo.SAIR ? Frase.HORA_DE_SAIR : Frase.JA_SAIU),
-            comOQueLevar(
-                item, dia, List.of(Texto.de(Frase.TITULO_E_HORA_COM_PONTO, item.titulo(dia), hora))),
+            comOQueLevar(item, dia, List.of(tituloEHora(item, dia))),
             List.of(
                 que(Frase.SAI, Acao.FEITO),
                 leva(Frase.AINDA_NAO, Passo.O_QUE_FALTA),
@@ -386,7 +409,7 @@ public final class ConversaService {
         return sobreOTitulo(
             item,
             dia,
-            comOQueLevar(item, dia, List.of(Texto.de(Frase.COMECA_AS, hora))),
+            comOQueLevar(item, dia, List.of(Texto.de(Frase.COMECA_AS, hora(item, dia)))),
             que(Frase.ESTOU_INDO, Acao.FEITO),
             leva(Frase.NAO_VOU, Passo.REMARCAR));
     }

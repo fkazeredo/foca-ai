@@ -60,7 +60,7 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
                 Apoio(rotulo)
                 Text(nota, style = MaterialTheme.typography.bodyLarge)
             }
-        if (item.tipo() == TipoDeItem.HABITO) SemanaDoHabito(item)
+        if (item.tipo().atividade()) SemanaDoHabito(item)
         if (item.aberto()) Aberto(item, ambiente, navegador) else Respondido(item, ambiente)
         if (item.repetido())
             Apoio(t(R.string.este_item_foi_anotado_mais_de))

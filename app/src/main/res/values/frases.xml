@@ -536,6 +536,12 @@
     <string name="frase_registro_feriado">Feriado</string>
     <string name="frase_tipo_tarefa">Tarefa</string>
     <string name="frase_tipo_habito">Hábito</string>
+    <string name="frase_tipo_estudo">Estudo</string>
+    <string name="frase_tipo_casa">Casa</string>
+    <string name="frase_tipo_pet">Animal de estimação</string>
+    <string name="frase_tipo_academia">Academia</string>
+    <string name="frase_tipo_refeicao">Refeição</string>
+    <string name="frase_tipo_higiene">Banho e higiene</string>
     <string name="frase_tipo_compromisso">Compromisso</string>
     <string name="frase_tipo_marco">Marco do dia</string>
     <string name="frase_tipo_data_especial">Data especial</string>

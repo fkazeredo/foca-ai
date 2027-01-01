@@ -13,9 +13,15 @@
     <string name="palavras_lista">"lista|mercado|mala"</string>
     <string name="palavras_desejo">"quero (?:um|uma|comprar)|queria"</string>
     <string name="palavras_compromisso">"dentista|médic[oa]|consulta|exame|reunião|ensaio|show|aula|encontro|entrevista|voo"</string>
-    <string name="palavras_marco">"almoço|almoçar|horário de almoço|hora d[oe] almoço|café da manhã|jantar|janta|começar o trabalho|fim do expediente"</string>
+    <string name="palavras_marco">"começar o trabalho|expediente|fim do expediente"</string>
+    <string name="palavras_refeicao">"almoço|almoçar|horário de almoço|hora d[oe] almoço|café da manhã|jantar|janta|ceia"</string>
     <string name="palavras_lembrete">"ligar|telefonar|mandar|responder|avisar|comprar|levar|buscar|pegar|lembrar|devolver"</string>
-    <string name="palavras_habito">"caminhar|caminhada|correr|corrida|treinar|treino|academia|ir (?:pra|para a|para|à) academia|musculação|natação|pilates|yoga|ioga|ler|meditar|estudar|praticar"</string>
+    <string name="palavras_habito">"caminhar|caminhada|correr|corrida|ler|meditar|praticar"</string>
+    <string name="palavras_academia">"academia|ir (?:pra|para a|para|à) academia|treinar|treino|musculação|natação|pilates|yoga|ioga"</string>
+    <string name="palavras_estudo">"estudar|estudo|estudos|curso|lição de casa|fazer (?:a )?lição"</string>
+    <string name="palavras_casa">"lavar|varrer|faxina|louça|lixo|tirar o lixo|passar roupa|cozinhar|limpar (?:a|o) (?:casa|cozinha|banheiro|quarto|sala)|arrumar (?:a|o) (?:casa|cama|cozinha|quarto|sala)"</string>
+    <string name="palavras_pet">"passear com (?:o|a) (?:cachorr[oa]|cão)|ração|(?:dar|pôr|colocar) (?:a )?ração|dar comida (?:para|pr[oa]|ao|à)(?: [oa])? (?:gat[oa]|cachorr[oa]|cão)|areia d[oa] gat[oa]"</string>
+    <string name="palavras_higiene">"banho|tomar banho|escovar os dentes|fio dental|lavar o (?:cabelo|rosto)|fazer a barba|cortar as unhas"</string>
     <string name="palavras_segunda">"segunda"</string>
     <string name="palavras_terca">"terça"</string>
     <string name="palavras_quarta">"quarta"</string>

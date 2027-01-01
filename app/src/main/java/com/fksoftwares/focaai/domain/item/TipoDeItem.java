@@ -9,6 +9,9 @@ import java.util.Set;
 public enum TipoDeItem {
   TAREFA(Grupo.FAZER),
   HABITO(Grupo.FAZER),
+  ESTUDO(Grupo.FAZER),
+  CASA(Grupo.FAZER),
+  PET(Grupo.FAZER),
   COMPROMISSO(Grupo.AGENDA),
   MARCO(Grupo.AGENDA),
   DATA_ESPECIAL(Grupo.AGENDA),
@@ -20,17 +23,25 @@ public enum TipoDeItem {
   ACORDAR(Grupo.CUIDAR),
   SONO(Grupo.CUIDAR),
   LAZER(Grupo.CUIDAR),
+  ACADEMIA(Grupo.CUIDAR),
+  REFEICAO(Grupo.CUIDAR),
+  HIGIENE(Grupo.CUIDAR),
   LISTA(Grupo.PARA_DEPOIS),
   DESEJO(Grupo.PARA_DEPOIS),
   IDEIA(Grupo.PARA_DEPOIS);
+
+  /** O que se faz de novo e de novo. Cada um tem os seus campos, e o app chama do mesmo jeito. */
+  private static final Set<TipoDeItem> ATIVIDADES =
+      EnumSet.of(HABITO, ESTUDO, CASA, PET, ACADEMIA, REFEICAO, HIGIENE);
 
   private static final Set<TipoDeItem> GUARDADOS = EnumSet.of(LISTA, IDEIA);
   private static final Set<TipoDeItem> PASSAM_SOZINHOS =
       EnumSet.of(COMPROMISSO, CUIDADO, ACORDAR, SONO, LAZER, LISTA, IDEIA);
   private static final Set<TipoDeItem> COM_HORA =
-      EnumSet.of(COMPROMISSO, MARCO, REMEDIO, CUIDADO, ACORDAR, SONO, LAZER);
+      EnumSet.of(
+          COMPROMISSO, MARCO, REMEDIO, CUIDADO, ACORDAR, SONO, LAZER, PET, REFEICAO, HIGIENE);
   private static final Set<TipoDeItem> COM_DIA =
-      EnumSet.of(HABITO, DATA_ESPECIAL, CONTA, ESPERANDO, DESEJO);
+      EnumSet.of(HABITO, ESTUDO, CASA, ACADEMIA, DATA_ESPECIAL, CONTA, ESPERANDO, DESEJO);
   private static final Set<TipoDeItem> FORA_DE_ROTINA =
       EnumSet.of(DATA_ESPECIAL, CONTA, ESPERANDO, LISTA, DESEJO, IDEIA);
 
@@ -56,7 +67,21 @@ public enum TipoDeItem {
 
   /** Só o que depende de começar recebe sugestões para começar. */
   public boolean aceitaAjuda() {
-    return this == TAREFA || this == LEMBRETE || this == HABITO;
+    return this == TAREFA || this == LEMBRETE || atividade();
+  }
+
+  public boolean atividade() {
+    return ATIVIDADES.contains(this);
+  }
+
+  /** O menor tamanho que a pessoa ainda considera feito. */
+  public boolean temMinimo() {
+    return this == HABITO || this == ESTUDO;
+  }
+
+  /** Pede tempo para se arrumar e para chegar. */
+  public boolean temDeslocamento() {
+    return this == COMPROMISSO || this == ACADEMIA;
   }
 
   public boolean temEtapas() {
@@ -116,7 +141,7 @@ public enum TipoDeItem {
 
   /** Outras coisas podem ficar para depois dele. */
   public boolean serveDeMarco() {
-    return this == MARCO || this == ACORDAR;
+    return this == MARCO || this == REFEICAO || this == ACORDAR;
   }
 
   /** O impulso por trás de uma resposta. Remédio nunca entra: adiar ou pular não é impulso. */

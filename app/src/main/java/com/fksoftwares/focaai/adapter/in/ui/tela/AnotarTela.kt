@@ -264,9 +264,27 @@ private fun CamposDoTipo(tipo: TipoDeItem, rascunho: Rascunho, cadastro: Cadastr
     when (tipo) {
         TipoDeItem.TAREFA,
         TipoDeItem.LEMBRETE -> Momento(rascunho, cadastro)
-        TipoDeItem.HABITO -> {
+        TipoDeItem.HABITO,
+        TipoDeItem.ESTUDO -> {
             DiaEHora(rascunho, t(R.string.hora), horaOpcional = true)
             Duracao(t(R.string.dura_quanto), rascunho)
+            Nota(tipo, rascunho)
+        }
+        TipoDeItem.CASA -> {
+            DiaEHora(rascunho, t(R.string.hora), horaOpcional = true)
+            Duracao(t(R.string.dura_quanto), rascunho)
+        }
+        TipoDeItem.PET,
+        TipoDeItem.REFEICAO,
+        TipoDeItem.HIGIENE -> {
+            DiaEHora(rascunho, t(R.string.horario))
+            if (rascunho.id == null) MaisHorarios(rascunho)
+            Duracao(t(R.string.dura_quanto), rascunho)
+        }
+        TipoDeItem.ACADEMIA -> {
+            DiaEHora(rascunho, t(R.string.hora), horaOpcional = true)
+            Duracao(t(R.string.dura_quanto), rascunho)
+            if (rascunho.horaAtual() != null) Deslocamento(rascunho)
             Nota(tipo, rascunho)
         }
         TipoDeItem.COMPROMISSO -> CamposDoCompromisso(rascunho)
@@ -420,6 +438,12 @@ private fun CamposDaTarefa(rascunho: Rascunho, cadastro: Cadastro) {
 private fun CamposDoCompromisso(rascunho: Rascunho) {
     DiaEHora(rascunho, t(R.string.comeca_as))
     Duracao(t(R.string.dura_quanto), rascunho)
+    Deslocamento(rascunho)
+    Nota(TipoDeItem.COMPROMISSO, rascunho)
+}
+
+@Composable
+private fun Deslocamento(rascunho: Rascunho) {
     EscolhaDeDuracao(
         t(R.string.tempo_para_se_arrumar),
         rascunho.preparo,
@@ -438,7 +462,6 @@ private fun CamposDoCompromisso(rascunho: Rascunho) {
     ) {
         rascunho.trajeto = it
     }
-    Nota(TipoDeItem.COMPROMISSO, rascunho)
 }
 
 @Composable
@@ -618,7 +641,7 @@ private fun ComoChamar(
     ) {
         rascunho.antecedencia = it
     }
-    if (rascunho.trajeto > 0 && tipo == TipoDeItem.COMPROMISSO)
+    if (rascunho.trajeto > 0 && tipo.temDeslocamento())
         Apoio(t(R.string.a_notificacao_e_o_alarme_antes))
     if (tipo.temHoraDeParar())
         Apoio(t(R.string.a_notificacao_e_o_alarme_antes_2))

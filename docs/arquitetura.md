@@ -37,7 +37,7 @@ com.fksoftwares.focaai
 ## Domínio
 
 - Os agregados são `Item`, `Rotina`, `SessaoDeFoco`, `Saida`, `Decisao` e `Regra`. O estado só muda por métodos com nome de negócio, como `concluir`, `adiar` e `liberarApos`.
-- `Item` é um agregado só para todos os tipos. `TipoDeItem` diz quais campos e comportamentos cada um tem, e `Andamento` guarda o que aconteceu em cada dia.
+- `Item` é um agregado só para todos os tipos. `TipoDeItem` diz quais campos e comportamentos cada um tem. Os que se fazem de novo e de novo, como hábito, academia e refeição, são uma `atividade`: têm nome, ícone e campos próprios, e o app chama e pergunta do mesmo jeito. `Andamento` guarda o que aconteceu em cada dia.
 - `Rotina` é um conjunto com nome e dias. O item aponta para ela; a rotina não conhece os itens. `GerenciarRotinasPort.salvar` recebe a rotina com seus itens e grava tudo na mesma transação.
 - `Relevancia` diz por que uma tarefa vem antes de outra. A ordem da enumeração é a ordem na tela, e o motivo é mostrado para a pessoa.
 - `MetodoDeFoco` descreve foco, pausa e blocos. A tarefa pode ter o seu; sem ele, vale o das preferências.

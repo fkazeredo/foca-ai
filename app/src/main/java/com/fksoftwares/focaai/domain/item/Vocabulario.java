@@ -23,6 +23,8 @@ public final class Vocabulario {
           TipoDeItem.ESPERANDO,
           TipoDeItem.CONTA,
           TipoDeItem.REMEDIO,
+          TipoDeItem.PET,
+          TipoDeItem.HIGIENE,
           TipoDeItem.CUIDADO,
           TipoDeItem.ACORDAR,
           TipoDeItem.SONO,
@@ -30,8 +32,12 @@ public final class Vocabulario {
           TipoDeItem.LISTA,
           TipoDeItem.DESEJO,
           TipoDeItem.COMPROMISSO,
+          TipoDeItem.REFEICAO,
           TipoDeItem.MARCO,
           TipoDeItem.LEMBRETE,
+          TipoDeItem.ACADEMIA,
+          TipoDeItem.ESTUDO,
+          TipoDeItem.CASA,
           TipoDeItem.HABITO);
 
   /** Estes aparecem em qualquer lugar da frase. Os outros, só no começo. */

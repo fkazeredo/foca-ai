@@ -6,7 +6,7 @@ Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lemb
 
 - **Hoje** é uma linha do tempo: o que já foi feito, uma coisa para fazer agora e o que vem depois. Deslize para ver ontem e as próximas semanas.
 - **Agenda** tem dia, semana e mês, e guarda o que já foi feito, com hora e tempo de foco.
-- **Tudo** reúne dezesseis tipos, de tarefa e compromisso a hábito, conta e acordar, cada um com seus campos.
+- **Tudo** reúne vinte e dois tipos, de tarefa e compromisso a academia, refeição, estudo e conta, cada um com seus campos.
 - **Rotinas** são conjuntos com dias próprios, montados com seus itens em uma tela só. Várias podem valer no mesmo dia, uma pode nascer da cópia de outra e uma sem dias fica guardada para quando você escolher.
 - **Reorganizar o dia** e **Feriado** deixam escolher, em qualquer data, quais rotinas e itens valem e a que horas.
 - **Comprar remédio**, em Apoio, marca o que está faltando. Aparece em Hoje e toca um alarme todos os dias, até você comprar.

@@ -68,16 +68,21 @@ final class Chamadas {
       case LISTA:
       case IDEIA:
         break;
+      case REFEICAO:
+        chamar(Passo.ABERTURA, hora);
+        chamar(Passo.PERGUNTA, quandoDeveTerTerminado(hora).plusMinutes(ritmo.intervalo()));
+        break;
       default:
+        antesDeSair(hora);
         chamar(Passo.ABERTURA, hora);
         insistir(quandoDeveTerTerminado(hora), ritmo.intervalo());
-        ultimaChance(hora);
+        ultimaChance(quandoDeveTerTerminado(hora));
     }
   }
 
-  /** Um hábito com duração, como a academia, só é perguntado depois que acaba. */
+  /** Uma atividade com duração, como a academia, só é perguntada depois que acaba. */
   private LocalDateTime quandoDeveTerTerminado(LocalDateTime hora) {
-    return item.tipo() == TipoDeItem.HABITO ? item.terminaEm(dia).orElse(hora) : hora;
+    return item.tipo().atividade() ? item.terminaEm(dia).orElse(hora) : hora;
   }
 
   private void parar(LocalDateTime fim) {
@@ -99,13 +104,16 @@ final class Chamadas {
   }
 
   private void compromisso(LocalDateTime hora) {
+    antesDeSair(hora);
+    chamar(Passo.ABERTURA, hora);
+    item.saiEm(dia).ifPresent(sair -> insistir(sair, INTERVALO_CURTO));
+  }
+
+  private void antesDeSair(LocalDateTime hora) {
     var detalhes = item.plano(dia).detalhes();
     var sair = hora.minusMinutes(detalhes.trajeto());
     if (detalhes.preparo() > 0) chamar(Passo.PREPARAR, sair.minusMinutes(detalhes.preparo()));
-    chamar(Passo.ABERTURA, hora);
-    if (detalhes.trajeto() == 0) return;
-    chamar(Passo.SAIR, sair);
-    insistir(sair, INTERVALO_CURTO);
+    if (detalhes.trajeto() > 0) chamar(Passo.SAIR, sair);
   }
 
   private void insistir(LocalDateTime hora, int intervalo) {

@@ -301,7 +301,7 @@ class FluxoTest {
         app.onNodeWithText("1h").assertExists()
         fotografar("fluxo-rotina-academia")
         app.onNodeWithText("Salvar").performClick()
-        esperar("Hábito, 1h")
+        esperar("Academia, 1h")
         semDefeitos()
     }
 

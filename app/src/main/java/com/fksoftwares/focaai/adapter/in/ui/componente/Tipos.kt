@@ -5,7 +5,9 @@ import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Lightbulb
@@ -14,7 +16,11 @@ import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Shower
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.runtime.Composable
@@ -31,6 +37,12 @@ fun TipoDeItem.icone() =
     when (this) {
         TipoDeItem.TAREFA -> Icons.Rounded.CheckBox
         TipoDeItem.HABITO -> Icons.Rounded.Loop
+        TipoDeItem.ESTUDO -> Icons.Rounded.School
+        TipoDeItem.CASA -> Icons.Rounded.CleaningServices
+        TipoDeItem.PET -> Icons.Rounded.Pets
+        TipoDeItem.ACADEMIA -> Icons.Rounded.FitnessCenter
+        TipoDeItem.REFEICAO -> Icons.Rounded.Restaurant
+        TipoDeItem.HIGIENE -> Icons.Rounded.Shower
         TipoDeItem.COMPROMISSO -> Icons.Rounded.Event
         TipoDeItem.MARCO -> Icons.Rounded.Flag
         TipoDeItem.DATA_ESPECIAL -> Icons.Rounded.Cake
@@ -72,6 +84,12 @@ fun TipoDeItem.nome(): String =
     when (this) {
         TipoDeItem.TAREFA -> t(R.string.tarefa)
         TipoDeItem.HABITO -> t(R.string.habito)
+        TipoDeItem.ESTUDO -> t(R.string.estudo)
+        TipoDeItem.CASA -> t(R.string.casa)
+        TipoDeItem.PET -> t(R.string.animal_de_estimacao)
+        TipoDeItem.ACADEMIA -> t(R.string.academia)
+        TipoDeItem.REFEICAO -> t(R.string.refeicao)
+        TipoDeItem.HIGIENE -> t(R.string.banho_e_higiene)
         TipoDeItem.COMPROMISSO -> t(R.string.compromisso)
         TipoDeItem.MARCO -> t(R.string.marco_do_dia)
         TipoDeItem.DATA_ESPECIAL -> t(R.string.data_especial)
@@ -93,8 +111,14 @@ fun TipoDeItem.explicacao(): String =
     when (this) {
         TipoDeItem.TAREFA -> t(R.string.tipo_tarefa_explicado)
         TipoDeItem.HABITO -> t(R.string.tipo_habito_explicado)
+        TipoDeItem.ESTUDO -> t(R.string.aula_curso_ou_leitura_depois_o)
+        TipoDeItem.CASA -> t(R.string.louca_roupa_lixo_e_limpeza_nos)
+        TipoDeItem.PET -> t(R.string.racao_agua_e_passeio_em_um)
+        TipoDeItem.ACADEMIA -> t(R.string.treino_com_duracao_avisa_quando_se)
+        TipoDeItem.REFEICAO -> t(R.string.cafe_almoco_jantar_ou_lanche_outras)
+        TipoDeItem.HIGIENE -> t(R.string.banho_dentes_e_pele_em_um)
         TipoDeItem.COMPROMISSO -> t(R.string.tipo_compromisso_explicado)
-        TipoDeItem.MARCO -> t(R.string.tipo_marco_explicado)
+        TipoDeItem.MARCO -> t(R.string.um_ponto_fixo_do_dia_como)
         TipoDeItem.DATA_ESPECIAL -> t(R.string.tipo_data_especial_explicado)
         TipoDeItem.LEMBRETE -> t(R.string.tipo_lembrete_explicado)
         TipoDeItem.CONTA -> t(R.string.tipo_conta_explicado)
@@ -132,8 +156,10 @@ fun TipoDeItem.verbo(): String =
 @Composable
 fun TipoDeItem.rotuloDaNota(): String? =
     when (this) {
-        TipoDeItem.COMPROMISSO -> t(R.string.o_que_levar)
-        TipoDeItem.HABITO -> t(R.string.o_minimo_que_ja_conta)
+        TipoDeItem.COMPROMISSO,
+        TipoDeItem.ACADEMIA -> t(R.string.o_que_levar)
+        TipoDeItem.HABITO,
+        TipoDeItem.ESTUDO -> t(R.string.o_minimo_que_ja_conta)
         TipoDeItem.ESPERANDO -> t(R.string.de_quem)
         else -> null
     }
@@ -153,7 +179,7 @@ fun Relevancia.motivo(): String? =
 /** O que diferencia este item, em poucas palavras. */
 @Composable
 fun ItemDoDia.detalhes(): List<String> {
-    val campos = item().plano().detalhes()
+    val campos = plano().detalhes()
     val etapas = item().etapas(dia())
     return listOfNotNull(
         campos.minutos().takeIf { it > 0 }?.let { duracao(it.toLong()) },
