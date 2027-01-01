@@ -1,19 +1,26 @@
 package com.fksoftwares.focaai.adapter.out.memoria;
 
 import com.fksoftwares.focaai.application.port.out.SobreposicaoRepositoryPort;
-import java.util.HashSet;
-import java.util.Set;
+import com.fksoftwares.focaai.domain.dia.Resolucao;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public final class SobreposicaoMemoriaAdapter implements SobreposicaoRepositoryPort {
-  private final Set<String> aceitas = new HashSet<>();
+  private final Map<String, Resolucao> resolucoes = new LinkedHashMap<>();
 
   @Override
-  public Set<String> aceitas() {
-    return Set.copyOf(aceitas);
+  public List<Resolucao> todas() {
+    return List.copyOf(resolucoes.values());
   }
 
   @Override
-  public void aceitar(String chave) {
-    aceitas.add(chave);
+  public void salvar(Resolucao resolucao) {
+    resolucoes.put(resolucao.chave(), resolucao);
+  }
+
+  @Override
+  public void excluir(String chave) {
+    resolucoes.remove(chave);
   }
 }

@@ -31,12 +31,14 @@ import com.fksoftwares.focaai.adapter.shared.AvisoIntent
 import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.aviso.Aviso
 import com.fksoftwares.focaai.domain.aviso.Mensagem
+import com.fksoftwares.focaai.domain.item.Acao
 
 /** O cartão que aparece por cima de outro aplicativo. Só existe com a permissão da pessoa. */
 class PopUpActivity : ComponentActivity() {
     private lateinit var conversa: ConversaNaTela
     private var aviso by mutableStateOf<Aviso?>(null)
     private var mensagem by mutableStateOf<Mensagem?>(null)
+    private val esperando = ArrayDeque<Aviso>()
 
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
@@ -59,10 +61,18 @@ class PopUpActivity : ComponentActivity() {
 
     private fun abrir(novo: Aviso) {
         conversa.carregar(novo) {
-            if (it == null) finish()
-            aviso = novo
-            mensagem = it
+            if (it == null) seguir()
+            else {
+                aviso = novo
+                mensagem = it
+            }
         }
+    }
+
+    /** O próximo item do mesmo aviso ou, sem nenhum, o que estava na tela antes. */
+    private fun seguir() {
+        val proximo = esperando.removeFirstOrNull()
+        if (proximo == null) finish() else abrir(proximo)
     }
 
     @Composable
@@ -84,7 +94,9 @@ class PopUpActivity : ComponentActivity() {
                 mensagem.respostas().forEachIndexed { indice, resposta ->
                     val responder = {
                         val proximo = conversa.responder(aviso, resposta)
-                        if (proximo == null) finish() else abrir(proximo)
+                        if (resposta.acao() == Acao.UMA_POR_VEZ)
+                            esperando.addAll(conversa.separados(aviso))
+                        if (proximo == null) seguir() else abrir(proximo)
                     }
                     if (indice == 0)
                         BotaoPrincipal(

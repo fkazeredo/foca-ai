@@ -64,6 +64,7 @@ fun ItemTela(ambiente: Ambiente, navegador: Navegador, id: String, dia: LocalDat
         if (item.aberto()) Aberto(item, ambiente, navegador) else Respondido(item, ambiente)
         if (item.repetido())
             Apoio(t(R.string.este_item_foi_anotado_mais_de))
+        AvisosJuntos(item, ambiente)
         if (item.item().repete())
             ExcluirAte(t(R.string.excluir), alcancesDeExcluir(item)) {
                 ambiente.item.excluir(item, it, navegador::voltar)
@@ -206,6 +207,16 @@ fun ListaDeChamadas(
             detalhe = horaDoAviso(chamada.quando(), dia, comData),
         )
     }
+
+/** O que a pessoa juntou ao resolver um conflito, com o caminho de volta. */
+@Composable
+private fun AvisosJuntos(item: ItemDoDia, ambiente: Ambiente) {
+    val juntos = ambiente.item.juntos().observar().orEmpty()
+    if (juntos.isEmpty()) return
+    val nomes = juntos.joinToString(", ")
+    Apoio(t(R.string.avisa_junto_com_x_quando_tocam, nomes))
+    BotaoDeTexto(t(R.string.separar_os_avisos)) { ambiente.item.separarAvisos(item) }
+}
 
 /** O que se repete pergunta quais dias mudam, do mesmo jeito que ao excluir. */
 @Composable

@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider;
 import com.fksoftwares.focaai.adapter.out.persistencia.*;
 import com.fksoftwares.focaai.domain.decisao.*;
 import com.fksoftwares.focaai.domain.foco.*;
+import com.fksoftwares.focaai.domain.dia.Resolucao;
 import com.fksoftwares.focaai.domain.historico.*;
 import com.fksoftwares.focaai.domain.item.*;
 import com.fksoftwares.focaai.domain.regra.Momento;
@@ -242,7 +243,7 @@ public class BancoTest {
     var antiga =
         retrato
             .tirar()
-            .replace("\"formato\":11", "\"formato\":5")
+            .replace("\"formato\":12", "\"formato\":5")
             .replace("\"ocorrencia\":[],", "")
             .replace(
                 "\"regra\":[]", "\"regra\":[{\"id\":\"antiga\",\"centavos\":5000,\"dias\":3}]");
@@ -270,14 +271,15 @@ public class BancoTest {
     faltas.incluir("Vitamina");
     faltas.incluir("Vitamina");
     faltas.incluir("Pomada");
-    sobreposicoes.aceitar("um|outro");
+    sobreposicoes.salvar(Resolucao.reconstituir("um|outro", true));
     var retrato = new RetratoDoBanco(banco);
     var copia = retrato.tirar();
     faltas.tirar("Vitamina");
     assertEquals(List.of("Pomada"), faltas.todos());
     retrato.recolocar(copia);
     assertEquals(List.of("Vitamina", "Pomada"), faltas.todos());
-    assertEquals(Set.of("um|outro"), sobreposicoes.aceitas());
+    assertEquals("um|outro", sobreposicoes.todas().get(0).chave());
+    assertTrue(sobreposicoes.todas().get(0).avisosJuntos());
   }
 
   @Test
@@ -292,7 +294,7 @@ public class BancoTest {
     var daA2 =
         retrato
             .tirar()
-            .replace("\"formato\":11", "\"formato\":9")
+            .replace("\"formato\":12", "\"formato\":9")
             .replace("\"titulo\":\"Vitamina\"", "\"titulo\":\"Vitamina\",\"quantidade\":0")
             .replace(
                 "\"remedio_em_falta\":[]",
@@ -343,6 +345,7 @@ public class BancoTest {
             + " ('trabalho', 'Trabalho', 'SEMANAL:12345', '2026-12-20')");
     escrita.execSQL("DROP TABLE feriado");
     escrita.execSQL("DROP TABLE plano");
+    escrita.execSQL("DROP TABLE sobreposicao");
     escrita.execSQL("PRAGMA user_version = 5");
     antes.close();
 
@@ -382,6 +385,7 @@ public class BancoTest {
     escrita.execSQL(
         "INSERT INTO registro (id, tipo, titulo, dia, quando, segundos, centavos)"
             + " VALUES ('r1', 'FEITO', 'reuniao', '2026-12-22', '2026-12-22T10:20', 0, 0)");
+    escrita.execSQL("DROP TABLE sobreposicao");
     escrita.execSQL("PRAGMA user_version = 6");
     antes.close();
 
@@ -480,6 +484,9 @@ public class BancoTest {
             + " ('vitamina|37.5', 'Vitamina', '37.5', 14, '2027-01-04'),"
             + " ('colirio|0', 'Colirio', '0', 8, '2027-01-04')");
     escrita.execSQL("DROP TABLE plano");
+    escrita.execSQL("DROP TABLE sobreposicao");
+    escrita.execSQL("CREATE TABLE sobreposicao (chave TEXT NOT NULL, PRIMARY KEY(chave))");
+    escrita.execSQL("INSERT INTO sobreposicao VALUES ('um|outro')");
     escrita.execSQL("PRAGMA user_version = 8");
     antes.close();
 
@@ -491,6 +498,9 @@ public class BancoTest {
         itens.buscar(Id.de("vitamina")).orElseThrow().plano().detalhes().descricao());
     assertEquals("", itens.buscar(Id.de("colirio")).orElseThrow().plano().detalhes().descricao());
     assertEquals(List.of("Vitamina"), new RemedioEmFaltaRoomAdapter(depois).todos());
+    var decidida = new SobreposicaoRoomAdapter(depois).todas().get(0);
+    assertEquals("um|outro", decidida.chave());
+    assertFalse(decidida.avisosJuntos());
     try (var sobras =
         depois.query(
             "SELECT name FROM sqlite_master WHERE name IN ('dose', 'estoque', 'item_novo')",
@@ -598,7 +608,7 @@ public class BancoTest {
     assertEquals(1, historico.de(Periodo.dia(hoje)).size());
     var antiga =
         copia
-            .replace("\"formato\":11", "\"formato\":2")
+            .replace("\"formato\":12", "\"formato\":2")
             .replaceAll("\"(notificacao|alarme)Antes\":\\d+,", "")
             .replaceAll("\"descricao\":\"[^\"]*\",", "")
             .replace("\"nota\":", "\"levar\":")

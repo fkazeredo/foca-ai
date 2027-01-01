@@ -13,6 +13,7 @@ import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * O que o app diz e oferece em cada passo. Os textos aparecem fora do aplicativo, onde outras
@@ -102,6 +103,22 @@ public final class ConversaService {
       default:
         return chamada(item, dia, passo);
     }
+  }
+
+  /** Vários itens em um aviso só: o título diz quais são, e o texto, a hora de cada um. */
+  public Conversa sobreVarios(List<Item> itens, LocalDate dia, List<Conversa> conversas) {
+    var nomes = itens.stream().map(item -> item.titulo(dia)).collect(Collectors.toList());
+    return Conversa.deVarios(
+        nomes.size() == 1
+            ? Texto.livre(nomes.get(0))
+            : nomes.size() == 2
+                ? Texto.de(Frase.X_E_X, nomes.get(0), nomes.get(1))
+                : Texto.de(Frase.X_ITENS_AGORA, nomes.size()),
+        itens.stream()
+            .filter(item -> item.momento(dia).isPresent())
+            .map(item -> tituloEHora(item, dia))
+            .collect(Collectors.toList()),
+        conversas);
   }
 
   /** O que tem uma data, e não uma hora: o que importa é quantos dias faltam. */

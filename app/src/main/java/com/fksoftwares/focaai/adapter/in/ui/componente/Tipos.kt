@@ -85,7 +85,7 @@ fun TipoDeItem.nome(): String =
         TipoDeItem.TAREFA -> t(R.string.tarefa)
         TipoDeItem.HABITO -> t(R.string.habito)
         TipoDeItem.ESTUDO -> t(R.string.estudo)
-        TipoDeItem.CASA -> t(R.string.casa)
+        TipoDeItem.CASA -> t(R.string.rotinas_de_casa)
         TipoDeItem.PET -> t(R.string.animal_de_estimacao)
         TipoDeItem.ACADEMIA -> t(R.string.academia)
         TipoDeItem.REFEICAO -> t(R.string.refeicao)

@@ -5,6 +5,8 @@ public enum Acao {
   NENHUMA,
   /** Ciente do aviso antes: dispensa o alarme antes, nunca o da hora. */
   COMBINADO,
+  /** Em um aviso com vários itens, pergunta de cada um. */
+  UMA_POR_VEZ,
   FEITO,
   VOU_AGORA,
   FOCO,

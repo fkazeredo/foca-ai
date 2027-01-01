@@ -40,7 +40,9 @@ import com.fksoftwares.focaai.adapter.`in`.ui.tema.cores
 import com.fksoftwares.focaai.adapter.shared.AvisoIntent
 import com.fksoftwares.focaai.configuration.FocaAiApplication
 import com.fksoftwares.focaai.domain.aviso.Aviso
+import com.fksoftwares.focaai.domain.aviso.Intensidade
 import com.fksoftwares.focaai.domain.aviso.Mensagem
+import com.fksoftwares.focaai.domain.item.Acao
 import com.fksoftwares.focaai.domain.item.Resposta
 import java.time.LocalDateTime
 
@@ -93,16 +95,24 @@ class AlarmeActivity : ComponentActivity() {
 
     private fun seguir() {
         if (fila.isNotEmpty()) fila.removeAt(0)
-        comSom = true
+        comSom = fila.firstOrNull()?.intensidade() == Intensidade.ALARME
         mostrar()
     }
 
     private fun responder(aviso: Aviso, resposta: Resposta) {
+        if (resposta.acao() == Acao.UMA_POR_VEZ) return separar(aviso, resposta)
         val proximo = conversa.responder(aviso, resposta)
         if (proximo == null) return seguir()
         if (comSom) pararSom(aviso)
         fila[0] = proximo
         mostrar()
+    }
+
+    /** O som para, e cada item espera a sua vez na tela. */
+    private fun separar(aviso: Aviso, resposta: Resposta) {
+        conversa.responder(aviso, resposta)
+        fila.addAll(1, conversa.separados(aviso))
+        seguir()
     }
 
     private fun pararSom(aviso: Aviso) {

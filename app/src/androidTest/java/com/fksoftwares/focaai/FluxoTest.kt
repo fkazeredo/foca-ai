@@ -33,6 +33,7 @@ import com.fksoftwares.focaai.domain.item.PlanoDeItem
 import com.fksoftwares.focaai.domain.item.Quando
 import com.fksoftwares.focaai.domain.item.TipoDeItem
 import com.fksoftwares.focaai.domain.regra.Momento
+import com.fksoftwares.focaai.domain.shared.Id
 import com.fksoftwares.focaai.domain.shared.MetodoDeFoco
 import com.fksoftwares.focaai.domain.shared.Recorrencia
 import com.fksoftwares.focaai.domain.shared.Titulo
@@ -471,6 +472,50 @@ class FluxoTest {
         tocar("Está certo assim")
         esperar("Tudo certo")
         assertTrue(casos().sobreposicoes.proximas().isEmpty())
+    }
+
+    @Test
+    fun juntarOsAvisosResolveOConflitoEViajaNaNotificacao() {
+        comecar()
+        val dia = LocalDate.now().plusDays(2)
+        fun anotar(tipo: TipoDeItem, titulo: String) =
+            casos()
+                .itens
+                .salvar(
+                    null,
+                    PlanoDeItem.de(tipo, Titulo(titulo))
+                        .quando(Quando.em(dia, LocalTime.of(12, 0)))
+                        .com(Detalhes.nenhum().durando(60)),
+                )
+        val almoco = anotar(TipoDeItem.REFEICAO, "Almoço")
+        val consulta = anotar(TipoDeItem.COMPROMISSO, "Consulta")
+        abrirPorFora("sobreposicoes")
+        esperar("Juntar os avisos")
+        semDefeitos()
+        fotografar("fluxo-juntar-avisos")
+        tocar("Juntar os avisos")
+        esperar("Tudo certo")
+        fun aviso(id: Id, titulo: String) =
+            Aviso(
+                TipoDeAviso.ITEM,
+                id,
+                dia,
+                Passo.ABERTURA,
+                titulo,
+                dia.atTime(12, 0),
+                Intensidade.ALARME,
+            )
+        val junto = Aviso.juntar(listOf(aviso(almoco, "Almoço"), aviso(consulta, "Consulta")))
+        val lido = AvisoIntent.ler(AvisoIntent.popUp(app.activity, junto))
+        assertEquals(junto.chave(), lido.chave())
+        assertEquals(2, lido.separados().size)
+        assertTrue(casos().responderAvisos.conversar(lido).isPresent)
+        abrirPorFora("item/$almoco/$dia")
+        esperar("Avisa junto com Consulta, quando tocam na mesma hora.")
+        semDefeitos()
+        fotografar("fluxo-item-avisa-junto")
+        tocar("Separar os avisos")
+        app.waitUntil(20_000) { casos().sobreposicoes.avisamJuntoCom(almoco).isEmpty() }
     }
 
     @Test

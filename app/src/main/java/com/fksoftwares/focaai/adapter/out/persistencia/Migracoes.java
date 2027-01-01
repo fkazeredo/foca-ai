@@ -96,6 +96,16 @@ final class Migracoes {
         }
       };
 
+  /** Dois itens que batem passaram a poder avisar juntos. */
+  static final Migration DE_10_PARA_11 =
+      new Migration(10, 11) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase banco) {
+          banco.execSQL(
+              "ALTER TABLE sobreposicao ADD COLUMN `juntos` INTEGER NOT NULL DEFAULT 0");
+        }
+      };
+
   /** Só a 2.0.0 tinha estas tabelas. Quem vem de antes passa por aqui com elas vazias. */
   static void criarEstoque(SupportSQLiteDatabase banco) {
     banco.execSQL(

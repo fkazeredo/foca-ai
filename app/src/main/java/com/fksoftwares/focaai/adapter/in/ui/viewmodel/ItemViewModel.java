@@ -8,6 +8,7 @@ import com.fksoftwares.focaai.configuration.CasosDeUso;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
 import com.fksoftwares.focaai.domain.item.Acao;
 import com.fksoftwares.focaai.domain.item.Impedimento;
+import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.item.PlanoDeItem;
 import com.fksoftwares.focaai.domain.item.PrimeiroPassoService;
 import com.fksoftwares.focaai.domain.shared.Alcance;
@@ -16,12 +17,14 @@ import com.fksoftwares.focaai.domain.shared.Texto;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /** Um item aberto na tela e o que dá para fazer com ele. */
 public final class ItemViewModel {
   private final Ambiente ambiente;
   private final CasosDeUso casos;
   private final MutableLiveData<ItemDoDia> aberto = new MutableLiveData<>();
+  private final MutableLiveData<List<String>> juntos = new MutableLiveData<>();
   private final MutableLiveData<Cadastro> cadastro = new MutableLiveData<>();
 
   ItemViewModel(Ambiente ambiente, CasosDeUso casos) {
@@ -31,6 +34,17 @@ public final class ItemViewModel {
 
   public LiveData<ItemDoDia> aberto() {
     return aberto;
+  }
+
+  /** Os nomes de quem avisa junto com o item aberto. */
+  public LiveData<List<String>> juntos() {
+    return juntos;
+  }
+
+  public void separarAvisos(ItemDoDia item) {
+    ambiente.fazer(
+        () -> casos.sobreposicoes.separarAvisos(item.id()),
+        () -> recarregar(item.id(), item.dia()));
   }
 
   public LiveData<Cadastro> cadastro() {
@@ -44,6 +58,13 @@ public final class ItemViewModel {
 
   private void recarregar(Id id, LocalDate dia) {
     ambiente.ler(() -> casos.itens.noDia(id, dia).orElse(null), aberto::postValue);
+    ambiente.ler(
+        () ->
+            casos.sobreposicoes.avisamJuntoCom(id).stream()
+                .map(Item::titulo)
+                .distinct()
+                .collect(Collectors.toList()),
+        juntos::postValue);
   }
 
   /** @param id nulo para anotar algo novo */

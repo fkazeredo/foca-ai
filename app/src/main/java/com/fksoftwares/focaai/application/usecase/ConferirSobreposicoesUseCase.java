@@ -1,16 +1,21 @@
 package com.fksoftwares.focaai.application.usecase;
 
 import com.fksoftwares.focaai.application.port.in.ConferirSobreposicoesPort;
+import com.fksoftwares.focaai.application.port.in.ProgramarAvisosPort;
 import com.fksoftwares.focaai.application.port.out.ItemRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RelogioPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.SobreposicaoRepositoryPort;
+import com.fksoftwares.focaai.domain.dia.Conflito;
 import com.fksoftwares.focaai.domain.dia.Dia;
 import com.fksoftwares.focaai.domain.dia.ItemDoDia;
+import com.fksoftwares.focaai.domain.dia.Resolucao;
 import com.fksoftwares.focaai.domain.dia.Sobreposicao;
 import com.fksoftwares.focaai.domain.dia.SobreposicaoService;
 import com.fksoftwares.focaai.domain.historico.Periodo;
+import com.fksoftwares.focaai.domain.item.Item;
 import com.fksoftwares.focaai.domain.rotina.Rotinas;
+import com.fksoftwares.focaai.domain.shared.Id;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -22,18 +27,21 @@ public final class ConferirSobreposicoesUseCase implements ConferirSobreposicoes
 
   private final ItemRepositoryPort itens;
   private final RotinaRepositoryPort rotinas;
-  private final SobreposicaoRepositoryPort aceitas;
+  private final SobreposicaoRepositoryPort resolucoes;
+  private final ProgramarAvisosPort avisos;
   private final RelogioPort relogio;
   private final SobreposicaoService sobreposicoes = new SobreposicaoService();
 
   public ConferirSobreposicoesUseCase(
       ItemRepositoryPort itens,
       RotinaRepositoryPort rotinas,
-      SobreposicaoRepositoryPort aceitas,
+      SobreposicaoRepositoryPort resolucoes,
+      ProgramarAvisosPort avisos,
       RelogioPort relogio) {
     this.itens = itens;
     this.rotinas = rotinas;
-    this.aceitas = aceitas;
+    this.resolucoes = resolucoes;
+    this.avisos = avisos;
     this.relogio = relogio;
   }
 
@@ -59,11 +67,39 @@ public final class ConferirSobreposicoesUseCase implements ConferirSobreposicoes
     List<ItemDoDia> juntos =
         dias.flatMap(dia -> new Dia(dia, todos, todas).itens().stream())
             .collect(Collectors.toList());
-    return sobreposicoes.encontrar(juntos, aceitas.aceitas());
+    var decididas =
+        resolucoes.todas().stream().map(Resolucao::chave).collect(Collectors.toSet());
+    return sobreposicoes.encontrar(juntos, decididas);
   }
 
   @Override
   public void aceitar(Sobreposicao sobreposicao) {
-    aceitas.aceitar(sobreposicao.chave());
+    resolucoes.salvar(Resolucao.certoAssim(sobreposicao));
+  }
+
+  @Override
+  public Runnable juntarAvisos(Conflito conflito) {
+    for (var par : conflito.pares()) resolucoes.salvar(Resolucao.comAvisosJuntos(par));
+    avisos.programar();
+    return () -> {
+      for (var par : conflito.pares()) resolucoes.excluir(par.chave());
+      avisos.programar();
+    };
+  }
+
+  @Override
+  public List<Item> avisamJuntoCom(Id item) {
+    var hoje = relogio.agora().toLocalDate();
+    return itens.todos().stream()
+        .filter(outro -> !outro.terminou(hoje))
+        .filter(outro -> resolucoes.todas().stream().anyMatch(r -> r.junta(item, outro.id())))
+        .collect(Collectors.toList());
+  }
+
+  @Override
+  public void separarAvisos(Id item) {
+    for (var resolucao : resolucoes.todas())
+      if (resolucao.junta(item)) resolucoes.salvar(resolucao.separada());
+    avisos.programar();
   }
 }

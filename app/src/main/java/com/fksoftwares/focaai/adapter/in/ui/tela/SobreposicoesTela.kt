@@ -1,5 +1,6 @@
 package com.fksoftwares.focaai.adapter.`in`.ui.tela
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -7,6 +8,7 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.fksoftwares.focaai.R
 import com.fksoftwares.focaai.adapter.`in`.ui.Navegador
@@ -67,7 +69,12 @@ fun SobreposicoesTela(ambiente: Ambiente, navegador: Navegador, dia: LocalDate?)
     PaginaInterna(t(R.string.conferir_os_horarios), navegador::voltar) {
         if (pares.isEmpty())
             Vazio(t(R.string.tudo_certo), t(R.string.nenhum_item_bate_com_outro_nesses))
-        else Apoio(t(R.string.toque_em_um_item_para_mudar_2))
+        else {
+            Apoio(t(R.string.toque_em_um_item_para_mudar_2))
+            Apoio(
+                t(R.string.juntar_os_avisos_resolve_o_conflito)
+            )
+        }
         Conflito.juntar(pares).forEach { conflito ->
             Secao(conflito.dia().curto())
             Explicacoes(conflito.pares())
@@ -85,6 +92,10 @@ fun SobreposicoesTela(ambiente: Ambiente, navegador: Navegador, dia: LocalDate?)
                     fim = { Seta() },
                 )
             }
+            if (!conflito.repetido())
+                BotaoSuave(t(R.string.juntar_os_avisos), Modifier.fillMaxWidth()) {
+                    ambiente.sobreposicoes.juntarAvisos(conflito, dia)
+                }
             BotaoDeTexto(t(R.string.esta_certo_assim)) {
                 ambiente.sobreposicoes.aceitar(conflito, dia)
             }

@@ -10,7 +10,7 @@ Organizador pessoal para Android 13 ou posterior: tarefas, rotinas, agenda, lemb
 - **Rotinas** são conjuntos com dias próprios, montados com seus itens em uma tela só. Várias podem valer no mesmo dia, uma pode nascer da cópia de outra e uma sem dias fica guardada para quando você escolher.
 - **Reorganizar o dia** e **Feriado** deixam escolher, em qualquer data, quais rotinas e itens valem e a que horas.
 - **Comprar remédio**, em Apoio, marca o que está faltando. Aparece em Hoje e toca um alarme todos os dias, até você comprar.
-- Itens na mesma hora, muito perto ou repetidos aparecem em Hoje e na Agenda para você resolver.
+- Itens na mesma hora, muito perto ou repetidos aparecem em Hoje e na Agenda para você resolver. Dá também para juntar os avisos deles em um só.
 - O que se repete pode ser editado ou excluído só em um dia, dali em diante ou em todos.
 - **Relatórios** mostra o planejado e o feito por semana, mês e ano, e exporta em PDF ou planilha só o que você marcar.
 - **Anotar** aceita texto livre e sugere o tipo. Dentro da tarefa, **Preciso de ajuda** mostra um primeiro passo.

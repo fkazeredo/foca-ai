@@ -10,6 +10,7 @@ import com.fksoftwares.focaai.application.port.out.RemedioEmFaltaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.RotinaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.SaidaRepositoryPort;
 import com.fksoftwares.focaai.application.port.out.SessaoDeFocoRepositoryPort;
+import com.fksoftwares.focaai.application.port.out.SobreposicaoRepositoryPort;
 import com.fksoftwares.focaai.domain.aviso.Aviso;
 import com.fksoftwares.focaai.domain.aviso.Fontes;
 import com.fksoftwares.focaai.domain.aviso.ProgramacaoDeAvisosService;
@@ -21,6 +22,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
   private final ItemRepositoryPort itens;
   private final RotinaRepositoryPort rotinas;
   private final RemedioEmFaltaRepositoryPort faltas;
+  private final SobreposicaoRepositoryPort resolucoes;
   private final SessaoDeFocoRepositoryPort sessoes;
   private final SaidaRepositoryPort saidas;
   private final DecisaoRepositoryPort decisoes;
@@ -33,6 +35,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
       ItemRepositoryPort itens,
       RotinaRepositoryPort rotinas,
       RemedioEmFaltaRepositoryPort faltas,
+      SobreposicaoRepositoryPort resolucoes,
       SessaoDeFocoRepositoryPort sessoes,
       SaidaRepositoryPort saidas,
       DecisaoRepositoryPort decisoes,
@@ -42,6 +45,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
     this.itens = itens;
     this.rotinas = rotinas;
     this.faltas = faltas;
+    this.resolucoes = resolucoes;
     this.sessoes = sessoes;
     this.saidas = saidas;
     this.decisoes = decisoes;
@@ -62,6 +66,7 @@ public final class ProgramarAvisosUseCase implements ProgramarAvisosPort {
             .comSaida(saidas.aberta())
             .comDecisoes(decisoes.todas())
             .faltando(faltas.todos())
+            .resolvendo(resolucoes.todas())
             .noRitmo(preferencias.ler().ritmo()),
         aPartirDe);
   }

@@ -919,7 +919,6 @@
     <string name="excluir_x">Excluir %1$s</string>
     <string name="x_saiu_das_compras">%1$s saiu das compras</string>
     <string name="estudo">Estudo</string>
-    <string name="casa">Casa</string>
     <string name="animal_de_estimacao">Animal de estimação</string>
     <string name="refeicao">Refeição</string>
     <string name="banho_e_higiene">Banho e higiene</string>
@@ -930,4 +929,10 @@
     <string name="cafe_almoco_jantar_ou_lanche_outras">Café, almoço, jantar ou lanche. Outras coisas podem vir depois.</string>
     <string name="banho_dentes_e_pele_em_um">Banho, dentes e pele, em um ou mais horários.</string>
     <string name="um_ponto_fixo_do_dia_como">Um ponto fixo do dia, como o começo do trabalho. Outras coisas podem vir depois dele.</string>
+    <string name="rotinas_de_casa">Rotinas de casa</string>
+    <string name="separar_os_avisos">Separar os avisos</string>
+    <string name="juntar_os_avisos_resolve_o_conflito">Juntar os avisos resolve o conflito: quando tocarem na mesma hora, chega um aviso só com todos.</string>
+    <string name="juntar_os_avisos">Juntar os avisos</string>
+    <string name="avisos_juntos">Avisos juntos</string>
+    <string name="avisa_junto_com_x_quando_tocam">Avisa junto com %1$s, quando tocam na mesma hora.</string>
 </resources>
